@@ -42,9 +42,18 @@ final class Gravador {
     }
     boolean cheio() { return n >= total; }
 
+    /** O que acontece com hora marcada durante a gravação (contada em passos do mundo). */
+    abstract static class Evento implements Runnable { final int em; Evento(double seg) { em = passos + 1 + (int) Math.round(seg * 20); agenda.add(this); } }
+    private static int passos; private static final List<Evento> agenda = new java.util.concurrent.CopyOnWriteArrayList<Evento>();
+    /** fogos:início,fim:x,y,z:largura:quantos — foguetes espalhados no tempo e no espaço, passando por todas as formas. */
+    static void fogos(final GameServer s, String[] v) {
+        double[] T = par(v[1]); final double[] c = nums(v[2]); double larg = Double.parseDouble(v[3]); int n = Integer.parseInt(v[4]); final com.triolevelup.sementerra.util.Rng r = new com.triolevelup.sementerra.util.Rng(11); double ant = 0;
+        for (int i = 0; i < n; i++) { double q; do q = (r.nextFloat() - 0.5) * larg; while (Math.abs(q - ant) < larg * 0.22); ant = q; final double X = c[0] + q, Z = c[2] + (r.nextFloat() - 0.5) * larg * 0.3; final int forma = i % 8, sobe = 20 + r.nextInt(12); new Evento(T[0] + (T[1] - T[0]) * (n < 2 ? 0 : i / (double) (n - 1))) { @Override public void run() { com.triolevelup.sementerra.entity.Projetil.foguete(s.jogadores.get(0).w, X, c[1], Z, forma, r).vidaP = sobe; } }; }
+    }
+
     /** Um passo do mundo, esperando terminar: o tempo do servidor fica preso ao do vídeo. */
     static void passo(final GameServer s) {
-        final CountDownLatch f = new CountDownLatch(1); s.tarefas.add(new Runnable() { @Override public void run() { try { s.passo(); } finally { f.countDown(); } } }); try { if (!f.await(20, TimeUnit.SECONDS)) throw new IllegalStateException("o servidor não respondeu"); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+        final CountDownLatch f = new CountDownLatch(1); s.tarefas.add(new Runnable() { @Override public void run() { try { passos++; for (int i = agenda.size() - 1; i >= 0; i--) if (agenda.get(i).em <= passos) agenda.remove(i).run(); s.passo(); } finally { f.countDown(); } } }); try { if (!f.await(20, TimeUnit.SECONDS)) throw new IllegalStateException("o servidor não respondeu"); } catch (InterruptedException e) { throw new IllegalStateException(e); }
     }
     void antes(GameServer s) { soma += 1.0 / fps; while (soma >= 0.05 - 1e-9) { soma -= 0.05; if (s != null) passo(s); } }
 
@@ -90,6 +99,6 @@ final class Gravador {
         } };
     }
     private static Entity acha(Cliente c, String quem, String nome) {
-        if (quem.equals("eu")) return c.eu; Entity m = null; double md = 1e18; for (Entity e : c.w.entidades) { if (quem.equals("chefe") ? !(e instanceof Mob && ((Mob) e).ehChefe()) : quem.equals("jogador") ? !(e instanceof Player && e != c.eu && ((Player) e).nick.equals(nome)) : !(e instanceof Mob && ((Mob) e).esp.key.equals(nome))) continue; double d = e.dist2(c.eu); if (d < md) { md = d; m = e; } } return m;
+        if (quem.equals("eu")) return c.eu; if (quem.equals("ator")) { for (Entity e : c.w.entidades) if (e.eid == Desfile.ator) return e; return null; } Entity m = null; double md = 1e18; for (Entity e : c.w.entidades) { if (quem.equals("chefe") ? !(e instanceof Mob && ((Mob) e).ehChefe()) : quem.equals("jogador") ? !(e instanceof Player && e != c.eu && ((Player) e).nick.equals(nome)) : !(e instanceof Mob && ((Mob) e).esp.key.equals(nome))) continue; double d = e.dist2(c.eu); if (d < md) { md = d; m = e; } } return m;
     }
 }

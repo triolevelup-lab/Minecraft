@@ -165,7 +165,7 @@ public final class Cena {
     // ------------------------------------------------------------------ contorno do bloco mirado
     private final BoxList cb = new BoxList();
     private void mira(final Eu eu) {
-        World.Raio m = eu.mira; if (m == null || m.ent != null || eu.espectador() || visao == 2) return; Block b = w.bloco(m.x, m.y, m.z); if (b.ar()) return; cb.clear(); b.contorno(w, m.x, m.y, m.z, w.meta(m.x, m.y, m.z), cb); comecar(spLiso, 0, eu); float cor = Lote.cor(0x0A0A0A, 255), ac = Lote.cor(0, 255);
+        World.Raio m = eu.mira; if (m == null || m.ent != null || eu.espectador() || visao == 2 || guia != null) return; Block b = w.bloco(m.x, m.y, m.z); if (b.ar()) return; cb.clear(); b.contorno(w, m.x, m.y, m.z, w.meta(m.x, m.y, m.z), cb); comecar(spLiso, 0, eu); float cor = Lote.cor(0x0A0A0A, 255), ac = Lote.cor(0, 255);
         for (int i = 0; i < cb.n && i < 12; i++) { double[] v = cb.v; int k = i * 6; float e = 0.003f; caixaLinhas((float) (m.x + v[k] - cx) - e, (float) (m.y + v[k + 1] - cy) - e, (float) (m.z + v[k + 2] - cz) - e, (float) (m.x + v[k + 3] - cx) + e, (float) (m.y + v[k + 4] - cy) + e, (float) (m.z + v[k + 5] - cz) + e, cor, ac); } lote.despejar();
     }
     /** Doze arestas finas; a espessura cresce com a distância para não sumir. */
