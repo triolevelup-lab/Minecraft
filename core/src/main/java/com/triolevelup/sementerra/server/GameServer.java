@@ -36,6 +36,8 @@ public final class GameServer implements Runnable {
     final LinkedHashMap<Integer, WorldS> mundos = new LinkedHashMap<Integer, WorldS>();
     /** Trabalhos de outras threads para rodar no próximo tick. */
     public final java.util.concurrent.ConcurrentLinkedQueue<Runnable> tarefas = new java.util.concurrent.ConcurrentLinkedQueue<Runnable>();
+    /** Teleportadores do mundo: d (dimensão), x, y, z, c (canal). */
+    final ArrayList<Data> teles = new ArrayList<Data>();
     public final ArrayList<ServerPlayer> jogadores = new ArrayList<ServerPlayer>(); volatile int quantos;
     final Viagens viagens = new Viagens(this); Caos caosM; private Rede rede;
     final ExecutorService fabrica;
@@ -51,7 +53,7 @@ public final class GameServer implements Runnable {
         com.triolevelup.sementerra.item.Items.init();
         save = new Save(pasta); info = save.lerDados("mundo.dat"); if (info == null) info = new Data();
         nome = info.s("nome", pasta.getName()); seed = info.l("seed", Rng.hash(System.nanoTime(), 7)); modo = info.i("modo"); hardcore = info.b("hardcore"); caos = info.b("caos"); dificuldade = info.i("dif", 2); trapacas = info.i("cmd", 1) != 0; tempo = info.l("tempo"); hora = info.l("hora", 1000); clima = info.i("clima"); tClima = info.i("tClima", 12000 + new Rng(seed).nextInt(12000));
-        manterItens = info.b("rItens"); fogoEspalha = info.i("rFogo", 1) != 0; explosoesQuebram = info.i("rExp", 1) != 0; pvp = info.i("rPvp", 1) != 0; monstros = info.i("rMon", 1) != 0; quebras = info.l("eQ"); colocados = info.l("eC"); mortes = info.l("eM"); chuva = clima > 0 ? 1 : 0; trovao = clima > 1 ? 1 : 0; caosM = new Caos(this);
+        teles.addAll(info.list("teles")); manterItens = info.b("rItens"); fogoEspalha = info.i("rFogo", 1) != 0; explosoesQuebram = info.i("rExp", 1) != 0; pvp = info.i("rPvp", 1) != 0; monstros = info.i("rMon", 1) != 0; quebras = info.l("eQ"); colocados = info.l("eC"); mortes = info.l("eM"); chuva = clima > 0 ? 1 : 0; trovao = clima > 1 ? 1 : 0; caosM = new Caos(this);
         int n = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 2)); fabrica = Executors.newFixedThreadPool(n, new ThreadFactory() { @Override public Thread newThread(Runnable r) { Thread t = new Thread(null, r, "gerador", 1 << 20); t.setDaemon(true); t.setPriority(Thread.NORM_PRIORITY - 1); return t; } });
     }
 
@@ -158,7 +160,7 @@ public final class GameServer implements Runnable {
     // ------------------------------------------------------------------ salvar
     private void salvarJogador(ServerPlayer p) { if (p.w == null || descartavel) return; Data d = new Data(); p.salvar(d); if (p.vida <= 0) { int[] n = nascimento(p); d.put("vida", p.vidaMax).put("fome", 20).put("dim", n[3]).put("x", n[0] + 0.5).put("y", (double) (n[1] < 0 ? ny : n[1])).put("z", n[2] + 0.5); if (hardcore) d.put("modo", Player.ESPECTADOR); } save.gravarDados("jogadores/" + Save.limpo(p.nick) + ".dat", d); }
     private void salvarInfo() {
-        info.put("nome", nome).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dificuldade).put("cmd", trapacas).put("tempo", tempo).put("hora", hora).put("clima", clima).put("tClima", tClima).put("rItens", manterItens).put("rFogo", fogoEspalha).put("rExp", explosoesQuebram).put("rPvp", pvp).put("rMon", monstros).put("eQ", quebras).put("eC", colocados).put("eM", mortes).put("jogado", System.currentTimeMillis()); save.gravarDados("mundo.dat", info);
+        info.put("nome", nome).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dificuldade).put("cmd", trapacas).put("tempo", tempo).put("hora", hora).put("clima", clima).put("tClima", tClima).put("rItens", manterItens).put("rFogo", fogoEspalha).put("rExp", explosoesQuebram).put("rPvp", pvp).put("rMon", monstros).put("eQ", quebras).put("eC", colocados).put("eM", mortes).put("jogado", System.currentTimeMillis()).put("teles", new ArrayList<Data>(teles)); save.gravarDados("mundo.dat", info);
     }
 
     // ------------------------------------------------------------------ problemas

@@ -209,7 +209,7 @@ public final class Shapes {
                 m.caixa(b, x, y, z, 2, 6, 0, 6, 10, 16, 10, t, c, cam);
                 for (int i = 0; i < 4; i++) if (l[i]) { m.caixa(b, x, y, z, Dir.H[i], 7, 12, 0, 9, 15, 6, t, c, cam); m.caixa(b, x, y, z, Dir.H[i], 7, 6, 0, 9, 9, 6, t, c, cam); }
             } else if (tipo == MURO) {
-                boolean reto = n == 2 && ((l[0] && l[2]) || (l[1] && l[3])), alto = m.id(x, y + 1, z) != 0;
+                boolean reto = b.estagios == null && n == 2 && ((l[0] && l[2]) || (l[1] && l[3])), alto = m.id(x, y + 1, z) != 0;
                 if (!reto || alto) m.caixa(b, x, y, z, 2, 4, 0, 4, 12, 16, 12, t, c, cam);
                 for (int i = 0; i < 4; i++) if (l[i]) m.caixa(b, x, y, z, Dir.H[i], 5, 0, 0, 11, alto && reto ? 16 : 13, reto && !alto ? 8 : 4, t, c, cam);
             } else {
@@ -461,7 +461,7 @@ public final class Shapes {
             m.luzDe(b, x, y, z, meta); int c = m.tinta(b, x, z); float a = 8 - r, e = 8 + r; int n = 0; boolean[] l = new boolean[6];
             for (int d = 0; d < 6; d++) if (l[d] = Blocks.conecta(m, b, x, y, z, d)) n++;
             boolean reto = n == 2 && ((l[0] && l[1]) || (l[2] && l[3]) || (l[4] && l[5]));
-            if (!reto) m.caixa(b, x, y, z, 2, a - 0.5f, a - 0.5f, a - 0.5f, e + 0.5f, e + 0.5f, e + 0.5f, b.tex[1], c, b.camada);
+            if (!reto) m.caixa(b, x, y, z, 2, a - 0.5f, a - 0.5f, a - 0.5f, e + 0.5f, e + 0.5f, e + 0.5f, b.estagios != null ? b.estagios[(meta & 7) % b.estagios.length] : b.tex[1], c, b.camada);
             for (int d = 0; d < 6; d++) if (l[d]) {
                 int[] t = {b.tex[2], b.tex[2], -1, -1, b.tex[2], b.tex[2]};
                 m.caixa(b, x, y, z, d, a, a, 0, e, e, reto ? 8 : a, t, c, b.camada);

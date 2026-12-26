@@ -40,6 +40,8 @@ public class Player extends Living {
     /** Item em uso contínuo (comer, arco, escudo). */
     public int usando; public boolean bloqueando;
     public int recarga = 100, dormindo;
+    /** Teleportador em que acabou de chegar (só volta a funcionar depois de sair de cima). */
+    public long teleChegou;
     /** Mana para magias (0..manaMax). */
     public float mana = 20, manaMax = 20, energiaMochila;
     public int leNasceX, leNasceY = -1, leNasceZ, leNasceDim;

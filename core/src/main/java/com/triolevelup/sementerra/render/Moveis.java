@@ -21,8 +21,13 @@ final class Moveis implements Desenho {
 
     void desenhar(ClientWorld w, float dt) {
         int R = Math.min(c.dist, 6), X = Mth.floor(c.cx) >> 4, Z = Mth.floor(c.cz) >> 4; for (int cx = X - R; cx <= X + R; cx++) for (int cz = Z - R; cz <= Z + R; cz++) {
-            Chunk ch = w.chunk(cx, cz); if (ch == null || ch.bes.size == 0) continue; if (!c.visivel((float) (cx * 16 + 8 - c.cx), 0, (float) (cz * 16 + 8 - c.cz), 130)) continue; for (BlockEntity b : ch.bes.values()) { b.animar(dt); if (!b.desenha()) continue; x = (float) (b.x + 0.5 - c.cx); y = (float) (b.y + 0.5 - c.cy); z = (float) (b.z + 0.5 - c.cz); float d2 = x * x + y * y + z * z; if (d2 > 96 * 96 || !c.visivel(x, y, z, 4)) continue; dist = Mth.sqrt(d2); cr.corLuz = Criaturas.luz(luzPerto(w, b.x, b.y, b.z)); b.desenhar(this); }
+            Chunk ch = w.chunk(cx, cz); if (ch == null || ch.bes.size == 0) continue; if (!c.visivel((float) (cx * 16 + 8 - c.cx), 0, (float) (cz * 16 + 8 - c.cz), 130)) continue; for (BlockEntity b : ch.bes.values()) { b.animar(dt); if (!b.desenha()) continue; x = (float) (b.x + 0.5 - c.cx); y = (float) (b.y + 0.5 - c.cy); z = (float) (b.z + 0.5 - c.cz); float d2 = x * x + y * y + z * z; if (d2 > 96 * 96 || !c.visivel(x, y, z, b.alcance())) continue; dist = Mth.sqrt(d2); cr.corLuz = Criaturas.luz(luzPerto(w, b.x, b.y, b.z)); b.desenhar(this); }
         }
+    }
+    private final float[] pc = new float[3];
+    /** Itens viajando dentro dos tubos. */
+    void pacotes(ClientWorld w, com.triolevelup.sementerra.client.Cliente k) {
+        long t = System.nanoTime(); synchronized (k.pacotes) { for (java.util.Iterator<com.triolevelup.sementerra.client.Cliente.Pacote> i = k.pacotes.iterator(); i.hasNext(); ) { com.triolevelup.sementerra.client.Cliente.Pacote q = i.next(); if (!q.em((t - q.ini) / 1e9f * 7, pc)) { i.remove(); continue; } x = (float) (pc[0] + 0.5 - c.cx); y = (float) (pc[1] + 0.5 - c.cy); z = (float) (pc[2] + 0.5 - c.cz); dist = Mth.sqrt(x * x + y * y + z * z); if (dist > 40 || !c.visivel(x, y, z, 1)) continue; cr.corLuz = Criaturas.luz(luzPerto(w, Mth.floor(pc[0] + 0.5), Mth.floor(pc[1] + 0.5), Mth.floor(pc[2] + 0.5))); M.mover(M.ident(m), x, y, z); M.ry(m, c.tempo * 90); M.escala(m, q.s.item.bloco != null ? 0.24f : 0.34f); cr.item(cr.itens.de(q.s), m, 255); } }
     }
     /** Maior luz em volta (o próprio bloco costuma ser escuro por dentro). */
     static int luzPerto(ClientWorld w, int x, int y, int z) { int l = w.luzCrua(x, y, z), r = l >> 8 & 15, g = l >> 4 & 15, b = l & 15, s = l >> 12 & 15; for (int d = 0; d < 6; d++) { int q = w.luzCrua(x + com.triolevelup.sementerra.util.Dir.X[d], y + com.triolevelup.sementerra.util.Dir.Y[d], z + com.triolevelup.sementerra.util.Dir.Z[d]); r = Math.max(r, q >> 8 & 15); g = Math.max(g, q >> 4 & 15); b = Math.max(b, q & 15); s = Math.max(s, q >> 12 & 15); } return s << 12 | r << 8 | g << 4 | b; }

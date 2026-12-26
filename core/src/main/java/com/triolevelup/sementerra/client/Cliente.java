@@ -32,6 +32,13 @@ public final class Cliente {
     public static final class Linha { public final String t; public final long quando = System.currentTimeMillis(); Linha(String t) { this.t = t; } }
     public final ArrayList<Linha> conversa = new ArrayList<Linha>();
     public static final class Colega { public String nick; public int eid, dim; }
+    /** Item viajando dentro dos tubos. */
+    public static final class Pacote {
+        public ItemStack s; public int[] p; public long ini;
+        /** Posição depois de d blocos de caminho; false = chegou. */
+        public boolean em(float d, float[] o) { for (int i = 3; i < p.length; i += 3) { float c = Math.abs(p[i] - p[i - 3]) + Math.abs(p[i + 1] - p[i - 2]) + Math.abs(p[i + 2] - p[i - 1]); if (d <= c) { float t = c == 0 ? 0 : d / c; for (int k = 0; k < 3; k++) o[k] = p[i - 3 + k] + (p[i + k] - p[i - 3 + k]) * t; return true; } d -= c; } return false; }
+    }
+    public final ArrayList<Pacote> pacotes = new ArrayList<Pacote>();
     public final ArrayList<Colega> colegas = new ArrayList<Colega>();
     /** Rachaduras feitas por outros jogadores: eid -> {x, y, z, estágio}. */
     public final IntMap<int[]> rachas = new IntMap<int[]>();
@@ -94,6 +101,7 @@ public final class Cliente {
             case Msg.TCHAU: fim = b.str(); return; case Msg.PONG: ping = (int) ((System.nanoTime() - b.l()) / 1000000); return;
             case Msg.EFEITOS: { java.util.Arrays.fill(eu.efT, 0); int n = b.b(); for (int i = 0; i < n; i++) { int f = b.b(); eu.efT[f] = b.vi(); eu.efN[f] = (byte) b.b(); } return; }
             case Msg.TREMOR: palco.tremor(b.f()); return; case Msg.CAOS: b.b(); palco.titulo(b.str(), b.str()); return;
+            case Msg.PACOTE: { Pacote q = new Pacote(); q.s = ItemStack.read(b); int n = b.vi(); q.p = new int[n * 3]; for (int i = 0; i < n; i++) { q.p[i * 3] = b.i(); q.p[i * 3 + 1] = b.ub(); q.p[i * 3 + 2] = b.i(); } q.ini = System.nanoTime(); synchronized (pacotes) { if (pacotes.size() > 120) pacotes.remove(0); pacotes.add(q); } return; }
             case Msg.JOGADORES: { colegas.clear(); int n = b.vi(); for (int i = 0; i < n; i++) { Colega q = new Colega(); q.nick = b.str(); q.eid = b.vi(); q.dim = b.i(); colegas.add(q); } return; }
             default:
         }

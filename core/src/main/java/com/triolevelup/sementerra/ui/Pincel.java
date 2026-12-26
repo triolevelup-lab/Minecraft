@@ -99,7 +99,7 @@ public final class Pincel {
     public void pilha(ItemStack s, float x, float y, String qtd) {
         if (s == null) return; item(s, x, y, 16, 255); Item i = s.item; int d = i.durabilidade(s); float yb = y + 13; if (i.energiaMax > 0) { float f = Mth.clamp(Item.energia(s) / (float) i.energiaMax, 0, 1); ret(x + 1, yb, 14, 2, 0x000000); ret(x + 1, yb, Math.round(14 * f), 1, 0x40C8F8); yb -= 2; }
         if (d > 0 && s.gasto > 0) { float f = Mth.clamp(1 - s.gasto / (float) d, 0, 1); ret(x + 1, yb, 14, 2, 0x000000); ret(x + 1, yb, Math.max(1, Math.round(14 * f)), 1, Mth.hsv(f * 0.33f, 0.9f, 1)); }
-        String t = qtd != null ? qtd : s.n > 1 ? s.n + "" : null; if (t != null) texto(t, x + 17 - Fonte.larg(t), y + 9, s.n == 0 ? 0xFF6A5A : 0xFFFFFF);
+        String t = qtd != null ? qtd : s.n > 9999 ? s.n / 1000 + "k" : s.n > 1 ? s.n + "" : null; if (t != null) texto(t, x + 17 - Fonte.larg(t), y + 9, s.n == 0 ? 0xFF6A5A : 0xFFFFFF);
     }
 
     // ------------------------------------------------------------------ criaturas

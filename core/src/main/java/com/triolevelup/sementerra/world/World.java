@@ -123,6 +123,14 @@ public abstract class World implements BlockView {
     public void evento(Entity e, int cod, int dado) {}
     /** Mensagem curta na tela de um jogador (null = todos). */
     public void aviso(Player p, String texto) {}
+    /** Mostra um item viajando por dentro dos tubos (só visual). pts = x,y,z de cada esquina. */
+    public void pacote(ItemStack s, int[] pts) {}
+    /** Registra (ou esquece, com canal null) um teleportador. */
+    public void teleportador(BlockEntity b, String canal) {}
+    /** Leva o jogador ao próximo teleportador do canal; false = não há outro. */
+    public boolean viajarTele(Player p, BlockEntity de, String canal) { return false; }
+    /** Muda o tempo: 0 sol, 1 chuva, 2 tempestade. */
+    public void clima(int c) {}
     public void explodir(Entity autor, double x, double y, double z, float forca, boolean fogo) {}
     public void xp(double x, double y, double z, int q) {}
     public void relampago(double x, double y, double z, boolean soVisual) {}

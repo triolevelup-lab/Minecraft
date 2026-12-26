@@ -25,6 +25,8 @@ public abstract class BlockEntity {
     public String info() { return null; }
     /** Tem algo para desenhar? */
     public boolean desenha() { return false; }
+    /** Raio (blocos) do que é desenhado em volta: feixes e pás compridas passam do próprio bloco. */
+    public float alcance() { return 4; }
     public void salvar(Data d) {}
     public void carregar(Data d) {}
     /** Dados enviados aos clientes (null = nada). */

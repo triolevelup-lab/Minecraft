@@ -50,6 +50,8 @@ public final class Maq {
     public interface Nova { MaqBE nova(); }
 
     // ------------------------------------------------------------------ redes
+    /** Este bloco é um cabo, cano ou tubo? */
+    public static boolean tubo(int id) { return Blocks.ALL[id] instanceof Tubo; }
     /** Quais blocos aceitam cabo, cano ou tubo (calculado depois do registro). */
     private static final boolean[][] PORTA = new boolean[3][];
     public static boolean porta(Block b, int tipo) { return PORTA[tipo] != null && PORTA[tipo][b.id]; }
@@ -80,7 +82,7 @@ public final class Maq {
             } passou += foi; return foi;
         }
         int fluido(World w, BlockEntity de, int tipo, int q) {
-            q = sobra(w, q); if (q <= 0) return 0; int foi = 0; ArrayList<Tanque> l = new ArrayList<Tanque>(); for (Ponta p : pontas) { BlockEntity e = w.be(p.x, p.y, p.z); if (e != de && e instanceof Tanque && !l.contains(e) && ((Tanque) e).enche(tipo, 1, false) > 0) l.add((Tanque) e); }
+            q = sobra(w, q); if (q <= 0) return 0; int foi = 0; ArrayList<Tanque> l = new ArrayList<Tanque>(); for (Ponta p : pontas) { BlockEntity e = w.be(p.x, p.y, p.z); if (e != de && e instanceof Tanque && !(p.lado == 0 && e instanceof Tubulacao.TanqueBE) && !l.contains(e) && ((Tanque) e).enche(tipo, 1, false) > 0) l.add((Tanque) e); }
             int n = l.size(); vez++; for (int i = 0; i < n && foi < q; i++) foi += l.get((i + vez) % n).enche(tipo, (q - foi + n - i - 1) / (n - i), true); passou += foi; return foi;
         }
     }
@@ -179,6 +181,8 @@ public final class Maq {
         Tela filtro(Inv i, int n, int x, int y) { for (int k = 0; k < n; k++) slot(new Slot(i, k, x + k * 18, y).fantasma()); return this; }
         Tela energia(int x, int y, int v) { peca(Peca.BARRA, x, y, 12, 52).val(v, v + 1).cor(0xE04030).txt("Energia"); return this; }
         Tela tanque(int x, int y, int v, int max) { peca(Peca.TANQUE, x, y, 18, 52).val(v, max); return this; }
+        Tela barra(int x, int y, int w, int h, int v, int cor, String t) { peca(Peca.BARRA, x, y, w, h).val(v, v + 1).cor(cor).txt(t); return this; }
+        Tela campo(int x, int y, int w, int acao) { peca(Peca.CAMPO, x, y, w, 14).acao(acao); return this; }
         Tela seta(int x, int y, int v) { peca(Peca.SETA, x, y, 24, 16).val(v, v + 1); return this; }
         Tela fogo(int x, int y, int v) { peca(Peca.FOGO, x, y, 14, 14).val(v, v + 1); return this; }
         Tela roda(int x, int y, int v) { peca(Peca.ENGRENAGEM, x, y, 16, 16).val(v, -1); return this; }

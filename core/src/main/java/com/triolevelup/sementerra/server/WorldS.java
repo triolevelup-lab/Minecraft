@@ -75,8 +75,8 @@ public final class WorldS extends World {
     private void instalar(Chunk c) {
         long k = Mth.chunkKey(c.cx, c.cz); pedidos.remove(k); if (chunks.containsKey(k)) return; chunks.put(k, c); c.visto = tempo; esquecerCache(); carregando = true; int bx = c.cx << 4, bz = c.cz << 4;
         IntMap<Data> dados = new IntMap<Data>(); for (Data d : c.beDados) dados.put(Chunk.beKey(d.i("x"), d.i("y"), d.i("z")), d);
-        for (int q = 0; q < 16; q++) { Section t = c.sec[q]; if (t == null || t.cheios == 0) continue; for (int i = 0; i < 4096; i++) { int id = t.id[i]; if (id == 0 || !comBE[id]) continue; int x = bx + (i & 15), y = (q << 4) + (i >> 8), z = bz + (i >> 4 & 15); BlockEntity e = Blocks.ALL[id].novaEntidade(); porBE(e, x, y, z, Blocks.ALL[id]); Data d = dados.get(Chunk.beKey(x, y, z)); if (d != null) try { e.carregar(d); } catch (RuntimeException f) { s.erro("carregar " + e.bloco.key, f); } } }
-        carregando = false; for (BlockEntity e : c.bes.values()) try { e.iniciar(); } catch (RuntimeException f) { s.erro("iniciar " + e.bloco.key, f); }
+        boolean tubos = false; for (int q = 0; q < 16; q++) { Section t = c.sec[q]; if (t == null || t.cheios == 0) continue; for (int i = 0; i < 4096; i++) { int id = t.id[i]; if (id == 0 || !comBE[id]) { if (id != 0 && !tubos && com.triolevelup.sementerra.auto.Maq.tubo(id)) tubos = true; continue; } int x = bx + (i & 15), y = (q << 4) + (i >> 8), z = bz + (i >> 4 & 15); BlockEntity e = Blocks.ALL[id].novaEntidade(); porBE(e, x, y, z, Blocks.ALL[id]); Data d = dados.get(Chunk.beKey(x, y, z)); if (d != null) try { e.carregar(d); } catch (RuntimeException f) { s.erro("carregar " + e.bloco.key, f); } } }
+        carregando = false; if (tubos || c.bes.size > 0) com.triolevelup.sementerra.auto.Maq.carregou(this); for (BlockEntity e : c.bes.values()) try { e.iniciar(); } catch (RuntimeException f) { s.erro("iniciar " + e.bloco.key, f); }
         c.beDados.clear(); luz.costurar(c);
         for (Data d : c.nascer) { Entity e = null; try { e = Entidades.deDados(d); } catch (RuntimeException f) { s.erro("criatura salva", f); } if (e != null) nascer(e); } c.nascer.clear();
         for (Data d : c.agenda) agendar(d.i("x"), d.i("y"), d.i("z"), Math.max(1, d.i("t"))); c.agenda.clear();
@@ -193,6 +193,13 @@ public final class WorldS extends World {
     @Override public void criaturaMorreu(Mob m, Player p) { if (p instanceof ServerPlayer) ((ServerPlayer) p).matou(m); if (m.ehChefe()) s.chefeCaiu(this, m, p); }
     @Override public void montou(Player p) { if (p instanceof ServerPlayer) ((ServerPlayer) p).avisarMontaria(); }
     @Override public int[] localizar(String e, int x, int z) { return ger.est.localizar(e, x, z); }
+
+    @Override public void pacote(ItemStack q, int[] v) { Buf b = null; for (ServerPlayer p : jogs) { if (p.dist2(v[0], v[1], v[2]) > 2300 && p.dist2(v[v.length - 3], v[v.length - 2], v[v.length - 1]) > 2300) continue; if (b == null) { b = Conn.msg(Msg.PACOTE); ItemStack.write(b, q); b.vi(v.length / 3); for (int i = 0; i < v.length; i += 3) b.i(v[i]).b(v[i + 1]).i(v[i + 2]); } p.c.manda(b); } }
+    @Override public void clima(int c) { s.clima(c); }
+    @Override public void teleportador(BlockEntity b, String canal) { Data v = null; for (Data d : s.teles) if (d.i("d") == dim.id && d.i("x") == b.x && d.i("y") == b.y && d.i("z") == b.z) v = d; if (canal == null) { if (v != null) s.teles.remove(v); return; } if (v == null) s.teles.add(v = new Data().put("d", dim.id).put("x", b.x).put("y", b.y).put("z", b.z)); v.put("c", canal); }
+    @Override public boolean viajarTele(Player p, BlockEntity de, String canal) {
+        int n = s.teles.size(), ini = -1; for (int i = 0; i < n; i++) { Data d = s.teles.get(i); if (d.i("d") == dim.id && d.i("x") == de.x && d.i("y") == de.y && d.i("z") == de.z) ini = i; } for (int k = 1; k <= n; k++) { Data d = s.teles.get((ini + k) % n); if ((ini + k) % n == ini || !d.s("c").equals(canal)) continue; int X = d.i("x"), Y = d.i("y"), Z = d.i("z"); fx(Fxs.PORTAL, p.x, p.y + 1, p.z, 40, 0.5f, 0.3f, 0); som(Som.TELEPORTE, p.x, p.y, p.z, 1, 1); p.teleChegou = Mth.key(X, Y, Z); ServerPlayer q = (ServerPlayer) p; WorldS m = s.mundo(d.i("d")); q.entrarEm(m, X + 0.5, Y + 0.3, Z + 0.5); m.som(Som.TELEPORTE, X + 0.5, Y + 0.5, Z + 0.5, 1, 1.2f); m.fx(Fxs.PORTAL, X + 0.5, Y + 1, Z + 0.5, 40, 0.5f, 0.3f, 0); return true; } return false;
+    }
 
     @Override public void relampago(double x, double y, double z, boolean soVisual) {
         RaioEnt r = new RaioEnt(); r.pos(x, y, z); nascer(r); som(Som.TROVAO, x, y, z, 6, 0.8f + rng.nextFloat() * 0.3f); if (soVisual) return; int X = Mth.floor(x), Y = Mth.floor(y), Z = Mth.floor(z);
