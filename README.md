@@ -7,7 +7,7 @@ decide o mundo inteiro: o relevo, as vilas, as masmorras, as dimensões e até a
 nele. Dá para jogar sozinho ou com quem estiver no mesmo Wi-Fi, com celular e computador no mesmo mundo.
 
 Nenhuma imagem, som ou modelo vem pronto. Texturas, animações, efeitos e música são criados por código quando
-o jogo abre, e por isso a versão de celular inteira tem 2,4 MB.
+o jogo abre, e por isso a versão de celular inteira tem 2,5 MB.
 
 - [Abrir o jogo](#abrir-o-jogo)
 - [O Parque Sementerra](#o-parque-sementerra)
@@ -242,7 +242,9 @@ partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas
 
 | Onde | O que foi conferido |
 |---|---|
-| Provas automáticas | 304 verificações, no PC e também dentro do Android 9 |
+| Provas automáticas | 308 verificações, no PC e também dentro do Android 9 |
+| Jogador bagunceiro | Cada um dos 2.480 itens usado no chão, no ar e nos bichos, e a tela de cada bloco clicada ao acaso, com o jogo desenhando |
+| Chefes e monstros | Os 10 chefes, os 45 monstros e 36 chefes de DNA lutando até o fim dos golpes |
 | Arquivo `.jar` | Jogado com mouse e teclado no Linux: criar mundo, construir, fabricar, salvar, fechar à força e voltar |
 | Windows | Instalador e programa abertos no Wine, que imita o Windows |
 | Android | O APK rodando no sistema do Android 9, com toque e controle simulados, sem celular de verdade |

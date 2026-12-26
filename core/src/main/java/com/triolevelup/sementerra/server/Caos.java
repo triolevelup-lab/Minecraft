@@ -78,6 +78,7 @@ final class Caos {
             else if (atual == 6 && resta % 16 == 0) { int A = Mth.floor(p.x + r.gauss() * 12), B = Mth.floor(p.z + r.gauss() * 12); w.relampago(A + 0.5, Math.max(1, w.topo(A, B)), B + 0.5, false); }
             else if (atual == 17 && resta % 3 == 0) { com.triolevelup.sementerra.entity.XpEnt e = new com.triolevelup.sementerra.entity.XpEnt(3 + r.nextInt(6)); e.pos(X, p.y + 12, Z); w.nascer(e); }
             else if (atual == 18 && resta % 15 == 0) { TntEnt t = new TntEnt(); t.id = Blocks.id("tnt"); t.pavio = 60 + r.nextInt(30); t.forca = 3; t.pos(X, p.y + 8, Z); w.nascer(t); }
+            else if (atual == 18 && resta % 8 == 4) { X = p.x + r.gauss() * 16; Z = p.z + r.gauss() * 16; Projetil.foguete(w, X, Math.max(p.y, w.topo(Mth.floor(X), Mth.floor(Z))) + 1, Z, r.nextInt(Projetil.FESTAS), r); }
             else if (atual == 9 && resta < 400 && resta % 10 == 0 && p.noChao) { Block b = w.bloco(p.bx(), Mth.floor(p.y - 0.2), p.bz()); if (b.key.equals("grama") || b.key.equals("terra") || b.key.equals("areia") || b.key.equals("pedra") || b.key.equals("caminho") || b.key.equals("podzol") || b.key.equals("neve") || b.key.startsWith("areia") || b.key.startsWith("grama")) { p.ferir(2, null, "lava"); p.fogo = Math.max(p.fogo, 20); w.fx(Fxs.CHAMA, p.x, p.y + 0.1, p.z, 10, 0.4f, 0.05f, 0); } }
         }
     }

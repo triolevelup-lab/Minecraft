@@ -158,6 +158,7 @@ As ferramentas ficam em `desktop/src/test/java/com/triolevelup/sementerra/dev/`:
 | `Filma` | Joga a partir de um roteiro, com toque, teclado e controle, e tira fotos |
 | `Foto`, `Iso`, `Mapa`, `Distancia` | Vistas do mundo, mapas e conferência do horizonte |
 | `Gravador`, `Desfile`, `Turma`, `Par` | Câmera de cinema do `Filma`: grava quadro a quadro, com bichos em fila, amigos e dois aparelhos ao mesmo tempo |
+| `Bagunca` | Jogador bagunceiro: pega cada item do jogo, usa no chão, no ar e nos bichos, mexe em toda tela que abre e diz qual deles quebrou algo |
 | `Toca`, `Ilha` | Gravam uma música do jogo e montam o trailer, com cortes no compasso e letreiros do próprio jogo |
 | `Bichos`, `Folha`, `Icone` | Folhas de criaturas e texturas, ícone do programa |
 | `Cabe` | Textos ou botões que se atropelam na tela |

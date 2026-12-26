@@ -121,6 +121,8 @@ public final class Nature {
     public static final class Teia extends Block {
         public Teia(String k, String n) { super(k, n); }
         @Override public void tocar(World w, int x, int y, int z, int meta, Entity e) { if (!(e instanceof com.triolevelup.sementerra.entity.Mob) || !((com.triolevelup.sementerra.entity.Mob) e).esp.aranha) e.naTeia = true; }
+        /** Só a teia atirada por uma aranha tem hora marcada: desfaz-se sozinha. As das cavernas ficam. */
+        @Override public void tick(World w, int x, int y, int z, int meta, Rng r) { w.quebrar(x, y, z, false); }
     }
 
     // ------------------------------------------------------------------ plantas
