@@ -17,6 +17,7 @@ public final class Carrinho extends Entity {
     public int modelo, comb; public Inv bau; private float danoT;
     /** Saídas de cada forma de trilho: {dx,dz,sobe} das duas pontas. */
     static final int[][][] SAIDA = {{{0, -1, 0}, {0, 1, 0}}, {{-1, 0, 0}, {1, 0, 0}}, {{-1, 0, 0}, {1, 0, 1}}, {{1, 0, 0}, {-1, 0, 1}}, {{0, 1, 0}, {0, -1, 1}}, {{0, -1, 0}, {0, 1, 1}}, {{0, 1, 0}, {1, 0, 0}}, {{0, 1, 0}, {-1, 0, 0}}, {{0, -1, 0}, {-1, 0, 0}}, {{0, -1, 0}, {1, 0, 0}}};
+    public static int[][] saida(int f) { return SAIDA[f]; }
     private boolean noTrilho; private int tX, tY, tZ, de; private double s = 0.5, v;
     public Carrinho() { larg = 0.98f; alt = 0.7f; passo = 0; }
     @Override public int tipo() { return CARRINHO; }

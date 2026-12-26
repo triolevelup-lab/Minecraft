@@ -71,7 +71,7 @@ public final class Build {
         @Override public void vizinho(World w, int x, int y, int z, int meta) { boolean l = w.ligado(x, y, z); if (l != ((meta & 16) != 0)) muda(w, x, y, z, (meta & ~20) | (l ? 20 : 0)); }
     }
 
-    public static final class Tocha extends Block {
+    public static class Tocha extends Block {
         public Tocha(String k, String n, boolean rubra) { super(k, n); }
         @Override public int aoColocar(World w, int x, int y, int z, int face, float hx, float hy, float hz, Player p) {
             if (face != 0 && podeFicar(w, x, y, z, face)) return face;

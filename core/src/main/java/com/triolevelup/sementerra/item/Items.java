@@ -58,7 +58,7 @@ public final class Items {
         String[] k = {"", "picareta", "machado", "pa", "enxada", "", "", "martelo", "foice"}, n = {"", "Picareta", "Machado", "Pá", "Enxada", "", "", "Martelo", "Foice"}; float[] dn = {0, 2, 6.5f, 2.5f, 1.5f, 0, 0, 8, 4}, cd = {0, 1.2f, 0.95f, 1, 2.5f, 0, 0, 0.75f, 1.3f};
         for (final int t : new int[]{1, 2, 3, 4, 7, 8}) for (final Mat m : MATS) {
             Item i = reg(new Tools.Ferr(k[t] + "_" + m.key, n[t] + " " + m.nome, t, m)).aba(F).pilha(1).raro(m.raro).icone(ic(k[t] + "_" + m.key, c -> Blade.ferramenta(c, t, m.cor, m.cabo)));
-            i.ferramenta = t; i.nivel = m.nivel; i.eficiencia = t == 7 ? m.vel * 0.42f : t == 8 ? m.vel * 0.8f : m.vel; i.durabilidade = t == 7 ? m.dur * 3 : t == 8 ? m.dur * 2 : m.dur; i.dano = dn[t] + m.dano; i.cadencia = cd[t]; i.empunha = true; i.cura = m.enc; if (m.key.equals("madeira")) i.combustivel = 200;
+            i.ferramenta = t; i.nivel = m.nivel; i.eficiencia = t == 7 ? m.vel * 0.42f : t == 8 ? m.vel * 0.8f : m.vel; i.durabilidade = t == 7 ? m.dur * 3 : t == 8 ? m.dur * 2 : m.dur; i.dano = dn[t] + m.dano; i.cadencia = cd[t]; i.empunha = true; i.cura = m.enc; i.reparo = m.ing; if (m.key.equals("madeira")) i.combustivel = 200;
             if (t == 7) i.dica = "Quebra uma área de 3×3"; if (t == 8) i.dica = "Colhe e replanta 3×3; corta mato e folhas";
         }
     }
@@ -85,6 +85,7 @@ public final class Items {
         m("fio_cobre", "Fio de Cobre", c -> Art.bobina(c, 0xDE7E52)); m("fio_ouro", "Fio de Ouro", c -> Art.bobina(c, 0xFBD24A)); m("fio_eletro", "Fio Supercondutor", c -> Art.bobina(c, 0x90E8F8)).raro(1); m("corrente", "Corrente", c -> { for (int i = 0; i < 5; i++) { int x = 3 + i * 2, y = 12 - i * 2; c.frame(x - 1, y - 1, x + 1, y + 1, i % 2 == 0 ? 0xFF9AA0AA : 0xFF6A7078); } c.outline(0xFF1C1720); });
         m("engrenagem_madeira", "Engrenagem de Madeira", c -> Art.engrenagem(c, 0xA07A4A)); m("engrenagem_ferro", "Engrenagem de Ferro", c -> Art.engrenagem(c, 0xC8CED6)); m("engrenagem_latao", "Engrenagem de Latão", c -> Art.engrenagem(c, 0xE2B450)); m("helice", "Hélice", c -> Art.helice(c, 0xC8CED6)); m("motor_eletrico_item", "Motor Elétrico", c -> Art.motor(c, 0x4A7AC0)); m("ima", "Ímã", c -> { for (float t = 0; t < Mth.PI; t += 0.08f) for (float r = 3.4f; r < 6; r += 0.5f) c.set(Math.round(7.5f + Mth.cos(t) * r), Math.round(8 + Mth.sin(t) * r), 0xFFD03028); c.rect(2, 3, 4, 7, 0xFFD8DCE2); c.rect(11, 3, 13, 7, 0xFFB0B6C0); c.outline(0xFF1C1720); }); m("rolamento_item", "Rolamento", c -> Art.lente(c, 0x9AA2AE));
         m("circuito", "Circuito Básico", c -> Art.chip(c, 0x2E8A4A, 0)); m("circuito_avancado", "Circuito Avançado", c -> Art.chip(c, 0x2A6AC0, 1)).raro(1); m("processador", "Processador Quântico", c -> Art.chip(c, 0x8A3AC8, 3)).raro(2); m("lente", "Lente", c -> Art.lente(c, 0xB8E4F4)); m("prisma_optico", "Prisma Óptico", c -> Art.gema(c, 0xE0F0FF, 3)); m("nucleo_arcano", "Núcleo Arcano", c -> Art.perola(c, 0x4A2A8A, 0xE0A0FF)).raro(1); m("nucleo_robo", "Núcleo Robótico", c -> Art.robo(c, 0x7AA0C0)).raro(1); m("barra_uranio", "Barra de Urânio", c -> Art.bateria(c, 0x74E44E)).raro(2); m("asfalto", "Piche", c -> Art.bolinha(c, 0x2A2420, 5)); m("plastico", "Plástico", c -> Art.placa(c, 0xE8E8F0)); m("fibra_carbono", "Fibra de Carbono", c -> Art.placa(c, 0x34363E)); m("vela_tecido", "Lona", c -> Art.placa(c, 0xF0E4C8));
+        m("folha_erva", "Erva-Mate", c -> Art.graos(c, 0x4A8A3A)); m("essencia_mana", "Essência de Mana", c -> Art.chama(c, 0x6A7AF8)).raro(1);
         for (int i = 0; i < 16; i++) { final int cor = Blocks.COR_RGB[i]; String nm = Blocks.COR_NOME[i]; reg(new Tools.Corante("corante_" + Blocks.COR[i], "Corante " + nm, i)).icone(ic("corante_" + Blocks.COR[i], c -> Art.tinta(c, cor))).aba(M); }
     }
     private static final LinkedHashMap<String, Object[]> METAIS = new LinkedHashMap<String, Object[]>();
@@ -112,6 +113,7 @@ public final class Items {
         for (final String[] q : PEIXES) { final int a = Integer.parseInt(q[2], 16), b = Integer.parseInt(q[3], 16); com(q[0], q[1], 2, 0.4f, c -> Art.peixe(c, a, b)); com(q[0] + "_assado", q[1] + " na Brasa", 6, 7.2f, c -> Art.peixe(c, Mth.mix(a, 0xB87A3A, 0.6f), 0xE8C890)); }
         com("carne_podre", "Carne Podre", 4, 0.8f, c -> Art.carne(c, 0x8A6A3A, 0x6A8A4A)); com("ovo", "Ovo", 1, 0.6f, c -> Art.ovo(c, 0xF0DEC0, 0xE0C8A0)); com("batata_assada", "Batata Assada", 5, 6, c -> Art.bruto(c, 0xC88A3A));
         reg(new Tools.CarneSemente("carne_semente", "Carne-Semente", false)).comida(3, 2).aba(-1).icone(ic("carne_semente", c -> Art.carne(c, 0x9AE0A0, 0xE8FFE8))); reg(new Tools.CarneSemente("carne_semente_assada", "Carne-Semente Assada", true)).comida(7, 9).aba(-1).icone(ic("carne_semente_assada", c -> Art.carne(c, 0xB08A50, 0xE8D0A0)));
+        com("pipoca", "Pipoca", 4, 2, c -> Art.bagas(c, 0xF8F0D0, 6)); com("alga_seca", "Alga Seca", 2, 1, c -> Art.placa(c, 0x2E4A2A));
         // ingredientes
         m("acucar", "Açúcar", c -> Art.po(c, 0xF6F6FA)); m("sal", "Sal", c -> Art.po(c, 0xF0E4E4)); m("farinha", "Farinha de Trigo", c -> Art.po(c, 0xF0E8D8)); m("fuba", "Fubá", c -> Art.po(c, 0xF6D050)); m("polvilho", "Polvilho", c -> Art.po(c, 0xF8F6EE)); m("massa", "Massa", c -> Art.bolinha(c, 0xE8D0A0, 5.4f)); m("cacau", "Cacau", c -> Art.graos(c, 0x7A4424)); m("azeite", "Azeite de Dendê", c -> Art.garrafa(c, 0xE87A1A, 0xF8D080)); com("queijo", "Queijo", 4, 5, c -> Art.bolo(c, 0xF6CC50, 0xF8DC78, 0xF6CC50)); com("manteiga", "Manteiga", 1, 3, c -> Art.quadrado(c, 0xF8E48A, 0xFFF4B8)); m("creme", "Creme de Leite", c -> Art.frasco(c, 0xF8F4E8, true));
         // pratos
@@ -138,7 +140,7 @@ public final class Items {
         for (Blocks.Madeira m : Blocks.MADEIRAS) { grupo("tabuas", "Tábuas (qualquer)", m.key + "_tabuas"); grupo("troncos", "Tronco (qualquer)", m.key + "_tronco", m.key + "_descascado"); grupo("folhas", "Folhas (qualquer)", m.key + "_folhas"); grupo("mudas", "Muda (qualquer)", m.key + "_muda"); grupo("lajes_madeira", "Laje de madeira", m.key + "_laje"); grupo("tronco_" + m.key, "Tronco de " + m.nome, m.key + "_tronco", m.key + "_descascado"); }
         for (String c : Blocks.COR) { grupo("la", "Lã (qualquer)", "la_" + c); grupo("vidros", "Vidro (qualquer)", "vidro_" + c); grupo("corantes", "Corante (qualquer)", "corante_" + c); grupo("velas", "Vela (qualquer)", "vela_" + c); }
         grupo("vidros", "Vidro (qualquer)", "vidro"); grupo("pedregulho", "Pedra bruta (qualquer)", "pedregulho", "ardosia", "basalto", "tufo", "granito", "diorito", "andesito", "rocha_ignea", "rocha_negra", "calcario", "gnaisse", "xisto"); grupo("carvao", "Carvão ou coque", "carvao", "carvao_vegetal", "coque"); grupo("areia", "Areia (qualquer)", "areia", "areia_vermelha", "areia_negra");
-        grupo("peixe_cru", "Peixe cru", "tilapia", "salmao", "tucunare", "lambari", "piranha", "pirarucu"); grupo("carne_crua", "Carne crua", "carne_boi", "carne_porco", "carne_ovelha", "carne_caca", "carne_jacare", "frango"); grupo("frutas", "Fruta (qualquer)", "maca", "banana", "manga", "caju", "laranja", "morango", "uva", "cereja", "pitanga", "abacaxi", "maracuja"); grupo("cristais", "Cristal (qualquer)", "cristal_azul", "cristal_rosa", "cristal_verde", "cristal_dourado", "cristal_violeta", "cristal_rubro"); grupo("cogumelos", "Cogumelo (qualquer)", "cogumelo_marrom", "cogumelo_vermelho"); grupo("gema", "Gema (qualquer)", "rubi", "safira", "topazio", "ametista", "esmeralda");
+        grupo("peixe_cru", "Peixe cru", "tilapia", "salmao", "tucunare", "lambari", "piranha", "pirarucu"); grupo("penas", "Pena (qualquer)", "pena", "pena_arara"); grupo("carne_crua", "Carne crua", "carne_boi", "carne_porco", "carne_ovelha", "carne_caca", "carne_jacare", "frango"); grupo("frutas", "Fruta (qualquer)", "maca", "banana", "manga", "caju", "laranja", "morango", "uva", "cereja", "pitanga", "abacaxi", "maracuja"); grupo("cristais", "Cristal (qualquer)", "cristal_azul", "cristal_rosa", "cristal_verde", "cristal_dourado", "cristal_violeta", "cristal_rubro"); grupo("cogumelos", "Cogumelo (qualquer)", "cogumelo_marrom", "cogumelo_vermelho"); grupo("gema", "Gema (qualquer)", "rubi", "safira", "topazio", "ametista", "esmeralda");
     }
 
     private static boolean pronto;
@@ -146,13 +148,14 @@ public final class Items {
     public static synchronized void init() {
         if (pronto) return;
         pronto = true;
-        Blocks.init();
+        Blocks.init(); com.triolevelup.sementerra.world.Biome.init();
         ferramentas(); materiais(); comidas(); Swords.init(); Armor.init(); Tools.init();
         itensDeBloco(); grupos();
         com.triolevelup.sementerra.entity.Species.init();
         Tools.ovos();
         Recipes.init();
         Loot.init();
+        com.triolevelup.sementerra.block.Stations.itens();
     }
 
     public static Map<String, List<Item>> grupos0() { return GRUPO; }

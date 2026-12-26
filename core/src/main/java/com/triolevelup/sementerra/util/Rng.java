@@ -5,6 +5,7 @@ public final class Rng {
     private long s;
 
     public Rng(long seed) { s = seed; }
+    public Rng(long seed, long a) { s = hash(seed, a); }
     public Rng(long seed, long a, long b) { s = hash(seed, a, b); }
     public Rng(long seed, long a, long b, long c) { s = hash(hash(seed, a, b), c, 0x5EED); }
 

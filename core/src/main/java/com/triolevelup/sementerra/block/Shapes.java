@@ -204,7 +204,7 @@ public final class Shapes {
 
         @Override public void malha(Mesher m, Block b, int x, int y, int z, int meta) {
             m.luzDe(b, x, y, z, meta); int c = m.tinta(b, x, z), cam = b.camada; int[] t = b.tex;
-            boolean[] l = new boolean[4]; int n = 0; for (int i = 0; i < 4; i++) if (l[i] = liga(m, x, y, z, Dir.H[i])) n++;
+            boolean[] l = new boolean[4]; int n = 0; for (int i = 0; i < 4; i++) if (l[i] = fioLiga(m, x, y, z, Dir.H[i])) n++;
             if (tipo == CERCA) {
                 m.caixa(b, x, y, z, 2, 6, 0, 6, 10, 16, 10, t, c, cam);
                 for (int i = 0; i < 4; i++) if (l[i]) { m.caixa(b, x, y, z, Dir.H[i], 7, 12, 0, 9, 15, 6, t, c, cam); m.caixa(b, x, y, z, Dir.H[i], 7, 6, 0, 9, 9, 6, t, c, cam); }
@@ -269,7 +269,7 @@ public final class Shapes {
     /** Tocha: meta = normal do apoio (1 = chão, 2..5 = parede). */
     public static final Shape TOCHA = new Shape() {
         @Override public void malha(Mesher m, Block b, int x, int y, int z, int meta) {
-            m.luzDe(b, x, y, z, meta); int t = b.tex[2], f = meta & 7;
+            m.luzDe(b, x, y, z, meta); int t = (meta & 8) != 0 && b.estagios != null ? b.estagios[0] : b.tex[2], f = meta & 7;
             float[][] uv = {{7, 14, 9, 16}, {7, 6, 9, 8}, {7, 6, 9, 16}, {7, 6, 9, 16}, {7, 6, 9, 16}, {7, 6, 9, 16}};
             if (f < 2) { for (int d = 0; d < 6; d++) m.lado(b, x, y, z, 2, d, 7, 0, 7, 9, 10, 9, t, 0xFFFFFF, Block.RECORTE, uv[d]); return; }
             float dx = Dir.X[f], dz = Dir.Z[f], bx = 8 - dx * 7f, bz = 8 - dz * 7f, tx = bx + dx * 4f, tz = bz + dz * 4f, y0 = 3.5f, y1 = 13.2f;
@@ -340,18 +340,20 @@ public final class Shapes {
     };
 
     // ------------------------------------------------------------------ sinal e trilhos
+    /** O fio em (x,y,z) aponta para o lado d? */
+    public static boolean fioLiga(BlockView w, int x, int y, int z, int d) {
+        int X = x + Dir.X[d], Z = z + Dir.Z[d]; Block b = Blocks.ALL[w.id(X, y, Z)];
+        if (b.familia.equals("fio") || Blocks.ligaFio(b, w.meta(X, y, Z), Dir.opp(d))) return true;
+        if (!Blocks.ALL[w.id(x, y + 1, z)].conduz() && b.conduz() && Blocks.ALL[w.id(X, y + 1, Z)].familia.equals("fio")) return true;
+        return !b.conduz() && Blocks.ALL[w.id(X, y - 1, Z)].familia.equals("fio");
+    }
+
     /** Fio de rubrita: meta = força 0..15. tex[1]=cruz tex[2]=reto tex[0]=ponto. */
     public static final Shape FIO = new Shape() {
-        private boolean liga(BlockView w, int x, int y, int z, int d) {
-            int X = x + Dir.X[d], Z = z + Dir.Z[d]; Block b = Blocks.ALL[w.id(X, y, Z)];
-            if (b.familia.equals("fio") || Blocks.ligaFio(b, w.meta(X, y, Z), Dir.opp(d))) return true;
-            if (!Blocks.ALL[w.id(x, y + 1, z)].conduz() && b.conduz() && Blocks.ALL[w.id(X, y + 1, Z)].familia.equals("fio")) return true;
-            return !b.conduz() && Blocks.ALL[w.id(X, y - 1, Z)].familia.equals("fio");
-        }
         @Override public void malha(Mesher m, Block b, int x, int y, int z, int meta) {
             m.luzDe(b, x, y, z, meta); int p = meta & 15; float k = p == 0 ? 0.3f : 0.45f + p / 15f * 0.55f;
             int cor = Mth.rgb(k, k * k * 0.12f, k * k * 0.1f); boolean[] l = new boolean[4]; int n = 0;
-            for (int i = 0; i < 4; i++) if (l[i] = liga(m, x, y, z, Dir.H[i])) n++;
+            for (int i = 0; i < 4; i++) if (l[i] = fioLiga(m, x, y, z, Dir.H[i])) n++;
             float h = 0.3f; float[] chao = m.pontos(0, h, 16, 16, h, 16, 16, h, 0, 0, h, 0);
             if (n == 0) m.quad(Block.RECORTE, x, y, z, chao, 0, 0, 16, 16, b.tex[0], cor, 6, 0, false);
             else {

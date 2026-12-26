@@ -146,6 +146,8 @@ public final class Paint {
         for (int y = y0 + 1; y < y1; y++) { c.shade(x0, y, claro * 0.97f); c.shade(x1, y, escuro * 1.05f); }
     }
 
+    /** Pedra lisa clara com borda, usada em componentes. */
+    public static void polido2(Canvas c, int[] pal) { pedra(c, pal); suavizar(c, 0.6f); moldura(c, 0, 0, 15, 15, 1.12f, 0.8f); }
     public static void polido(Canvas c) { suavizar(c, 0.5f); moldura(c, 0, 0, 15, 15, 1.16f, 0.74f); }
 
     public static void tijolos(Canvas c) {

@@ -28,6 +28,8 @@ public abstract class World implements BlockView {
     public final LongMap<Chunk> chunks = new LongMap<Chunk>();
     public final ArrayList<Entity> entidades = new ArrayList<Entity>();
     public final Light luz = new Light(this);
+    /** Dados dos sistemas de automação (redes, canais), por nome. */
+    public final java.util.HashMap<String, Object> sistemas = new java.util.HashMap<String, Object>();
 
     protected World(Dimension dim, long seed, boolean cliente) { this.dim = dim; this.seed = seed; this.cliente = cliente; }
 

@@ -43,7 +43,7 @@ public final class Swords {
     }
 
     /** Materiais de espada: chave, nome, dano, durabilidade, lâmina, guarda, cabo, ingrediente, raridade. */
-    static final Object[][] MATERIAIS = {
+    public static final Object[][] MATERIAIS = {
             {"madeira", "de Madeira", 4f, 60, 0xA07A4A, 0x7A5830, 0x6A4A28, "#tabuas", 0}, {"pedra", "de Pedra", 5f, 132, 0x9A9A9E, 0x6A6A6E, 0x6A4A28, "#pedregulho", 0}, {"silex", "de Sílex", 5.4f, 110, 0x4A4A52, 0x8A6438, 0x6A4A28, "silex", 0}, {"osso", "de Osso", 5.5f, 160, 0xE4DCC0, 0xB0A684, 0x5A3A24, "osso", 0},
             {"cobre", "de Cobre", 5.6f, 190, 0xDE7E52, 0x8A4A30, 0x6A4A28, "cobre_lingote", 0}, {"ouro", "de Ouro", 4.2f, 33, 0xFBD24A, 0xD89A20, 0x6A2A1A, "ouro_lingote", 0}, {"bronze", "de Bronze", 6f, 320, 0xD2914A, 0x7A4A1E, 0x4A2E1A, "bronze_lingote", 0}, {"ferro", "de Ferro", 6.1f, 250, 0xDCE0E6, 0x8A9098, 0x6A4A28, "ferro_lingote", 0},
             {"prata", "de Prata", 6.3f, 200, 0xE4EEF8, 0x7A8AB8, 0x2E3A5A, "prata_lingote", 1}, {"latao", "de Latão", 5.8f, 280, 0xE2B450, 0x8A6420, 0x5A3218, "latao_lingote", 0}, {"obsidiana", "de Obsidiana", 7.4f, 150, 0x3A2E50, 0x8A6AC0, 0x1A1424, "obsidiana", 1}, {"aco", "de Aço", 6.8f, 640, 0xA8B0BC, 0x4A505C, 0x2E2A2A, "aco_lingote", 1},
@@ -55,7 +55,7 @@ public final class Swords {
             {"onirita", "de Onirita", 9.3f, 1600, 0xFF9EE2, 0xFFF4B0, 0x8A6AB0, "onirita", 3}, {"estelar", "Estelar", 13f, 5000, 0xC8D4FF, 0xFFE48A, 0x2A2E5A, "estelar_lingote", 4}};
 
     /** Estilos: chave, nome, forma, dano base, durabilidade, cores, material de fabricação. */
-    static final Object[][] ESTILOS = {
+    public static final Object[][] ESTILOS = {
             {"adaga", "Adaga", "adaga", 6.4f, 380, 0xD8DCE4, 0x8A6438, 0x4A2E1A, "aco_lingote"}, {"katana", "Katana", "katana", 7.6f, 900, 0xE8ECF4, 0xD8A83E, 0x2A2A34, "aco_lingote"}, {"wakizashi", "Wakizashi", "wakizashi", 7.4f, 760, 0xE0E4EE, 0xB03A2E, 0x1E1E28, "aco_lingote"}, {"rapieira", "Rapieira", "rapieira", 7.8f, 700, 0xE4E8F0, 0xE8C050, 0x5A2A1A, "prata_lingote"},
             {"sabre", "Sabre", "sabre", 7.3f, 820, 0xC8D0DC, 0xE8C050, 0x3A2418, "aco_lingote"}, {"cimitarra", "Cimitarra", "cimitarra", 7.2f, 740, 0xE0D8C0, 0xE8B030, 0x7A2A1A, "bronze_lingote"}, {"gladio", "Gládio", "gladio", 7f, 680, 0xD0C8B8, 0xC89038, 0xE0D0A8, "bronze_lingote"}, {"montante", "Montante", "montante", 7.5f, 1200, 0xB8C0CC, 0x4A505C, 0x5A2E1E, "aco_lingote"},
             {"claymore", "Claymore", "claymore", 7.7f, 1250, 0xC4CCD8, 0x3A5A3A, 0x2E3A24, "aco_lingote"}, {"bastarda", "Espada Bastarda", "bastarda", 7.4f, 1100, 0xC0C6D0, 0x7A5A2A, 0x3A2A1A, "aco_lingote"}, {"falcata", "Falcata", "falcata", 7.1f, 720, 0xB8BCC4, 0xA87038, 0x6A4424, "ferro_lingote"}, {"florete", "Florete", "florete", 8f, 640, 0xF0F4FA, 0xC0C8D4, 0x2A2A3A, "platina_lingote"},
@@ -68,7 +68,7 @@ public final class Swords {
     private static Item l(String key, String nome, String forma, float dano, int dur, int lam, int gua, int cabo, int gema, int bri, String dica, Item.Efeito ef) { Item i = e(key, nome, forma, dano, dur, lam, gua, cabo, gema, bri, 4); i.efeito = ef; i.dica = dica; i.cura = 25; LENDARIAS.add(i); return i; }
 
     static void init() {
-        for (Object[] m : MATERIAIS) { Item i = e("espada_" + m[0], "Espada " + m[1], "espada", (Float) m[2], (Integer) m[3], (Integer) m[4], (Integer) m[5], (Integer) m[6], -1, m[0].equals("estelar") ? 0xFFFFFF : -1, (Integer) m[8]); if (m[0].equals("madeira")) i.combustivel = 200; }
+        for (Object[] m : MATERIAIS) { Item i = e("espada_" + m[0], "Espada " + m[1], "espada", (Float) m[2], (Integer) m[3], (Integer) m[4], (Integer) m[5], (Integer) m[6], -1, m[0].equals("estelar") ? 0xFFFFFF : -1, (Integer) m[8]); i.reparo = (String) m[7]; if (m[0].equals("madeira")) i.combustivel = 200; }
         Items.get("espada_ignio").efeito = queima(4); Items.get("espada_ignio").dica = "Incendeia o alvo";
         Items.get("espada_prata").efeito = (w, a, p, s, d) -> { if (mortoVivo(a)) a.ferir(4, null, "magia"); }; Items.get("espada_prata").dica = "Forte contra mortos-vivos";
         Items.get("espada_uranio").efeito = (w, a, p, s, d) -> a.efeito(Fx.DEFINHAR, 80, 0); Items.get("espada_uranio").dica = "Radiação: o alvo definha";
@@ -77,7 +77,7 @@ public final class Swords {
         Items.get("espada_luminita").efeito = (w, a, p, s, d) -> a.efeito(Fx.BRILHO, 200, 0); Items.get("espada_luminita").dica = "O alvo fica brilhando";
         Items.get("espada_cronita").efeito = (w, a, p, s, d) -> a.efeito(Fx.LENTIDAO, 80, 2); Items.get("espada_cronita").dica = "Desacelera o tempo do alvo";
         Items.get("espada_estelar").efeito = (w, a, p, s, d) -> { w.danoArea(p, a.x, a.y + 1, a.z, 3, d * 0.4f, "magia"); w.fx(Fxs.BRILHO, a.x, a.y + 1, a.z, 20, 1, 0.1f, 0xFFF0B0); }; Items.get("espada_estelar").dica = "Explode em luz estelar";
-        for (Object[] m : ESTILOS) e((String) m[0], (String) m[1], (String) m[2], (Float) m[3], (Integer) m[4], (Integer) m[5], (Integer) m[6], (Integer) m[7], -1, -1, 1);
+        for (Object[] m : ESTILOS) e((String) m[0], (String) m[1], (String) m[2], (Float) m[3], (Integer) m[4], (Integer) m[5], (Integer) m[6], (Integer) m[7], -1, -1, 1).reparo = (String) m[8];
         Items.get("sabre").efeito = (w, a, p, s, d) -> { if (p.montaria != null) a.ferir(d * 0.5f, null, "magia"); }; Items.get("sabre").dica = "Mais forte quando montado";
         Items.get("adaga").efeito = costas(2.2f); Items.get("adaga").dica = "Golpe pelas costas causa dano extra"; Items.get("flamberge").efeito = (w, a, p, s, d) -> a.efeito(Fx.DEFINHAR, 60, 0);
 

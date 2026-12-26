@@ -43,7 +43,7 @@ public final class Trocas {
     static void gravar(Mob m, int[] u) { byte[] b = new byte[u.length]; for (int i = 0; i < u.length; i++) b[i] = (byte) u[i]; m.extra.put("usos", b); }
 
     private static ItemStack especial(String k, int n, Rng r) {
-        if (k.equals("@estilo")) return ItemStack.of("espada_" + r.pick(Swords.ESTILOS)[0]); if (k.equals("@seed")) return Swords.semente(r.nextLong());
+        if (k.equals("@estilo")) return ItemStack.of((String) r.pick(Swords.ESTILOS)[0]); if (k.equals("@seed")) return Swords.semente(r.nextLong());
         if (k.equals("@livro")) { ItemStack s = ItemStack.of("livro_encantado"); Enc e = r.pick(Enc.TODOS); s.enc(e.key, r.range(1, e.max)); return s; }
         if (k.equals("@pocao")) return Tools.pocao(r.nextInt(17) % 10, r.nextInt(3), false); if (k.equals("@tapete")) return ItemStack.of("tapete_" + com.triolevelup.sementerra.block.Blocks.COR[r.nextInt(16)], n);
         return ItemStack.of(k, n);

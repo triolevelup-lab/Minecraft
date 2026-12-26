@@ -24,6 +24,8 @@ public abstract class BlockEntity {
     public void lerSync(Data d) {}
     /** Inventário acessível por funis e tubos (null = não tem). */
     public Inv inv() { return null; }
+    /** Espaços {de, até} onde se pode inserir itens vindos do lado dado (null = todos). */
+    public int[] faixa(int lado) { return null; }
     /** Itens soltos quando o bloco quebra. */
     public void derramar() { Inv i = inv(); if (i != null) for (int k = 0; k < i.size(); k++) if (i.get(k) != null) w.soltar(i.get(k), x + 0.5, y + 0.5, z + 0.5); }
     /** Tela desta máquina (igual nos dois lados) ou null. */

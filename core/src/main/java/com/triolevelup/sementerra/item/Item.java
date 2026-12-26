@@ -34,6 +34,10 @@ public class Item {
     /** Cores para itens tingidos na hora (ovos, carnes por semente). */
     public int cor1 = -1, cor2 = -1;
     public int cura; // encantabilidade
+    /** Material que conserta na bigorna (item ou #grupo). */
+    public String reparo;
+    /** Efeito permanente enquanto vestido (-1 = nenhum). */
+    public int efVeste = -1, efVesteN;
 
     public Item(String key, String nome) { this.key = key; this.nome = nome; }
 

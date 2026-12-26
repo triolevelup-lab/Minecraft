@@ -88,6 +88,8 @@ public class Player extends Living {
     public void comer(int f, float s) { fome = Math.min(20, fome + f); sat = Math.min(fome, sat + s); }
     public int xpProximo() { return xpNivel >= 30 ? 112 + (xpNivel - 30) * 9 : xpNivel >= 15 ? 37 + (xpNivel - 15) * 5 : 7 + xpNivel * 2; }
     public void ganharXp(int q) { xpTotal += q; xp += q / (float) xpProximo(); while (xp >= 1) { xp = (xp - 1) * xpProximo(); xpNivel++; xp /= xpProximo(); subiuNivel(); } }
+    /** Efeitos das peças vestidas (gorro do saci, coroa...). Chamado no servidor. */
+    protected void efeitosVestidos() { if (idade % 40 == 0) for (ItemStack s : armadura) if (s != null && s.item.efVeste >= 0) efeito(s.item.efVeste, 90, s.item.efVesteN); }
     protected void subiuNivel() {}
     public boolean gastarNiveis(int n) { if (criativo()) return true; if (xpNivel < n) return false; xpNivel -= n; return true; }
 

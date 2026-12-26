@@ -33,7 +33,7 @@ public final class Armor {
         for (int i = 0; i < 4; i++) {
             final int k = i, det = i == 3 ? (elmo == 1 ? 1 : elmo == 2 || elmo == 9 ? 2 : elmo == 3 ? 3 : elmo == 4 || elmo == 8 || elmo == 7 ? 4 : 0) : i == 2 ? (peito > 4 ? peito - 4 : peito) : nu;
             Item it = Items.reg(new Item(PK[i] + "_" + key, nm[i] + " " + nome)).aba(9).pilha(1).raro(raro).icone(Tiles.def("i_" + PK[i] + "_" + key, q -> Blade.armadura(q, k, det, cor, cor2, brilho)));
-            it.vestir = i; it.protecao = s.prot[i]; it.tenacidade = ten; it.durabilidade = DUR[i] * dur; it.armadura = s; it.cura = raro * 5 + 8; s.pecas[i] = it;
+            it.vestir = i; it.protecao = s.prot[i]; it.tenacidade = ten; it.durabilidade = DUR[i] * dur; it.armadura = s; it.reparo = mat; it.cura = raro * 5 + 8; s.pecas[i] = it;
             if (!bonus.isEmpty()) it.dica = "Conjunto completo: " + bonus;
         }
     }
