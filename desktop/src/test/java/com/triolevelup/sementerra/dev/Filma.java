@@ -23,7 +23,7 @@ import java.util.HashSet;
  * titulo | mundo | espera:s | clica:texto | toca:x:y | arrasta:x0:y0:x1:y1 | tecla:E | segura:W:s | olha:dx:dy | digita:texto | cmd:/... | foto:arq | lista | fim
  */
 public final class Filma extends Jogo {
-    static String[] a; static int L, A; int i = 3; double fimPasso = -1; long t0 = System.nanoTime(); final HashSet<Integer> teclas = new HashSet<Integer>(); int mx = 100, my = 100, ddx, ddy; boolean botao; int fase; double passoIni, esperaTela;
+    static String[] a; static int L, A; int i = 3; double fimPasso = -1; long t0 = System.nanoTime(); final HashSet<Integer> teclas = new HashSet<Integer>(); int mx = 100, my = 100, ddx, ddy; boolean botao; int fase; double passoIni, esperaTela; long med0, medN, medD, medT;
     Filma(Plataforma p) { super(p); }
     public static void main(String[] q) throws Exception {
         a = q; L = Integer.parseInt(q[0].split("x")[0]); A = Integer.parseInt(q[0].split("x")[1]); final boolean cel = q[1].equals("celular"); final File f = new File(q[2]); f.mkdirs();
@@ -66,6 +66,9 @@ public final class Filma extends Jogo {
         else if (q[0].equals("olha")) { cli.eu.yaw = cli.eu.pyaw = Float.parseFloat(v[1]); cli.eu.pitch = cli.eu.ppitch = Float.parseFloat(v[2]); proximo(); }
         else if (q[0].equals("digita")) { for (char c : arg.toCharArray()) keyTyped(c); proximo(); }
         else if (q[0].equals("cmd")) { cli.falar(arg); proximo(); }
+        else if (q[0].equals("horizonte")) { op.horizonte = Integer.parseInt(arg); aplicar(); proximo(); }
+        else if (q[0].equals("dist")) { op.dist = Integer.parseInt(arg); aplicar(); proximo(); }
+        else if (q[0].equals("medir")) { if (fase == 1) { med0 = System.nanoTime(); medN = 0; medD = medT = 0; } medN++; medD += com.triolevelup.sementerra.render.Gfx.desenhos; medT += com.triolevelup.sementerra.render.Gfx.triangulos; if (t >= Double.parseDouble(arg)) { System.gc(); Runtime r = Runtime.getRuntime(); System.out.printf(java.util.Locale.ROOT, "%.1f qps, %d desenhos, %d mil triangulos, %s, memoria %d MB%n", medN * 1e9 / (System.nanoTime() - med0), medD / medN, medT / medN / 1000, cena.longe(), r.totalMemory() - r.freeMemory() >> 20); proximo(); } }
         else if (q[0].equals("visao")) { cena.visao = Integer.parseInt(arg); proximo(); }
         else if (q[0].equals("lista")) { lista(); proximo(); }
         else if (q[0].equals("diz")) { System.out.println("tela=" + (tela() == null ? "nenhuma" : tela().getClass().getSimpleName()) + (cli != null && cli.w != null ? " pos=" + cli.eu.x + "," + cli.eu.y + "," + cli.eu.z + " vida=" + cli.eu.vida + " mao=" + (cli.eu.naMao() == null ? "-" : cli.eu.naMao().nome()) : "") + " qps=" + Gdx.graphics.getFramesPerSecond() + " E=" + p.E); proximo(); }

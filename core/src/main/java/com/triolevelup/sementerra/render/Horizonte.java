@@ -24,7 +24,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 final class Horizonte implements ClientWorld.Ouvinte {
     static final int PASSO = 12; private static final int N = Longe.N, M = Longe.M, SUB = 8;
     /** Até onde se enxerga, em blocos (0 = desligado). */
-    int alcance; int ladrilhos, faltando;
+    int alcance; int ladrilhos, faltando; float ms;
 
     private static final class Lad { final int n, x, z; int vbo, q, y0, y1; final int[] terra = new int[SUB * SUB + 1], agua = new int[SUB * SUB + 1]; long uso, feito; boolean pedido, pronto, velho; Lad(int n, int x, int z) { this.n = n; this.x = x; this.z = z; } int lado() { return N * Longe.CEL << n; } }
     /** Trabalho para a thread: um ladrilho, um quadrado de construções ou um chunk a resumir. */
@@ -117,13 +117,13 @@ final class Horizonte implements ClientWorld.Ouvinte {
 
     /** Um passo: recebe o que ficou pronto, pede o que falta e monta a lista do que aparece neste quadro. */
     void atualizar(double x, double y, double z, int dist, float[] planos, Terreno t, boolean espera) {
-        quadro++; cx = x; cy = y; cz = z; pl = planos; perto = dist * 16; nMax = alcance > 600 ? 2 : 1; faltando = 0; lista.clear(); pedir = null; Trab r; int subiu = 0;
+        long t0 = System.nanoTime(); quadro++; cx = x; cy = y; cz = z; pl = planos; perto = dist * 16; nMax = alcance > 600 ? 2 : 1; faltando = 0; lista.clear(); pedir = null; Trab r; int subiu = 0;
         while (subiu < (espera ? 8 : 2) && (r = feitos.poll()) != null) { if (r.mudou != null && r.versao == versao) sujar(r.mudou); r.mudou = null; if (r.c != null) continue; if (r.l != null) { if (r.versao == versao) { subir(r); subiu++; } r.l = null; } r.obra = null; livres.add(r); }
         int pcx = Mth.floor(x) >> 4, pcz = Mth.floor(z) >> 4; if (pcx != this.pcx || pcz != this.pcz || raioPerto != dist || --conta < 0) { conta = 5; this.pcx = pcx; this.pcz = pcz; raioPerto = dist; int L = 2 * dist + 3; if (pronto.length != L * L) pronto = new boolean[L * L]; for (int a = 0; a < L; a++) for (int b = 0; b < L; b++) { int dx = b - dist - 1, dz = a - dist - 1; pronto[a * L + b] = dx * dx + dz * dz <= (dist + 0.8f) * (dist + 0.8f) && t.temMalha(pcx + dx, pcz + dz); } }
         int L = N * Longe.CEL << nMax, R = alcance / L + 1, a0 = Mth.floor(x / L), b0 = Mth.floor(z / L); for (int q = 0; q <= R; q++) for (int a = -q; a <= q; a++) for (int b = -q; b <= q; b++) if (Math.max(Math.abs(a), Math.abs(b)) == q) visitar(nMax, a0 + a, b0 + b);
         if (!livres.isEmpty() && pedir != null) { Trab n = livres.remove(livres.size() - 1); n.l = pedir; n.g = longe; n.versao = versao; pedir.pedido = true; pedir.velho = false; aFazer.add(n); } else if (faltando == 0 && livres.size() == 3) construir();
         if ((quadro & 127) == 0) { Iterator<LongMap.Entry<Lad>> it = lads.entries().iterator(); while (it.hasNext()) { Lad l = it.next().value; if (quadro - l.uso > 900 && !l.pedido) { if (l.vbo != 0) Gdx.gl20.glDeleteBuffer(l.vbo); it.remove(); } } }
-        ladrilhos = lista.size();
+        ladrilhos = lista.size(); ms += ((System.nanoTime() - t0) / 1e6f - ms) * 0.05f;
     }
     /** Com o relevo pronto, ergue as construções do mais perto ao mais longe. */
     private void construir() { int R = Math.min(alcance, 1300) / 256 + 1, a0 = Mth.floor(cx / 256), b0 = Mth.floor(cz / 256); for (int q = 0; q <= R; q++) for (int a = -q; a <= q; a++) for (int b = -q; b <= q; b++) { if (Math.max(Math.abs(a), Math.abs(b)) != q) continue; long k = Mth.chunkKey(a0 + a, b0 + b); if (obras.containsKey(k)) continue; obras.put(k, null); Trab n = livres.remove(livres.size() - 1); n.obra = new int[]{a0 + a, b0 + b}; n.g = longe; n.versao = versao; aFazer.add(n); return; } }

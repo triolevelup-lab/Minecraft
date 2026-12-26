@@ -37,6 +37,8 @@ public final class Cena {
     public void dispose() { atlas.dispose(); terreno.dispose(); horizonte.dispose(); ceu.dispose(); lote.dispose(); spOpaco.dispose(); spRecorte.dispose(); spAgua.dispose(); spLiso.dispose(); spTextura.dispose(); spRecorteLote.dispose(); spPele.dispose(); criaturas.dispose(); }
     public int pendentes() { return terreno.naoFeitas; }
     public int secoes() { return terreno.secoes; }
+    /** Situação do horizonte distante para a tela de números. */
+    public String longe() { return !horizonte.ativo() ? "horizonte desligado" : "horizonte " + horizonte.alcance + " blocos · " + horizonte.ladrilhos + " ladrilhos" + (horizonte.faltando > 0 ? " · faltam " + horizonte.faltando : "") + String.format(java.util.Locale.ROOT, " · %.2f ms", horizonte.ms); }
     public void refazer() { terreno.refazerTudo(); }
 
     // ------------------------------------------------------------------ câmera
