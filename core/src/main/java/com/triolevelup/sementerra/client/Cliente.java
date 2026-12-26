@@ -64,8 +64,10 @@ public final class Cliente {
     }
 
     // ------------------------------------------------------------------ mensagens
+    /** Uma mensagem que não deu para entender nunca derruba o jogo. */
+    public int tropecos;
     private void receber() {
-        Object o; int n = 0, col = 0; while (n++ < 3000 && (o = c.recebe()) != null) { if (o instanceof Chunk) { if (w != null) w.instalar((Chunk) o); if (++col >= 14) break; } else mensagem((Buf) o); }
+        Object o; int n = 0, col = 0; while (n++ < 3000 && (o = c.recebe()) != null) { if (o instanceof Chunk) { if (w != null) w.instalar((Chunk) o); if (++col >= 14) break; } else try { mensagem((Buf) o); } catch (RuntimeException e) { if (tropecos++ < 8) e.printStackTrace(); } }
         if (!c.aberta() && !c.pendente() && fim == null) fim = c.motivo.isEmpty() ? "Ligação encerrada" : c.motivo;
     }
 

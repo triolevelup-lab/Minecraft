@@ -23,7 +23,7 @@ import java.util.HashSet;
  * titulo | mundo | espera:s | clica:texto | toca:x:y | arrasta:x0:y0:x1:y1 | tecla:E | segura:W:s | olha:dx:dy | digita:texto | cmd:/... | foto:arq | lista | fim
  */
 public final class Filma extends Jogo {
-    static String[] a; static int L, A; int i = 3; double fimPasso = -1; long t0 = System.nanoTime(); final HashSet<Integer> teclas = new HashSet<Integer>(); int mx = 100, my = 100, ddx, ddy; boolean botao; int fase; double passoIni;
+    static String[] a; static int L, A; int i = 3; double fimPasso = -1; long t0 = System.nanoTime(); final HashSet<Integer> teclas = new HashSet<Integer>(); int mx = 100, my = 100, ddx, ddy; boolean botao; int fase; double passoIni, esperaTela;
     Filma(Plataforma p) { super(p); }
     public static void main(String[] q) throws Exception {
         a = q; L = Integer.parseInt(q[0].split("x")[0]); A = Integer.parseInt(q[0].split("x")[1]); final boolean cel = q[1].equals("celular"); final File f = new File(q[2]); f.mkdirs();
@@ -56,6 +56,11 @@ public final class Filma extends Jogo {
         else if (q[0].equals("bate")) { if (fase == 1) aperta(L / 2, A / 2); if (t >= Double.parseDouble(arg)) { solta(); proximo(); } }
         else if (q[0].equals("usa")) { touchDown(L / 2, A / 2, 0, 1); touchUp(L / 2, A / 2, 0, 1); proximo(); }
         else if (q[0].equals("cena")) { Cenas.pedir(srv, cli, arg); proximo(); }
+        else if (q[0].equals("abre")) { if (fase == 1) { Cenas.abrir(srv, v[1], v.length > 2 ? Integer.parseInt(v[2]) : 0, 0); esperaTela = 0; } if (t > 0.4 && esperaTela == 0) { esperaTela = 1; Cenas.abrir(srv, v[1], 0, 1); } if (t > 0.9) proximo(); }
+        else if (q[0].equals("telas")) { // telas:pasta:parte:de — abre a tela de cada máquina e fotografa só o painel
+            java.util.List<String> l = Cenas.comTela(); if (v.length > 4) l.retainAll(java.util.Arrays.asList(v[4].split(","))); int parte = Integer.parseInt(v[2]), de = Integer.parseInt(v[3]), k = (fase - 1) / 30, f = (fase - 1) % 30; int n = parte + k * de; if (n >= l.size()) { proximo(); return; } if (f == 0) { Cenas.abrir(srv, l.get(n), 0, 0); esperaTela = t; } else if (f == 3 && t - esperaTela < 0.3) fase--; else if (f == 4) Cenas.abrir(srv, l.get(n), 0, 1);
+            else if (f == 5) esperaTela = t; else if (f == 6 && tela() == null && t - esperaTela < 3) fase--; else if (f == 7) esperaTela = t; else if (f == 8 && t - esperaTela < 0.15) fase--; else if (f == 20) { int W = (int) (320 * p.E), H = (int) (200 * p.E); W = Math.min(W, L); H = Math.min(H, A); Pixmap m = Pixmap.createFromFrameBuffer((L - W) / 2, (A - H) / 2, W, H); java.nio.ByteBuffer b = m.getPixels(); for (int z = 3; z < W * H * 4; z += 4) b.put(z, (byte) 255); PixmapIO.writePNG(new FileHandle(new File(v[1], l.get(n) + ".png")), m, 6, true); m.dispose(); if (tela() == null) System.out.println("sem tela: " + l.get(n)); }
+            else if (f == 22 && tela() != null) { keyDown(Input.Keys.ESCAPE); keyUp(Input.Keys.ESCAPE); } }
         else if (q[0].equals("olha")) { cli.eu.yaw = cli.eu.pyaw = Float.parseFloat(v[1]); cli.eu.pitch = cli.eu.ppitch = Float.parseFloat(v[2]); proximo(); }
         else if (q[0].equals("digita")) { for (char c : arg.toCharArray()) keyTyped(c); proximo(); }
         else if (q[0].equals("cmd")) { cli.falar(arg); proximo(); }

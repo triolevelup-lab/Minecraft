@@ -56,7 +56,7 @@ public final class Logistica {
         @Override public void derramar() {}
         @Override public void salvar(Data d) { filtro.salvar(d, "fi"); d.put("ex", exceto); } @Override public void carregar(Data d) { filtro.ler(d, "fi"); exceto = d.b("ex"); }
         @Override public void acao(Player p, int a, int v, String t) { if (a == 1) { exceto = !exceto; marcar(); } }
-        @Override public Menu menu(Player p) { Maq.Tela m = new Maq.Tela(p, this, 1) { @Override public void tick() { val[0] = exceto ? 1 : 0; } }; m.texto(8, 18, 160, dica(), -1, -1).filtro(filtro, 5, 44, 34).botao(44, 58, 90, 1, 0, "Só estes itens", "Todos menos estes").mochila(); return m; }
+        @Override public Menu menu(Player p) { Maq.Tela m = new Maq.Tela(p, this, 1) { @Override public void tick() { val[0] = exceto ? 1 : 0; } }; m.texto(8, 18, 160, dica(), -1, -1).filtro(filtro, 5, 44, 42).botao(34, 64, 108, 1, 0, "Só estes itens", "Todos menos estes").mochila(); return m; }
         String dica() { return ""; } @Override public String info() { return null; }
     }
     static final class ExtratorBE extends PontaBE {
@@ -87,7 +87,7 @@ public final class Logistica {
     /** Mostra tudo que existe na rede; clicar tira, soltar guarda. */
     static final class MenuTerminal extends Menu {
         static final int N = 45; private final TerminalBE t; private final Inv vis = new Inv(N) { @Override public int limite() { return 1000000; } }; private String busca = ""; private int pag, espera; private List<Rota> rs;
-        MenuTerminal(Player p, TerminalBE t) { super(p); this.t = t; titulo = "Terminal da Rede"; alt = 212; val = new int[2]; peca(com.triolevelup.sementerra.menu.Peca.CAMPO, 8, 16, 92, 14).acao(0); peca(com.triolevelup.sementerra.menu.Peca.BOTAO, 104, 16, 14, 14).acao(1).val(-1, -1).txt("<"); peca(com.triolevelup.sementerra.menu.Peca.TEXTO, 121, 19, 34, 9).txt("%d/%m").val(0, 1).cor(0xB8C0D0); peca(com.triolevelup.sementerra.menu.Peca.BOTAO, 154, 16, 14, 14).acao(2).val(-1, -1).txt(">"); grade(vis, 0, 9, 5, 8, 34); jogador(8, 130); }
+        MenuTerminal(Player p, TerminalBE t) { super(p); this.t = t; titulo = "Terminal da Rede"; alt = 212; val = new int[2]; peca(com.triolevelup.sementerra.menu.Peca.CAMPO, 8, 18, 92, 14).acao(0); peca(com.triolevelup.sementerra.menu.Peca.BOTAO, 104, 18, 14, 14).acao(1).val(-1, -1).txt("<"); peca(com.triolevelup.sementerra.menu.Peca.TEXTO, 121, 21, 24, 9).txt("%d/%m").val(0, 1).cor(0xB8C0D0); peca(com.triolevelup.sementerra.menu.Peca.BOTAO, 153, 18, 14, 14).acao(2).val(-1, -1).txt(">"); grade(vis, 0, 9, 5, 8, 36); jogador(8, 130); }
         private static String limpo(String s) { return s.toLowerCase(java.util.Locale.ROOT); }
         private void ler() {
             rs = t.rede(); HashMap<String, ItemStack> m = new HashMap<String, ItemStack>(); ArrayList<ItemStack> l = new ArrayList<ItemStack>(); String b = limpo(busca.trim()); for (Rota r : rs) { BlockEntity e = t.w.be(r.x, r.y, r.z); Inv i = e == null ? null : e.inv(); if (i == null) continue; for (int k = 0; k < i.size(); k++) { ItemStack s = i.get(k); if (s == null || !i.extrai(k) || !b.isEmpty() && !limpo(s.item.nome).contains(b)) continue; String c = s.item.key + "/" + s.gasto + (s.tag == null ? "" : s.tag.toString()); ItemStack q = m.get(c); if (q == null) { m.put(c, q = s.copy()); l.add(q); } else q.n += s.n; } }

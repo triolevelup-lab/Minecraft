@@ -98,7 +98,7 @@ public final class Veiculos {
         void mudou() { marcar(); sincronizar(); lido = 0; }
         @Override public Data sync() { Data d = super.sync(); int[] v = new int[cola.size()]; int i = 0; for (int k : cola) v[i++] = k; return d.put("cl", v); }
         @Override public void lerSync(Data d) { super.lerSync(d); ler(d); vistos = null; }
-        private void ler(Data d) { cola.clear(); if (d.has("cl")) for (int k : d.ints("cl")) cola.add(k); }
+        private void ler(Data d) { cola.clear(); int[] v = d.ints("cl"); if (v != null) for (int k : v) cola.add(k); }
         @Override public void salvar(Data d) { super.salvar(d); if (cola.isEmpty()) return; int[] v = new int[cola.size()]; int i = 0; for (int k : cola) v[i++] = k; d.put("cl", v); }
         @Override public void carregar(Data d) { super.carregar(d); ler(d); }
         @Override public String info() { return "§7chave monta o veículo · cola une outros blocos"; }
@@ -114,7 +114,7 @@ public final class Veiculos {
         }
         @Override public Menu menu(Player p) {
             Maq.Tela m = new Maq.Tela(p, this, 12) { @Override public void tick() { if (w.cliente) return; if (lido-- <= 0) { lido = 15; r = resumir(Montagem.espiar(w, coletar(), x, y, z), meta() & 7); } val[0] = r.blocos; val[1] = MAX; val[2] = Math.round(r.massa); val[3] = r.rodas; val[4] = r.motores; val[5] = r.assentos; val[6] = r.tipo; val[7] = Math.round(r.sustenta); val[8] = r.falta; } };
-            m.texto(8, 18, 80, "Blocos %d de %d", 0, 1).texto(92, 18, 80, "Massa %d", 2, -1).texto(8, 30, 80, "Rodas %d", 3, -1).texto(92, 30, 80, "Motores %d", 4, -1).texto(8, 42, 80, "Assentos %d", 5, -1).texto(92, 42, 80, "Sustenta %d", 7, -1)
+            m.texto(8, 18, 80, "Blocos %d/%m", 0, 1).texto(92, 18, 80, "Massa %d", 2, -1).texto(8, 30, 80, "Rodas %d", 3, -1).texto(92, 30, 80, "Motores %d", 4, -1).texto(8, 42, 80, "Assentos %d", 5, -1).texto(92, 42, 80, "Sustenta %d", 7, -1)
                 .diz(8, 56, 160, 6, TIPOS).diz(8, 68, 164, 8, FALTA).botao(8, 84, 160, 1, -1, "Montar veículo").botao(8, 102, 78, 2, -1, "Colar tudo").botao(90, 102, 78, 3, -1, "Tirar cola").botao(8, 120, 160, 4, -1, "Virar a frente"); return m;
         }
     }

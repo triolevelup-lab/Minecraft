@@ -39,7 +39,7 @@ public final class Carrinho extends Entity {
         Block b = w.bloco(tX, tY, tZ); int m = w.meta(tX, tY, tZ); boolean on = (m & 16) != 0;
         if (b.key.equals("trilho_eletrico")) { if (on) { if (v > 0.01) v = Math.min(0.68, v + 0.06); else { for (int k = 0; k < 2; k++) { int[] o = SAIDA[f][k]; if (w.bloco(tX + o[0], tY, tZ + o[1]).conduz()) { de = k; v = 0.05; } } } } else { v *= 0.5; if (v < 0.03) v = 0; } }
         else if (b.key.equals("trilho_ativador") && on) { for (Entity e : new java.util.ArrayList<Entity>(passageiros)) e.desmontar(); }
-        if (modelo == 2 && comb > 0) { comb--; v = Math.min(0.42, v + 0.02); if (idade % 5 == 0) w.fx(Fxs.FUMACA, x, y + 1.2, z, 2, 0.1f, 0.05f, 0); if (idade % 20 == 0) w.som(Som.VAPOR, x, y, z, 0.5f, 1.2f); }
+        if (modelo == 2 && comb > 0) { if (--comb == 0) w.evento(this, 6, 0); v = Math.min(0.42, v + 0.02); if (idade % 5 == 0) w.fx(Fxs.FUMACA, x, y + 1.2, z, 2, 0.1f, 0.05f, 0); if (idade % 20 == 0) w.som(Som.VAPOR, x, y, z, 0.5f, 1.2f); }
         int[] sa = SAIDA[f][1 - de], en = SAIDA[f][de]; if (sa[2] == 1) v -= 0.0085; else if (en[2] == 1) v += 0.0085; if (v < 0) { de = 1 - de; s = 1 - s; v = -v; }
         v *= p != null || modelo == 2 && comb > 0 || !passageiros.isEmpty() ? 0.997 : 0.985; if (v < 0.002 && sa[2] == 0 && en[2] == 0) v = 0; v = Math.min(v, 0.72);
         double resta = v; for (int volta = 0; volta < 4 && resta > 0; volta++) {
@@ -67,14 +67,14 @@ public final class Carrinho extends Entity {
     }
     @Override public double assento(int i) { return 0.1; }
     @Override public boolean interagir(final Player p) {
-        ItemStack st = p.naMao(); if (modelo == 2) { if (st != null && st.item.combustivel > 0) { comb += Math.min(32000, st.item.combustivel * 3); p.gastarMao(st); w.som(Som.FORNALHA, x, y, z, 0.8f, 1); if (v < 0.05) { float a = p.yaw * Mth.RAD; empurrar(Mth.sin(a), -Mth.cos(a), 0.1); } return true; } float a = p.yaw * Mth.RAD; empurrar(Mth.sin(a), -Mth.cos(a), 0.2); return true; }
+        ItemStack st = p.naMao(); if (modelo == 2) { if (st != null && st.item.combustivel > 0) { comb += Math.min(32000, st.item.combustivel * 3); w.evento(this, 6, 1); p.gastarMao(st); w.som(Som.FORNALHA, x, y, z, 0.8f, 1); if (v < 0.05) { float a = p.yaw * Mth.RAD; empurrar(Mth.sin(a), -Mth.cos(a), 0.1); } return true; } float a = p.yaw * Mth.RAD; empurrar(Mth.sin(a), -Mth.cos(a), 0.2); return true; }
         if (modelo == 1) { com.triolevelup.sementerra.menu.Menus.bau(p, bau(), "Carrinho com Baú", 9, 3, this); w.som(Som.BAU_ABRE, x, y, z, 0.6f, 1); return true; } if (!passageiros.isEmpty() || p.agachado) return false; p.montar(this); w.montou(p); return true;
     }
     @Override public boolean ferir(float d, Entity a, String c) { if (morta) return false; danoT += d; w.evento(this, 1, 0); boolean cr = a instanceof Player && ((Player) a).criativo(); if (danoT > 5 || cr) { if (!cr) { w.soltar(ItemStack.of(ITEM_DE[modelo]), x, y + 0.3, z); } if (bau != null) for (ItemStack q : bau.it) if (q != null) w.soltar(q, x, y + 0.4, z); morrer(); } return true; }
     @Override public void salvar(Data d) { super.salvar(d); d.put("mod", modelo).put("comb", comb).put("v", (float) v); if (bau != null) bau.salvar(d, "bau"); }
     @Override public void carregar(Data d) { super.carregar(d); modelo = d.i("mod"); comb = d.i("comb"); if (modelo == 1) bau().ler(d, "bau"); }
-    @Override public void escreverNasce(Buf b) { b.b(modelo); }
-    @Override public void lerNasce(Buf b) { modelo = b.b(); }
+    @Override public void escreverNasce(Buf b) { b.b(modelo).bool(comb > 0); }
+    @Override public void lerNasce(Buf b) { modelo = b.b(); comb = b.bool() ? 1 : 0; }
     public float balanco; @Override public void tickCliente() { super.tickCliente(); if (balanco > 0) balanco--; }
-    @Override public void evento(int c, int d) { if (c == 1) balanco = 10; }
+    @Override public void evento(int c, int d) { if (c == 1) balanco = 10; else if (c == 6) comb = d; }
 }

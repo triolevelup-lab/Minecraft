@@ -19,6 +19,12 @@ public final class Cenas {
     static void pedir(final GameServer s, Cliente c, final String nome) {
         s.tarefas.add(new Runnable() { @Override public void run() { for (ServerPlayer p : s.jogadores) { Cenas q = new Cenas((WorldS) p.w, p, 0, 180, 0); q.montar(nome); return; } } });
     }
+    /** Blocos da aba de máquinas (e da rubrita) que abrem uma tela. */
+    static java.util.List<String> comTela() { java.util.List<String> l = new java.util.ArrayList<String>(); for (Block q : Blocks.ALL) if (q != null && (q.aba == Blocks.A_MAQUINA || q.aba == Blocks.A_RUBRITA)) { BlockEntity e = q.novaEntidade(); if (e == null) continue; try { if (e.getClass().getMethod("menu", com.triolevelup.sementerra.entity.Player.class).getDeclaringClass() != BlockEntity.class) l.add(q.key); } catch (NoSuchMethodException x) { throw new RuntimeException(x); } } return l; }
+    /** passo 0 põe o bloco; passo 1 abre a tela (o cliente precisa receber o bloco antes). */
+    static void abrir(final GameServer s, final String k, final int meta, final int passo) {
+        s.tarefas.add(new Runnable() { @Override public void run() { for (ServerPlayer p : s.jogadores) { WorldS w = (WorldS) p.w; int x = p.bx() + 2, y = (int) Math.floor(p.y), z = p.bz(); if (passo == 0) { w.por(x, y, z, Blocks.get(k), meta); return; } BlockEntity e = w.be(x, y, z); if (e == null) { System.out.println("sem BE: " + k); return; } if (e instanceof com.triolevelup.sementerra.auto.Maq.MaqBE) { com.triolevelup.sementerra.auto.Maq.MaqBE q = (com.triolevelup.sementerra.auto.Maq.MaqBE) e; q.en = q.enMax * 2 / 3; } com.triolevelup.sementerra.menu.Menu m = e.menu(p); if (m == null) { System.out.println("sem menu: " + k); return; } m.be = e; m.tick(); p.abrir(m); return; } } });
+    }
     void b(int a, int h, int c, String k, int m) { Block q = k.equals("ar") ? Blocks.ALL[0] : Blocks.get(k); w.por(x + a, y + h, z + c, q, m); }
     void b(int a, int h, int c, String k) { b(a, h, c, k, 0); }
     void caixa(int a, int h, int c, int a2, int h2, int c2, String k) { for (int j = h; j <= h2; j++) for (int i = a; i <= a2; i++) for (int l = c; l <= c2; l++) b(i, j, l, k); }

@@ -31,9 +31,15 @@ public class TelaMenu extends Tela {
     @Override public void desenhar(Ui u) {
         Pincel p = u.p; dica = null; float rw = 0; if (rec != null) rw = Math.min(156, p.W - m.larg - 16); float tot = m.larg + (rw > 0 ? rw + 6 : 0); ox = (int) ((p.W - tot) / 2 + (rw > 0 ? rw + 6 : 0)); oy = (int) ((p.H - m.alt) / 2);
         if (rec != null) { float h = Math.max(m.alt, Math.min(p.H - 10, 190)); rec.desenhar(u, ox - rw - 6, (int) ((p.H - h) / 2), rw, h, j.cli.eu); if (rec.sobre != null) dica = rec.sobre; }
-        p.painel(ox, oy, m.larg, m.alt); fundo(u); boolean bolsa = m instanceof MenuInv && ((MenuInv) m).grade.size() == 4; if (!bolsa) p.texto(Fonte.corta(m.titulo, m.larg - 30), ox + 8, oy + 6, Pincel.TXT); if (m.iniJog >= 0 && m.alt > 120 && !bolsa) p.seco("Mochila", ox + m.slots.get(m.iniJog).x, oy + m.slots.get(m.iniJog).y - 11, Pincel.SUAVE);
+        p.painel(ox, oy, m.larg, m.alt); fundo(u); boolean bolsa = m instanceof MenuInv && ((MenuInv) m).grade.size() == 4; if (!bolsa) p.texto(Fonte.corta(m.titulo, m.larg - 30), ox + 8, oy + 6, Pincel.TXT); if (m.iniJog >= 0 && m.alt > 120 && !bolsa && rotulo()) p.seco("Mochila", ox + m.slots.get(m.iniJog).x, oy + m.slots.get(m.iniJog).y - 11, Pincel.SUAVE);
         if (u.icone("fecha", Icones.MAIS, ox + m.larg - 17, oy + 3, 14, null, false)) { voltar(); return; } p.ret(ox + m.larg - 15, oy + 5, 10, 10, 0x3A4660); p.linha(ox + m.larg - 13, oy + 7, ox + m.larg - 7, oy + 13, 1.4f, 0xFFFFFF, 255); p.linha(ox + m.larg - 7, oy + 7, ox + m.larg - 13, oy + 13, 1.4f, 0xFFFFFF, 255);
         for (Peca q : m.pecas) peca(u, q); slots(u); fimSlots(u);
+    }
+    private int rot;
+    /** O rótulo da mochila só aparece quando nada da máquina ocupa o lugar dele. */
+    private boolean rotulo() {
+        if (rot != 0) return rot > 0; int y = m.slots.get(m.iniJog).y - 12, x = m.slots.get(m.iniJog).x + 42; rot = 1; for (Peca q : m.pecas) { int h = q.h; if (q.tipo == Peca.TEXTO) { h = 0; for (String t : q.opcoes != null ? q.opcoes : new String[]{q.texto}) h = Math.max(h, t.isEmpty() ? 0 : Fonte.quebra(t, Math.max(30, q.w)).size() * Fonte.ENTRE - 3); } if (q.x < x && q.y + h > y) rot = -1; }
+        for (int i = 0; i < m.iniJog; i++) if (m.slots.get(i).x < x && m.slots.get(i).y + 17 > y) rot = -1; return rot > 0;
     }
     /** Enfeites atrás dos espaços (boneco no inventário). */
     protected void fundo(Ui u) {

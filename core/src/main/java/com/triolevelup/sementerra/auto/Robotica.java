@@ -41,7 +41,7 @@ public final class Robotica {
             int n = 0; for (Entity e : w.perto(x + 0.5, y + 0.5, z + 0.5, a == 1 ? 160 : 48, null)) { if (!(e instanceof Robo) || ((Robo) e).dono() != p) continue; Robo r = (Robo) e; if (a == 1) { float g = n * 0.9f; w.fx(Fxs.PORTAL, r.x, r.y + 0.6, r.z, 12, 0.3f, 0.1f, 0); w.teleportar(r, x + 0.5 + Mth.cos(g) * 1.8, y + 0.1, z + 0.5 + Mth.sin(g) * 1.8); } else { r.ligado = a == 2; } n++; }
             w.aviso(p, n == 0 ? "§eNenhum robô seu por perto" : a == 1 ? "§a" + n + " robô(s) chamado(s)" : a == 2 ? "§a" + n + " robô(s) ligado(s)" : "§e" + n + " robô(s) desligado(s)"); w.som(Som.ROBO, x + 0.5, y + 1, z + 0.5, 0.8f, 1.2f);
         }
-        @Override public Menu menu(Player p) { Maq.Tela m = new Maq.Tela(p, this, 4) { @Override public void tick() { val[0] = en; val[1] = enMax; val[2] = quantos; val[3] = media; } }; m.energia(20, 18, 0).texto(42, 18, 120, "Robôs por perto: %d", 2, -1).texto(42, 28, 120, "Bateria média: %d por cento", 3, -1).botao(42, 40, 120, 1, -1, "Chamar meus robôs").botao(42, 56, 58, 2, -1, "Ligar").botao(104, 56, 58, 3, -1, "Desligar").mochila(); return m; }
+        @Override public Menu menu(Player p) { Maq.Tela m = new Maq.Tela(p, this, 4) { @Override public void tick() { val[0] = en; val[1] = enMax; val[2] = quantos; val[3] = media; } }; m.energia(20, 18, 0).texto(42, 17, 120, "Robôs por perto: %d", 2, -1).texto(42, 28, 120, "Bateria média: %d%", 3, -1).botao(42, 40, 120, 1, -1, "Chamar meus robôs").botao(42, 56, 58, 2, -1, "Ligar").botao(104, 56, 58, 3, -1, "Desligar").mochila(); return m; }
         @Override public String info() { return "§fRobôs: " + quantos + "  " + super.info(); } @Override public Data sync() { return super.sync().put("q", quantos); } @Override public void lerSync(Data d) { super.lerSync(d); quantos = d.i("q"); }
     }
 
@@ -70,7 +70,7 @@ public final class Robotica {
         }
         @Override public String info() { return "§b" + (recebe ? "recebe" : "envia") + " §fcanal " + canal + "  " + super.info(); }
         @Override public void acao(Player p, int a, int v, String s) { if (a == 1) recebe = !recebe; else if (s != null) canal = s.trim().isEmpty() ? "1" : s.trim().length() > 16 ? s.trim().substring(0, 16) : s.trim(); sincronizar(); marcar(); }
-        @Override public Menu menu(Player p) { Maq.Tela m = new Maq.Tela(p, this, 3) { @Override public void tick() { val[0] = en; val[1] = enMax; val[2] = recebe ? 1 : 0; } }; m.energia(154, 18, 0).quadro(inv, 0, 3, 3, 8, 18).botao(68, 18, 80, 1, 2, "Esta doca: envia", "Esta doca: recebe").texto(68, 36, 80, "Canal", -1, -1).campo(68, 46, 80, 2).texto(68, 64, 84, "O drone voa até a doca que recebe no mesmo canal", -1, -1).mochila(); return m; }
+        @Override public Menu menu(Player p) { Maq.Tela m = new Maq.Tela(p, this, 3) { @Override public void tick() { val[0] = en; val[1] = enMax; val[2] = recebe ? 1 : 0; } }; m.energia(154, 18, 0).quadro(inv, 0, 3, 3, 8, 18).botao(68, 18, 80, 1, 2, "Doca envia", "Doca recebe").texto(68, 36, 80, "Canal", -1, -1).campo(68, 46, 80, 2).texto(68, 62, 84, "Voa até a doca do mesmo canal", -1, -1).mochila(); return m; }
         @Override public void salvar(Data d) { super.salvar(d); d.put("cn", canal).put("re", recebe); if (carga != null) d.put("cg", carga.salvar()); } @Override public void carregar(Data d) { super.carregar(d); canal = d.s("cn", "1"); recebe = d.b("re"); if (d.has("cg")) { carga = ItemStack.ler(d.data("cg")); if (carga != null) carga = inv.add(carga); } }
     }
 

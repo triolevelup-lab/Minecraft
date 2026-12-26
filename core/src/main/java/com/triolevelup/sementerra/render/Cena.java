@@ -99,6 +99,7 @@ public final class Cena {
             else if (e instanceof com.triolevelup.sementerra.entity.ItemEnt) lampada(x, y + 0.3, z, ((com.triolevelup.sementerra.entity.ItemEnt) e).st);
             else if (e instanceof com.triolevelup.sementerra.entity.Veiculo) { com.triolevelup.sementerra.entity.Veiculo v = (com.triolevelup.sementerra.entity.Veiculo) e; if (!v.farois.isEmpty() && v.comPiloto) { float a = (v.pyaw + Mth.wrap(v.yaw - v.pyaw) * alfa) * Mth.RAD, d = -v.farois.get(0).z + 4.5f; double X = x + Mth.sin(a) * d, Z = z - Mth.cos(a) * d; lampada(X, y + 1.2, Z, 12, 1.7f, 1.6f, 1.3f); lampada(X + Mth.sin(a) * 9, y + 1.4, Z - Mth.cos(a) * 9, 13, 1.4f, 1.32f, 1.06f); } }
             else if (e instanceof com.triolevelup.sementerra.entity.Projetil) { int q = ((com.triolevelup.sementerra.entity.Projetil) e).qual; if (q == com.triolevelup.sementerra.entity.Projetil.FOGO || q == com.triolevelup.sementerra.entity.Projetil.BOLA_FOGO) lampada(x, y, z, 10, 0.9f, 0.6f, 0.25f); else if (q == com.triolevelup.sementerra.entity.Projetil.LASER) lampada(x, y, z, 7, 0.5f, 0.2f, 0.2f); }
+            else if (e instanceof com.triolevelup.sementerra.entity.Carrinho && ((com.triolevelup.sementerra.entity.Carrinho) e).modelo == 2 && ((com.triolevelup.sementerra.entity.Carrinho) e).comb > 0) { float a = e.yaw * Mth.RAD; lampada(x + Mth.sin(a) * 4, y + 1, z - Mth.cos(a) * 4, 11, 1.4f, 1.2f, 0.8f); }
             if (e.fogo > 0) lampada(x, y + e.alt / 2, z, 9, 0.85f, 0.55f, 0.22f);
         }
     }

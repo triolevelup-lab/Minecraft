@@ -321,7 +321,7 @@ public final class Rubrita {
         if (q.equals("farinha_osso")) { if (b.adubar(w, X, Y, Z, w.meta(X, Y, Z), w.rng)) { s.n--; v.set(k, s); w.fx(Fxs.FELIZ, X + 0.5, Y + 0.5, Z + 0.5, 8, 0.4f, 0.02f, 0); } return true; }
         if (q.equals("isqueiro")) { if (b.ar()) { w.por(X, Y, Z, Blocks.FOGO, 0); Blocks.FOGO.colocado(w, X, Y, Z, 0, null, s); } else if (b instanceof Tnt) { w.ar(X, Y, Z); b.explodido(w, X, Y, Z, 0); } if (s.gastar(1)) v.set(k, null); return true; }
         if (q.startsWith("ovo_") && Species.achar(q.substring(4)) != null) { Mob m = Species.criar(q.substring(4)); m.pos(X + 0.5, Y, Z + 0.5); w.nascer(m); s.n--; v.set(k, s); return true; }
-        if (s.item.vestir > 0 || s.item.armadura != null) for (Entity e : w.naCaixa(X, Y, Z, X + 1, Y + 1, Z + 1, null)) if (e instanceof Player) { Player p = (Player) e; int a = s.item.vestir - 1; if (a >= 0 && a < 4 && p.armadura[a] == null) { p.armadura[a] = s.copy(1); s.n--; v.set(k, s); return true; } }
+        if (s.item.vestir >= 0) for (Entity e : w.naCaixa(X, Y, Z, X + 1, Y + 1, Z + 1, null)) if (e instanceof Player) { Player p = (Player) e; int a = s.item.vestir; if (a < 4 && p.armadura[a] == null) { p.armadura[a] = s.copy(1); s.n--; v.set(k, s); return true; } }
         return false;
     }
     static boolean abrir(World w, int x, int y, int z, Player p) { BlockEntity e = w.be(x, y, z); if (e == null) return false; Menu q = e.menu(p); if (q == null) return false; q.be = e; q.tick(); p.abrir(q); return true; }

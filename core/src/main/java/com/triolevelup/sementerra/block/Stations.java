@@ -320,7 +320,7 @@ public final class Stations {
             alvo = Dimension.SEMENTE + n; Block pt = Blocks.get("portal_semente"); for (int i = -1; i <= 1; i++) for (int j = 1; j <= 3; j++) if (w.bloco(x + i, y + j, z).substituivel || w.id(x + i, y + j, z) == 0 || w.bloco(x + i, y + j, z) == pt) { w.ar(x + i, y + j, z); w.por(x + i, y + j, z, pt.id, 1, false); BlockEntity b = w.be(x + i, y + j, z); if (b instanceof PortalBE) ((PortalBE) b).alvo = alvo; }
             w.som(Som.PORTAL, x + 0.5, y + 2, z + 0.5, 2, 1.2f); w.fx(Fxs.PORTAL, x + 0.5, y + 2, z + 0.5, 60, 1.2f, 0.1f, 0); w.aviso(null, "O Arco abriu caminho para " + Dimension.get(alvo).nome); marcar(); p.fechar();
         }
-        @Override public Menu menu(Player p) { Menu m = new Menu(p) { { alt = 90; peca(Peca.TEXTO, 8, 20, 160, 10).txt("Escreva um nome ou número:"); peca(Peca.CAMPO, 8, 32, 160, 16).acao(0); peca(Peca.BOTAO, 28, 56, 120, 18).txt("Abrir portal").acao(1); peca(Peca.TEXTO, 8, 78, 160, 10).txt("Cada nome é uma dimensão diferente"); } }; m.titulo = bloco.nome; return m; }
+        @Override public Menu menu(Player p) { Menu m = new Menu(p) { { alt = 100; peca(Peca.TEXTO, 8, 20, 160, 10).txt("Escreva um nome ou número:"); peca(Peca.CAMPO, 8, 32, 160, 16).acao(0); peca(Peca.BOTAO, 28, 56, 120, 18).txt("Abrir portal").acao(1); peca(Peca.TEXTO, 8, 78, 160, 10).txt("Cada nome é uma dimensão diferente"); } }; m.titulo = bloco.nome; return m; }
         @Override public void salvar(Data d) { d.put("n", nome).put("a", alvo); } @Override public void carregar(Data d) { nome = d.s("n"); alvo = d.i("a"); }
     }
 
