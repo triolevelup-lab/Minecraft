@@ -245,6 +245,7 @@ partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas
 | Provas automáticas | 308 verificações, no PC e também dentro do Android 9 |
 | Jogador bagunceiro | Cada um dos 2.480 itens usado no chão, no ar e nos bichos, e a tela de cada bloco clicada ao acaso, com o jogo desenhando |
 | Chefes e monstros | Os 10 chefes, os 45 monstros e 36 chefes de DNA lutando até o fim dos golpes |
+| Mundos antigos | Um mundo salvo na versão 1.0, com máquinas e itens, aberto na 1.1 sem perder nada |
 | Arquivo `.jar` | Jogado com mouse e teclado no Linux: criar mundo, construir, fabricar, salvar, fechar à força e voltar |
 | Windows | Instalador e programa abertos no Wine, que imita o Windows |
 | Android | O APK rodando no sistema do Android 9, com toque e controle simulados, sem celular de verdade |
