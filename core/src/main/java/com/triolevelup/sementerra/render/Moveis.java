@@ -21,8 +21,8 @@ final class Moveis implements Desenho {
     Moveis(Cena c) { this.c = c; cr = c.criaturas; }
 
     void desenhar(ClientWorld w, float dt) {
-        int R = Math.min(c.dist, c.projetando ? 3 : 6), X = Mth.floor(c.cx) >> 4, Z = Mth.floor(c.cz) >> 4; for (int cx = X - R; cx <= X + R; cx++) for (int cz = Z - R; cz <= Z + R; cz++) {
-            Chunk ch = w.chunk(cx, cz); if (ch == null || ch.bes.size == 0) continue; if (!c.visivel((float) (cx * 16 + 8 - c.cx), 0, (float) (cz * 16 + 8 - c.cz), 130)) continue; for (BlockEntity b : ch.bes.values()) { if (!c.projetando) b.animar(dt); if (!b.desenha()) continue; x = (float) (b.x + 0.5 - c.cx); y = (float) (b.y + 0.5 - c.cy); z = (float) (b.z + 0.5 - c.cz); float d2 = x * x + y * y + z * z; if (d2 > 96 * 96 || !c.visivel(x, y, z, b.alcance())) continue; dist = Mth.sqrt(d2); cr.corLuz = Criaturas.luz(luzPerto(w, b.x, b.y, b.z)); b.desenhar(this); }
+        int R = Math.min(c.dist, c.projetando ? 3 : 14), X = Mth.floor(c.cx) >> 4, Z = Mth.floor(c.cz) >> 4; for (int cx = X - R; cx <= X + R; cx++) for (int cz = Z - R; cz <= Z + R; cz++) {
+            Chunk ch = w.chunk(cx, cz); if (ch == null || ch.bes.size == 0) continue; if (!c.visivel((float) (cx * 16 + 8 - c.cx), 0, (float) (cz * 16 + 8 - c.cz), 130)) continue; boolean perto = Math.abs(cx - X) <= 6 && Math.abs(cz - Z) <= 6; for (BlockEntity b : ch.bes.values()) { if (!perto && b.longe() <= 96) continue; if (!c.projetando) b.animar(dt); if (!b.desenha()) continue; x = (float) (b.x + 0.5 - c.cx); y = (float) (b.y + 0.5 - c.cy); z = (float) (b.z + 0.5 - c.cz); float d2 = x * x + y * y + z * z; if (d2 > 96 * 96 && d2 > Mth.sq(b.longe()) || !c.visivel(x, y, z, b.alcance())) continue; dist = Mth.sqrt(d2); cr.corLuz = Criaturas.luz(luzPerto(w, b.x, b.y, b.z)); b.desenhar(this); }
         }
     }
     private final float[] pc = new float[3];

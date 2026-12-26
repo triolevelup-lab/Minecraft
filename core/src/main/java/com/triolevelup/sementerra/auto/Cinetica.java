@@ -205,7 +205,10 @@ public final class Cinetica {
         }
         @Override public void salvar(Data d) { if (q != null) d.put("q", q.salvar(false)).put("a", (float) ang).put("pn", panos); d.put("lg", ligado); }
         @Override public void carregar(Data d) { q = d.data("q") == null ? null : Montagem.ler(d.data("q")); ang = d.f("a"); panos = d.i("pn"); ligado = d.b("lg"); }
-        private int qSync;
+        private int qSync; private Montagem medida; private float raio;
+        /** O que gira passa longe do centro: conta o tamanho todo para não sumir na beira da tela nem de longe. */
+        @Override public float alcance() { if (q == null) return 4; if (medida != q) { medida = q; raio = 0; for (Montagem.Peca p : q.l) raio = Math.max(raio, Mth.sqrt(p.x * p.x + p.y * p.y + p.z * p.z)); } return raio + 3; }
+        @Override public float longe() { return q == null ? 96 : 224; }
         @Override public Data sync() { Data d = super.sync().put("a", (float) ang).put("pn", panos); if (q != null) d.put("q", q.salvar(true)).put("h", System.identityHashCode(q)); return d; }
         @Override public void lerSync(Data d) { super.lerSync(d); panos = d.i("pn"); int h = d.i("h"); if (h != qSync) { qSync = h; q = h == 0 ? null : Montagem.ler(d.data("q")); } double a = d.f("a"); if (Math.abs(Mth.wrap((float) (a - ang))) > 12 || q == null) ang = a; }
         @Override public void animar(float dt) { if (q != null) ang = (ang + rpm * 6 * dt) % 360; }

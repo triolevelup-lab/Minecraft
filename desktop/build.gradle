@@ -103,7 +103,8 @@ def prova = { String nome, String classe, List partes ->
 }
 prova('provaConteudo', 'Verifica', [])
 ['base', 'rede', 'dims', 'noite'].each { prova("provaMundo${it.capitalize()}", 'Teste', ['2024', it]) }
-[Rotacao: 'gira', Eletrica: 'eletro robo', Logistica: 'cano item', Magia: 'mana luz', Veiculos: 'veiculo telas'].each { n, p -> prova("provaMaquinas$n", 'TesteAuto', [p]) }
+[Rotacao: 'gira', Eletrica: 'eletro robo', Logistica: 'cano item', Magia: 'mana luz', Veiculos: 'veiculo telas', Exposicao: 'mostra'].each { n, p -> prova("provaMaquinas$n", 'TesteAuto', [p]) }
+[Maquinas: 'maquinas', Trem: 'trem', Refaz: 'refaz'].each { n, p -> prova("provaParque$n", 'TesteParque', [p]) }
 tasks.register('provas') {
     group = 'jogo'
     description = 'Todas as provas, uma depois da outra'
