@@ -26,7 +26,8 @@ public final class Gfx {
     public static void quads(int q) { ligarIndices(); Gdx.gl20.glDrawElements(GL20.GL_TRIANGLES, q * 6, GL20.GL_UNSIGNED_SHORT, 0); desenhos++; triangulos += q * 2; }
 
     public static final String PRE = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n";
-    public static ShaderProgram sombreador(String nome, String vert, String frag, String defs) { ShaderProgram s = new ShaderProgram(PRE + defs + vert, PRE + defs + frag); if (!s.isCompiled()) throw new GdxRuntimeException("sombreador " + nome + ": " + s.getLog()); return s; }
+    private static final String DERIVA = "#ifdef GL_OES_standard_derivatives\n#extension GL_OES_standard_derivatives : enable\n#endif\n";
+    public static ShaderProgram sombreador(String nome, String vert, String frag, String defs) { ShaderProgram s = new ShaderProgram(PRE + defs + vert, DERIVA + PRE + defs + frag); if (!s.isCompiled()) throw new GdxRuntimeException("sombreador " + nome + ": " + s.getLog()); return s; }
 
     /** Névoa e clarão do horizonte: o mesmo cálculo no céu, no terreno e nas criaturas, para tudo se fundir na distância. */
     public static final String NEVOA = "uniform vec3 u_nevoa, u_clarao, u_solDir; uniform vec2 u_dist;\nvec3 corNevoa(vec3 d) { float k = max(dot(normalize(vec3(d.x, d.y * 0.5, d.z)), u_solDir), 0.0); k = k * k * k; return mix(u_nevoa, u_clarao, k * 0.85); }\n";

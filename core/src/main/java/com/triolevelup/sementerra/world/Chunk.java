@@ -34,6 +34,8 @@ public final class Chunk {
 
     // cores suavizadas (cliente)
     public int[] corGrama, corFolha, corAgua;
+    /** Menor altura do terreno na coluna (cliente): o que fica todo abaixo dela não projeta sombra. */
+    public int baixo;
 
     public Chunk(int cx, int cz) { this.cx = cx; this.cz = cz; }
 

@@ -33,7 +33,7 @@ public final class Filma extends Jogo {
     @Override public void create() {
         final Input real = Gdx.input; Gdx.input = (Input) Proxy.newProxyInstance(Filma.class.getClassLoader(), new Class<?>[]{Input.class}, new InvocationHandler() { @Override public Object invoke(Object o, Method m, Object[] v) throws Throwable {
             String n = m.getName(); if (n.equals("getX")) return mx; if (n.equals("getY")) return my; if (n.equals("getDeltaX")) { int d = ddx; ddx = 0; return d; } if (n.equals("getDeltaY")) { int d = ddy; ddy = 0; return d; } if (n.equals("isTouched")) return botao; if (n.equals("isButtonPressed")) return botao && (Integer) v[0] == 0; if (n.equals("isKeyPressed")) return teclas.contains((Integer) v[0]); if (n.startsWith("setCursor")) return null; try { return m.invoke(real, v); } catch (InvocationTargetException e) { throw e.getCause(); } } });
-        super.create();
+        super.create(); op.sombras = Integer.getInteger("sombras", 0); op.automatico = Boolean.getBoolean("alivio"); aplicar();
     }
     static int tecla(String s) { return s.equals("ESC") ? Input.Keys.ESCAPE : s.equals("ENTER") ? Input.Keys.ENTER : Input.Keys.valueOf(s); }
     void aperta(int x, int y) { mx = x; my = y; botao = true; touchDown(x, y, 0, 0); } void solta() { botao = false; touchUp(mx, my, 0, 0); }
@@ -70,6 +70,7 @@ public final class Filma extends Jogo {
         else if (q[0].equals("digita")) { for (char c : arg.toCharArray()) keyTyped(c); proximo(); }
         else if (q[0].equals("cmd")) { cli.falar(arg); proximo(); }
         else if (q[0].equals("horizonte")) { op.horizonte = Integer.parseInt(arg); aplicar(); proximo(); }
+        else if (q[0].equals("sombras")) { op.sombras = Integer.parseInt(arg); aplicar(); proximo(); }
         else if (q[0].equals("dist")) { op.dist = Integer.parseInt(arg); aplicar(); proximo(); }
         else if (q[0].equals("medir")) { if (fase == 1) { med0 = System.nanoTime(); medN = 0; medD = medT = 0; } medN++; medD += com.triolevelup.sementerra.render.Gfx.desenhos; medT += com.triolevelup.sementerra.render.Gfx.triangulos; if (t >= Double.parseDouble(arg)) { System.gc(); Runtime r = Runtime.getRuntime(); System.out.printf(java.util.Locale.ROOT, "%.1f qps, %d desenhos, %d mil triangulos, %s, memoria %d MB%n", medN * 1e9 / (System.nanoTime() - med0), medD / medN, medT / medN / 1000, cena.longe(), r.totalMemory() - r.freeMemory() >> 20); proximo(); } }
         else if (q[0].equals("pad")) { if (fase == 1) { pad = true; padB[botao(v[1])] = true; } if (t >= (v.length > 2 ? Double.parseDouble(v[2]) : 0.08) && fase > 2) { padB[botao(v[1])] = false; if (fase > 5) proximo(); } }

@@ -16,7 +16,7 @@ import java.nio.ShortBuffer;
 
 /** Céu de cada dimensão: cores do dia, sol, lua com fases, estrelas, auroras, nebulosas e nuvens em blocos. */
 final class Ceu {
-    final float[] zenite = new float[3], nevoa = new float[3], clarao = new float[3], luz = new float[3], amb = new float[3], solDir = {0, 1, 0}, solA = {1, 0, 0}, solB = {0, 0, 1}; float estrelas, brilhoSol, dirigida, dia, lua;
+    final float[] zenite = new float[3], nevoa = new float[3], clarao = new float[3], luz = new float[3], amb = new float[3], solDir = {0, 1, 0}, solA = {1, 0, 0}, solB = {0, 0, 1}; float estrelas, brilhoSol, dirigida, dia, lua, poente;
     private final float[] cz = new float[3], cn = new float[3]; private boolean novo = true; private Dimension dim;
     private final ShaderProgram simples, aurora, nebula, nuvem; private final int vboCeu, vboNuvem; private final ByteBuffer bc = BufferUtils.newByteBuffer(4 * 20); private final FloatBuffer fc = bc.asFloatBuffer();
 
@@ -34,15 +34,15 @@ final class Ceu {
         rgb(sup && b.ceu >= 0 ? b.ceu : d.corTopo, t); mix(cz, t[0], t[1], t[2], k); rgb(b.neblina >= 0 ? b.neblina : d.corBaixo, t); mix(cn, t[0], t[1], t[2], k); novo = false;
         float h = d.horaFixa >= 0 ? d.horaFixa : (w.hora % 24000) + alfa, a = (h - 6000) / 24000f * Mth.TAU, alt = Mth.cos(a), lado = -Mth.sin(a), inc = 0.32f; float n = Mth.sqrt(1 + inc * inc * alt * alt); solDir[0] = lado / n; solDir[1] = alt / n; solDir[2] = inc * Math.abs(alt) / n; float m = Mth.sqrt(solDir[0] * solDir[0] + solDir[1] * solDir[1] + solDir[2] * solDir[2]); for (int i = 0; i < 3; i++) solDir[i] /= m;
         solA[0] = 0; solA[1] = -solDir[2]; solA[2] = solDir[1]; m = Math.max(0.001f, Mth.sqrt(solA[1] * solA[1] + solA[2] * solA[2])); solA[1] /= m; solA[2] /= m; solB[0] = solDir[1] * solA[2] - solDir[2] * solA[1]; solB[1] = solDir[2] * solA[0] - solDir[0] * solA[2]; solB[2] = solDir[0] * solA[1] - solDir[1] * solA[0];
-        System.arraycopy(cz, 0, zenite, 0, 3); System.arraycopy(cn, 0, nevoa, 0, 3); System.arraycopy(cn, 0, clarao, 0, 3); lua = (w.hora / 24000 % 8) / 8f; brilhoSol = 0; estrelas = 0; dirigida = 0;
+        System.arraycopy(cz, 0, zenite, 0, 3); System.arraycopy(cn, 0, nevoa, 0, 3); System.arraycopy(cn, 0, clarao, 0, 3); lua = (w.hora / 24000 % 8) / 8f; brilhoSol = 0; estrelas = 0; dirigida = 0; poente = 0;
         if (d.horaFixa < 0) {
-            dia = Mth.clamp(alt * 2.4f + 0.42f, 0, 1); float por = Mth.clamp(1 - Math.abs(alt - 0.02f) * 3.4f, 0, 1); por = por * por * (3 - 2 * por); rgb(d.corNoite, t); float nq = 1 - dia; mix(zenite, t[0], t[1], t[2], nq); mix(nevoa, t[0] * 1.8f + 0.02f, t[1] * 1.8f + 0.03f, t[2] * 1.8f + 0.055f, nq); System.arraycopy(nevoa, 0, clarao, 0, 3);
+            dia = Mth.clamp(alt * 2.4f + 0.42f, 0, 1); float por = Mth.clamp(1 - Math.abs(alt - 0.02f) * 3.4f, 0, 1); poente = por = por * por * (3 - 2 * por); rgb(d.corNoite, t); float nq = 1 - dia; mix(zenite, t[0], t[1], t[2], nq); mix(nevoa, t[0] * 1.8f + 0.02f, t[1] * 1.8f + 0.03f, t[2] * 1.8f + 0.055f, nq); System.arraycopy(nevoa, 0, clarao, 0, 3);
             mix(clarao, 1.0f, 0.52f, 0.22f, por * 0.95f); mix(nevoa, 0.86f, 0.56f, 0.52f, por * 0.42f); mix(zenite, 0.36f, 0.27f, 0.52f, por * 0.38f); estrelas = Mth.clamp(-alt * 3.2f + 0.25f, 0, 1); brilhoSol = Mth.clamp(alt * 5, 0, 1) * (0.6f + por * 0.5f); dirigida = 0.24f * Mth.clamp(alt * 4, 0, 1);
             luz[0] = 0.165f + 0.835f * dia; luz[1] = 0.205f + 0.795f * dia; luz[2] = 0.34f + 0.66f * dia; mix(luz, luz[0] * 1.08f, luz[1] * 0.80f, luz[2] * 0.66f, por * 0.8f); if (d.id >= Dimension.SEMENTE) { rgb(d.corSol, t); mult(luz, 0.5f + t[0] * 0.5f, 0.5f + t[1] * 0.5f, 0.5f + t[2] * 0.5f); }
             float ch = w.chuva; if (ch > 0) { float c = (zenite[0] + zenite[1] + zenite[2]) / 3; mix(zenite, c * 0.62f, c * 0.66f, c * 0.72f, ch * 0.85f); c = (nevoa[0] + nevoa[1] + nevoa[2]) / 3; mix(nevoa, c * 0.72f, c * 0.75f, c * 0.8f, ch * 0.85f); mix(clarao, nevoa[0], nevoa[1], nevoa[2], ch * 0.9f); float q = 1 - ch * 0.28f - w.trovao * 0.24f; mult(luz, q, q, q); mult(zenite, 1 - w.trovao * 0.45f, 1 - w.trovao * 0.45f, 1 - w.trovao * 0.42f); mult(nevoa, 1 - w.trovao * 0.4f, 1 - w.trovao * 0.4f, 1 - w.trovao * 0.38f); brilhoSol *= 1 - ch; dirigida *= 1 - ch; }
         } else { dia = d.brilhoCeu; estrelas = d.ceu == 2 ? 1 : d.ceu == 5 ? 0.75f : d.ceu == 3 ? 0.35f : d.ceu == 7 && d.brilhoCeu < 0.5f ? 0.8f : 0; float q = d.brilhoCeu; luz[0] = luz[1] = luz[2] = q; if (d.ceu == 3) { mult(luz, 0.96f, 0.92f, 1.08f); dirigida = 0.12f; } else if (d.ceu == 4) { mult(luz, 1.08f, 0.96f, 0.78f); dirigida = 0.15f; } else if (d.ceu == 5) mult(luz, 0.62f, 0.8f, 1.5f); else if (d.ceu == 2) mult(luz, 0.9f, 0.8f, 1.15f); else if (d.ceu == 6) { mult(luz, 1.04f, 0.96f, 1.02f); dirigida = 0.1f; } if (d.ceu == 7 && q > 0.5f) brilhoSol = 0.8f; }
         if (relampago > 0) { mix(zenite, 0.85f, 0.9f, 1, relampago * 0.7f); mix(nevoa, 0.8f, 0.85f, 1, relampago * 0.6f); mix(luz, 1, 1, 1, relampago * 0.9f); }
-        float am = d.ambiente; amb[0] = am * (d.ceu == 1 ? 1.35f : 1); amb[1] = am * (d.ceu == 1 ? 0.85f : 1); amb[2] = am * (d.ceu == 1 ? 0.72f : d.ceu == 5 ? 1.5f : 1.1f);
+        float am = d.ambiente; amb[0] = am * (d.ceu == 1 ? 1.35f : 1); amb[1] = am * (d.ceu == 1 ? 0.85f : 1); amb[2] = am * (d.ceu == 1 ? 0.72f : d.ceu == 5 ? 1.5f : d.ceu == 6 ? 1.35f : 1.1f);
     }
 
     /** Uniformes comuns a tudo que recebe névoa. */

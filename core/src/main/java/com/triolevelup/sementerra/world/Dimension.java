@@ -34,7 +34,7 @@ public final class Dimension {
         a = d(CRISALIA, "crisalia", "Crisália", 3, "Mundo de cristal, gravidade leve e auroras").cores(0x2A3A8A, 0xE8B8F0); a.horaFixa = 6000; a.brilhoCeu = 0.85f; a.gravidade = 0.5f; a.ambiente = 0.06f;
         a = d(ENGRENARIA, "engrenaria", "Engrenária", 4, "Um relógio do tamanho de um mundo").cores(0x8A7450, 0xE8C890); a.horaFixa = 6000; a.brilhoCeu = 0.9f; a.ambiente = 0.04f; a.neblina = 1.5f;
         a = d(MICELIA, "micelia", "Micélia", 5, "Noite eterna acesa por cogumelos").cores(0x080A22, 0x1E1A4A); a.horaFixa = 18000; a.brilhoCeu = 0.22f; a.ambiente = 0.09f; a.gravidade = 0.85f; a.neblina = 1.4f;
-        a = d(ONIRIA, "oniria", "Oníria", 6, "O lugar para onde os sonhos vão").cores(0x9AC8FF, 0xFFD0F0); a.horaFixa = 6000; a.brilhoCeu = 1f; a.gravidade = 0.7f; a.ambiente = 0.05f;
+        a = d(ONIRIA, "oniria", "Oníria", 6, "O lugar para onde os sonhos vão").cores(0x9AC8FF, 0xFFD0F0); a.horaFixa = 6000; a.brilhoCeu = 1f; a.gravidade = 0.7f; a.ambiente = 0.24f;
     }
 
     public static synchronized Dimension get(int id) {

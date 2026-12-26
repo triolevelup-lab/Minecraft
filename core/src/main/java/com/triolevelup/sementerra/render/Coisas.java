@@ -42,6 +42,7 @@ final class Coisas {
         float[][] k = {{x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0}, {x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1}, {x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0}, {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1}, {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0}, {x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1}}; float[] p = new float[12]; float lx = Math.min(1, x1 - x0) * 16, ly = Math.min(1, y1 - y0) * 16, lz = Math.min(1, z1 - z0) * 16;
         for (int f = 0; f < 6; f++) { for (int i = 0; i < 4; i++) { float x = k[f][i * 3], y = k[f][i * 3 + 1], z = k[f][i * 3 + 2]; p[i * 3] = m[0] * x + m[1] * y + m[2] * z + m[3]; p[i * 3 + 1] = m[4] * x + m[5] * y + m[6] * z + m[7]; p[i * 3 + 2] = m[8] * x + m[9] * y + m[10] * z + m[11]; } float s = luz ? 1 : f == 0 ? 0.6f : f == 1 ? 1 : f < 4 ? 0.86f : 0.74f; quad(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], tile, 0, 0, f > 3 ? lz : lx, f < 2 ? lz : ly, Mth.shade(cor, s), alfa, luz); }
     }
+    void esquecer() { nq = 0; }
     void despejar(Lote l) { for (int i = 0; i < nq; i += 32) { l.reservar(1); System.arraycopy(q, i, l.v, l.n, 32); l.n += 32; } nq = 0; }
 
     // ------------------------------------------------------------------ sombra redonda no chão

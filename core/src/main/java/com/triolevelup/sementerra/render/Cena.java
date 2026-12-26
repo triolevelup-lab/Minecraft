@@ -27,14 +27,24 @@ public final class Cena {
     public int dist = 8, raioNuvens = 26, alcance; public boolean nuvens = true, vento = true, balanco = true; public float gama = 0.15f;
     /** 0 primeira pessoa, 1 por trás, 2 de frente. */
     public int visao; public float tempo, campoAgora = 75; public float relampago, tremor;
+    /** Sombras do sol: 0 desligadas a 3 ultra. "projetando" enquanto o mundo é visto pela luz; "sombreando" quando a imagem usa as sombras. */
+    public int sombras; private int sombrasAgora; public boolean semSombras; final SombraSol sol = new SombraSol(); boolean projetando, sombreando; private float maoSol = -1, aoSol = 1; private ShaderProgram sOpaco, sRecorte, sAgua, sRecorteLote, sPele;
     private ClientWorld w; float nevIni, nevFim; float alfa;
 
     public Cena() {
         atlas = new Atlas(); spOpaco = Gfx.sombreador("terreno", Sombras.TERRENO_V, Sombras.TERRENO_F, ""); spRecorte = Gfx.sombreador("recorte", Sombras.TERRENO_V, Sombras.TERRENO_F, "#define RECORTE\n"); spAgua = Gfx.sombreador("água", Sombras.TERRENO_V, Sombras.TERRENO_F, "#define AGUA\n");
         spLiso = Gfx.sombreador("liso", Sombras.LOTE_V, Sombras.LOTE_F, "#define LISO\n"); spTextura = Gfx.sombreador("textura", Sombras.LOTE_V, Sombras.LOTE_F, ""); spRecorteLote = Gfx.sombreador("recorte solto", Sombras.LOTE_V, Sombras.LOTE_F, "#define RECORTE\n"); spPele = Gfx.sombreador("pele", Sombras.LOTE_V, Sombras.LOTE_F, "#define PELE\n");
-        criaturas = new Criaturas(this); mao = new Mao(this); moveis = new Moveis(this);
+        criaturas = new Criaturas(this); mao = new Mao(this); moveis = new Moveis(this); terreno.sol = sol;
     }
-    public void dispose() { atlas.dispose(); terreno.dispose(); horizonte.dispose(); ceu.dispose(); lote.dispose(); spOpaco.dispose(); spRecorte.dispose(); spAgua.dispose(); spLiso.dispose(); spTextura.dispose(); spRecorteLote.dispose(); spPele.dispose(); criaturas.dispose(); }
+    /** Cria ou solta tudo o que as sombras usam. Se a placa não aguentar, o jogo segue sem elas. */
+    private void trocarSombras() {
+        sombrasAgora = sombras; for (ShaderProgram s : new ShaderProgram[]{sOpaco, sRecorte, sAgua, sRecorteLote, sPele}) if (s != null) s.dispose(); sOpaco = sRecorte = sAgua = sRecorteLote = sPele = null; semSombras = false;
+        try { if (!sol.nivel(sombras)) { semSombras = true; return; } if (sombras == 0) return; String d = sol.defs(); sOpaco = Gfx.sombreador("terreno ao sol", Sombras.TERRENO_V, Sombras.TERRENO_F, d); sRecorte = Gfx.sombreador("recorte ao sol", Sombras.TERRENO_V, Sombras.TERRENO_F, d + "#define RECORTE\n"); sAgua = Gfx.sombreador("água ao sol", Sombras.TERRENO_V, Sombras.TERRENO_F, d + "#define AGUA\n"); sRecorteLote = Gfx.sombreador("peças ao sol", Sombras.LOTE_V, Sombras.LOTE_F, d + "#define RECORTE\n"); sPele = Gfx.sombreador("pele ao sol", Sombras.LOTE_V, Sombras.LOTE_F, d + "#define PELE\n"); }
+        catch (RuntimeException e) { System.err.println("Sombras do sol desligadas: " + e.getMessage()); sol.dispose(); semSombras = true; }
+    }
+    /** Situação das sombras para a tela de números. */
+    public String sombra() { return semSombras ? "esta placa não faz sombras do sol" : sol.numeros(); }
+    public void dispose() { atlas.dispose(); terreno.dispose(); horizonte.dispose(); ceu.dispose(); lote.dispose(); spOpaco.dispose(); spRecorte.dispose(); spAgua.dispose(); spLiso.dispose(); spTextura.dispose(); spRecorteLote.dispose(); spPele.dispose(); criaturas.dispose(); sombras = 0; trocarSombras(); }
     public int pendentes() { return terreno.naoFeitas; }
     public int secoes() { return terreno.secoes; }
     /** Situação do horizonte distante para a tela de números. */
@@ -52,30 +62,35 @@ public final class Cena {
     }
     private float olho = 1.62f, zoom = 1; public float zoomAlvo = 1;
 
-    private static void planos(Matrix4 v, float[] planos) { float[] m = v.val; for (int i = 0; i < 6; i++) { int e = i >> 1; float s = (i & 1) == 0 ? 1 : -1; for (int k = 0; k < 4; k++) planos[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + e]; } }
+    static void planos(Matrix4 v, float[] planos) { float[] m = v.val; for (int i = 0; i < 6; i++) { int e = i >> 1; float s = (i & 1) == 0 ? 1 : -1; for (int k = 0; k < 4; k++) planos[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + e]; } }
 
     // ------------------------------------------------------------------ quadro
     public void desenhar(Cliente c, float alfa, float dt, int larg, int alt) {
-        if (c.w == null) return; if (w != c.w) { w = c.w; terreno.trocarMundo(w); horizonte.trocarMundo(w, c.seed); particulas.limpar(); particulas.w = w; } this.alfa = alfa; tempo += dt; if (tempo > 36000) tempo = 0; GL20 gl = Gdx.gl20; Eu eu = c.eu; camera(c, alfa, dt); relampago = Math.max(0, relampago - dt * 3); Gfx.desenhos = Gfx.triangulos = 0;
+        if (c.w == null) return; if (w != c.w) { w = c.w; terreno.trocarMundo(w); horizonte.trocarMundo(w, c.seed); sol.esquecer(); particulas.limpar(); particulas.w = w; } this.alfa = alfa; tempo += dt; if (tempo > 36000) tempo = 0; GL20 gl = Gdx.gl20; Eu eu = c.eu; camera(c, alfa, dt); relampago = Math.max(0, relampago - dt * 3); Gfx.desenhos = Gfx.triangulos = 0;
         float alvo = zoomAlvo * (eu.correndo && !eu.agachado ? 1.08f : 1) * (eu.planando ? 1.12f : 1) * (eu.usando > 0 && eu.naMao() != null && eu.naMao().item instanceof com.triolevelup.sementerra.item.Tools.Arco ? 1 - Math.min(1, eu.usando / 20f) * 0.15f : 1); zoom += (alvo - zoom) * Math.min(1, dt * 9); float f = campoAgora = Mth.clamp(campo * zoom, 8, 130), longe = Math.max(dist * 16 * 1.6f, raioNuvens * 12 + 120); proj.setToProjection(0.05f, longe, f, larg / (float) alt); vp.set(proj).mul(vista); inv.set(vp).inv(); planos(vp, planos); lampadas(eu);
         ceu.calcular(w, alfa, cx, cz, dt, relampago); atlas.atualizar(tempo); float ne = w.dim.neblina; nevFim = (dist * 16 - 10) / Math.max(1, ne * 0.8f + 0.2f); nevIni = nevFim * (ne > 1 ? 0.25f : 0.62f); horizonte.alcance = alcance > dist * 16 + 48 ? alcance : 0; boolean hor = horizonte.ativo(); if (hor) { nevFim = horizonte.alcance * 0.985f / Math.max(1, ne * 0.8f + 0.2f) * (1 - w.chuva * 0.45f); nevIni = nevFim * (ne > 1 ? 0.03f : 0.09f); } if (w.chuva > 0) nevIni *= 1 - w.chuva * 0.35f;
         Block cab = w.bloco(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)); mergulho = null; if (cab.liquido && (w.meta(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)) != 0 || cy - Math.floor(cy) < 0.88 || w.bloco(Mth.floor(cx), Mth.floor(cy) + 1, Mth.floor(cz)).liquido) || cab.submerso) { mergulho = cab.submerso ? Blocks.AGUA : cab; submergir(eu); } if (eu.tem(Fx.CEGUEIRA) || eu.dormindo > 60) { nevIni = 0; nevFim = eu.dormindo > 60 ? 12 : 5; ceu.nevoa[0] = ceu.nevoa[1] = ceu.nevoa[2] = 0; System.arraycopy(ceu.nevoa, 0, ceu.clarao, 0, 3); System.arraycopy(ceu.nevoa, 0, ceu.zenite, 0, 3); }
         hor &= mergulho == null && nevFim > 40; if (hor) { projL.setToProjection(6, horizonte.alcance * 1.5f + 300, f, larg / (float) alt); vpL.set(projL).mul(vista); planos(vpL, planosL); horizonte.atualizar(cx, cy, cz, dist, planosL, terreno, naEspera); } int nuv = hor ? Math.max(raioNuvens, Math.min(84, horizonte.alcance / 12)) : raioNuvens; float divisa = hor ? 0.75f : 1, corte = hor ? Math.max(48, dist * 16 - 8) : 0;
         float[] vv = vista.val; dirX[0] = vv[0]; dirX[1] = vv[4]; dirX[2] = vv[8]; cimaX[0] = vv[1]; cimaX[1] = vv[5]; cimaX[2] = vv[9]; trasX[0] = vv[2]; trasX[1] = vv[6]; trasX[2] = vv[10];
         terreno.atualizar(cx, cy, cz, naEspera ? 12000000L : 3500000L); terreno.ver(cx, cy, cz, dist, planos);
+        if (sombras != sombrasAgora) trocarSombras(); sombreando = sol.calcular(ceu, w); if (sombreando) sol.projetar(this, c, alfa); aoSol += ((sombreando && sol.alcanca(w, cx, cy, cz) ? 1 : 0) - aoSol) * Math.min(1, dt * 9); ShaderProgram pOpaco = sombreando ? sOpaco : spOpaco, pRecorte = sombreando ? sRecorte : spRecorte, pAgua = sombreando ? sAgua : spAgua;
 
         gl.glViewport(0, 0, larg, alt); gl.glClearColor(ceu.nevoa[0], ceu.nevoa[1], ceu.nevoa[2], 1); gl.glDepthMask(true); gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); gl.glEnable(GL20.GL_DEPTH_TEST); gl.glDepthFunc(GL20.GL_LEQUAL); gl.glDisable(GL20.GL_BLEND); gl.glEnable(GL20.GL_CULL_FACE); gl.glCullFace(GL20.GL_BACK); gl.glActiveTexture(GL20.GL_TEXTURE0); atlas.tex.bind(); gl.glDepthRangef(0, divisa);
-        preparar(spOpaco, eu); terreno.desenhar(Block.OPACO, spOpaco, cx, cy, cz); gl.glDisable(GL20.GL_CULL_FACE); preparar(spRecorte, eu); terreno.desenhar(Block.RECORTE, spRecorte, cx, cy, cz);
+        preparar(pOpaco, eu); terreno.desenhar(Block.OPACO, pOpaco, cx, cy, cz); gl.glDisable(GL20.GL_CULL_FACE); preparar(pRecorte, eu); terreno.desenhar(Block.RECORTE, pRecorte, cx, cy, cz);
         criaturas.desenhar(c, alfa, dt); int antes = criaturas.fila.size(); comecar(spPele, criaturas.pele.getTextureObjectHandle(), eu); moveis.desenhar(w, dt); moveis.pacotes(w, c); lote.despejar(); comecar(spRecorteLote, atlas.tex.getTextureObjectHandle(), eu); for (int i = antes; i < criaturas.fila.size(); i++) { Criaturas.Peca3D p = criaturas.fila.get(i); Itens3D.desenhar(lote, p.m, p.t, p.luz, 0, p.claro, 255); } lote.despejar();
         mira(eu); if (hor) { gl.glDepthRangef(divisa, 1); horizonte.desenhar(this, vpL, eu); } ceu.desenhar(inv, tempo, w.chuva);
         gl.glEnable(GL20.GL_BLEND); gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); if (nuvens && mergulho == null) { if (hor) { gl.glDepthRangef(0, divisa); ceu.nuvens(vp, cx, cy, cz, tempo, nuv, w.chuva, corte, 1); gl.glDepthRangef(divisa, 1); ceu.nuvens(vpL, cx, cy, cz, tempo, nuv, w.chuva, corte, -1); } else ceu.nuvens(vp, cx, cy, cz, tempo, nuv, w.chuva, 0, 0); } gl.glDepthRangef(0, divisa);
         gl.glDepthMask(true); rachaduras(c, eu); sombras(); criaturas.vidros(); comecar(spTextura, atlas.tex.getTextureObjectHandle(), eu); criaturas.coisas.despejar(lote); gl.glDepthMask(false); lote.despejar(); gl.glDepthMask(true);
-        atlas.tex.bind(); preparar(spAgua, eu); spAgua.setUniformf("u_zenite", ceu.zenite[0], ceu.zenite[1], ceu.zenite[2]); spAgua.setUniformf("u_brilhoSol", ceu.brilhoSol); terreno.desenhar(Block.TRANSLUCIDO, spAgua, cx, cy, cz); lote.despejar();
+        atlas.tex.bind(); preparar(pAgua, eu); pAgua.setUniformf("u_zenite", ceu.zenite[0], ceu.zenite[1], ceu.zenite[2]); pAgua.setUniformf("u_brilhoSol", ceu.brilhoSol); terreno.desenhar(Block.TRANSLUCIDO, pAgua, cx, cy, cz); lote.despejar();
         comecar(spTextura, atlas.tex.getTextureObjectHandle(), eu); gl.glDepthMask(false); particulas.desenhar(this, lote, alfa); clima.desenhar(this, w, lote, tempo, raioChuva); lote.despejar(); gl.glDepthMask(true);
-        if (visao == 0 && !semMao && !eu.espectador() && eu.vida > 0 && eu.dormindo == 0) { gl.glDisable(GL20.GL_BLEND); gl.glClear(GL20.GL_DEPTH_BUFFER_BIT); mao.desenhar(eu, alfa, dt, larg / (float) alt); }
+        if (visao == 0 && !semMao && !eu.espectador() && eu.vida > 0 && eu.dormindo == 0) { gl.glDisable(GL20.GL_BLEND); gl.glClear(GL20.GL_DEPTH_BUFFER_BIT); if (sombreando) maoSol = aoSol; sombreando = false; mao.desenhar(eu, alfa, dt, larg / (float) alt); maoSol = -1; }
         gl.glDepthRangef(0, 1); gl.glDisable(GL20.GL_BLEND); gl.glDisable(GL20.GL_DEPTH_TEST); gl.glBindBuffer(GL20.GL_ELEMENT_ARRAY_BUFFER, 0); gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
     }
     public Block mergulho; public boolean naEspera;
+    /** Tudo o que se mexe perto da câmera, visto pela luz (o próprio jogador também). */
+    void projetarMoveis(Cliente c, float alfa) {
+        projetando = true; criaturas.desenhar(c, alfa, 0); int antes = criaturas.fila.size(); comecar(spPele, criaturas.pele.getTextureObjectHandle(), c.eu); moveis.desenhar(w, 0); lote.despejar(); comecar(spRecorteLote, atlas.tex.getTextureObjectHandle(), c.eu); for (int i = antes; i < criaturas.fila.size(); i++) { Criaturas.Peca3D p = criaturas.fila.get(i); Itens3D.desenhar(lote, p.m, p.t, p.luz, 0, p.claro, 255); } lote.despejar(); criaturas.coisas.esquecer(); projetando = false;
+    }
 
     private void submergir(Eu eu) {
         int cor = mergulho == Blocks.AGUA ? w.bioma(Mth.floor(cx), Mth.floor(cz)).agua : mergulho == Blocks.LAVA ? 0xE8600C : Atlas.media(mergulho.tex[1]); float l = mergulho == Blocks.LAVA ? 1 : Math.max(0.12f, Math.max(ceu.luz[1] * w.ceu(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)) / 15f, w.luzBloco(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)) / 20f)); for (float[] a : new float[][]{ceu.nevoa, ceu.clarao, ceu.zenite}) { a[0] = (cor >> 16 & 255) / 255f * l * 0.62f; a[1] = (cor >> 8 & 255) / 255f * l * 0.72f; a[2] = (cor & 255) / 255f * l * 0.85f; }
@@ -84,7 +99,7 @@ public final class Cena {
 
     /** Uniformes de luz e névoa. */
     void preparar(ShaderProgram s, Eu eu) {
-        s.bind(); s.setUniformMatrix("u_vp", vp); s.setUniformi("u_tex", 0); ceu.nevoa(s, nevIni, nevFim); luzes(s, eu); s.setUniformf("u_cam", (float) (cx - Math.floor(cx / 512) * 512), (float) cy, (float) (cz - Math.floor(cz / 512) * 512)); s.setUniformf("u_tempo", tempo); s.setUniformf("u_vento", vento ? 1 + w.chuva * 0.8f : 0); s.setUniformf("u_dirigida", ceu.dirigida);
+        s.bind(); s.setUniformMatrix("u_vp", vp); s.setUniformi("u_tex", 0); ceu.nevoa(s, nevIni, nevFim); luzes(s, eu); s.setUniformf("u_cam", (float) (cx - Math.floor(cx / 512) * 512), (float) cy, (float) (cz - Math.floor(cz / 512) * 512)); s.setUniformf("u_tempo", tempo); s.setUniformf("u_vento", vento ? 1 + w.chuva * 0.8f : 0); s.setUniformf("u_dirigida", ceu.dirigida); sol.cores(s); if (sombreando) sol.uniformes(s, cx, cy, cz);
     }
     /** Luzes que andam: tochas na mão, faróis, coisas em chamas. As quatro mais fortes por perto. */
     private final float[] lamp = new float[16], lampCor = new float[12], lampP = new float[4];
@@ -108,7 +123,7 @@ public final class Cena {
     }
     void luzes(ShaderProgram s, Eu eu) {
         s.setUniform4fv("u_lamp", lamp, 0, 16); s.setUniform3fv("u_lampCor", lampCor, 0, 12);
-        float tr = 0.95f + 0.05f * Mth.sin(tempo * 7.3f) * Mth.sin(tempo * 3.1f), v = eu.tem(Fx.VISAO) ? 0.75f : 0; s.setUniformf("u_sol", ceu.luz[0], ceu.luz[1], ceu.luz[2]); s.setUniformf("u_amb", Math.max(v, ceu.amb[0] + gama * 0.05f), Math.max(v, ceu.amb[1] + gama * 0.05f), Math.max(v * 1.05f, ceu.amb[2] + gama * 0.055f)); s.setUniformf("u_tocha", 1.12f * tr, 1.06f * tr, 1.0f * tr); s.setUniformf("u_gama", gama);
+        float tr = 0.95f + 0.05f * Mth.sin(tempo * 7.3f) * Mth.sin(tempo * 3.1f), v = eu.tem(Fx.VISAO) ? 0.75f : 0; float[] lz = ceu.luz, ls = sol.luzSol, lo = sol.luzSomb; if (maoSol < 0) s.setUniformf("u_sol", lz[0], lz[1], lz[2]); else s.setUniformf("u_sol", lz[0] * Mth.lerp(lo[0], ls[0], maoSol), lz[1] * Mth.lerp(lo[1], ls[1], maoSol), lz[2] * Mth.lerp(lo[2], ls[2], maoSol)); s.setUniformf("u_amb", Math.max(v, ceu.amb[0] + gama * 0.05f), Math.max(v, ceu.amb[1] + gama * 0.05f), Math.max(v * 1.05f, ceu.amb[2] + gama * 0.055f)); s.setUniformf("u_tocha", 1.12f * tr, 1.06f * tr, 1.0f * tr); s.setUniformf("u_gama", gama);
     }
 
     /** Esquece o mundo (ao sair dele). */
@@ -122,12 +137,12 @@ public final class Cena {
     /** Um passo de 1/20 s: partículas e vida ao redor. */
     public void tick(Cliente c, int qtdAmbiente) { if (c.w == null || particulas.w != c.w) return; mapa.tick(c); clima.ambiente(c.w, c.eu, qtdAmbiente); particulas.tick(); }
     /** Esfera (relativa à câmera) aparece na tela? */
-    public boolean visivel(float x, float y, float z, float r) { for (int i = 0; i < 24; i += 4) { float a = planos[i], b = planos[i + 1], c = planos[i + 2], d = planos[i + 3]; if (a * x + b * y + c * z + d < -r * Mth.sqrt(a * a + b * b + c * c)) return false; } return true; }
+    public boolean visivel(float x, float y, float z, float r) { float[] planos = projetando ? sol.planos : this.planos; for (int i = 0; i < 24; i += 4) { float a = planos[i], b = planos[i + 1], c = planos[i + 2], d = planos[i + 3]; if (a * x + b * y + c * z + d < -r * Mth.sqrt(a * a + b * b + c * c)) return false; } return true; }
     /** Ponto do mundo na tela: {x, y em pixels, profundidade} ou null se estiver atrás. */
     public float[] projetar(double X, double Y, double Z, int larg, int alt, float[] o) { float x = (float) (X - cx), y = (float) (Y - cy), z = (float) (Z - cz); float[] m = vp.val; float w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 0.05f) return null; o[0] = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5f + 0.5f) * larg; o[1] = (0.5f - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5f) * alt; o[2] = w; return o; }
 
     private void sombras() {
-        for (int i = 0; i < w.entidades.size(); i++) { com.triolevelup.sementerra.entity.Entity e = w.entidades.get(i); if (!(e instanceof com.triolevelup.sementerra.entity.Living) || e.morta || e == criaturas.eu && visao == 0 || e.montaria != null) continue; double x = e.px + (e.x - e.px) * alfa, y = e.py + (e.y - e.py) * alfa, z = e.pz + (e.z - e.pz) * alfa, d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz); if (d2 > 1100 || !visivel((float) (x - cx), (float) (y - cy), (float) (z - cz), 3)) continue; if (((com.triolevelup.sementerra.entity.Living) e).tem(Fx.INVISIVEL) || e instanceof com.triolevelup.sementerra.entity.Player && ((com.triolevelup.sementerra.entity.Player) e).espectador()) continue; criaturas.corLuz = Lote.cor(0, 0, 0, 0); criaturas.coisas.sombra(x, y, z, Mth.clamp(e.larg * 0.72f, 0.25f, 2.6f), 0.75f * (float) Math.min(1, (34 - Math.sqrt(d2)) / 10)); }
+        for (int i = 0; i < w.entidades.size(); i++) { com.triolevelup.sementerra.entity.Entity e = w.entidades.get(i); if (!(e instanceof com.triolevelup.sementerra.entity.Living) || e.morta || e == criaturas.eu && visao == 0 || e.montaria != null) continue; double x = e.px + (e.x - e.px) * alfa, y = e.py + (e.y - e.py) * alfa, z = e.pz + (e.z - e.pz) * alfa, d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz); if (d2 > 1100 || !visivel((float) (x - cx), (float) (y - cy), (float) (z - cz), 3)) continue; if (((com.triolevelup.sementerra.entity.Living) e).tem(Fx.INVISIVEL) || e instanceof com.triolevelup.sementerra.entity.Player && ((com.triolevelup.sementerra.entity.Player) e).espectador()) continue; criaturas.corLuz = Lote.cor(0, 0, 0, 0); criaturas.coisas.sombra(x, y, z, Mth.clamp(e.larg * 0.72f, 0.25f, 2.6f), (sombreando ? 0.75f - 0.45f * sol.forca : 0.75f) * (float) Math.min(1, (34 - Math.sqrt(d2)) / 10)); }
     }
     /** Rachaduras do bloco que está sendo quebrado (por mim e pelos outros). */
     private void rachaduras(Cliente c, Eu eu) {
@@ -164,5 +179,8 @@ public final class Cena {
     /** Liga o desenho de interface: atlas, transparência e luz cheia. */
     public void solto2D(Matrix4 m) { solto(spTextura, atlas.tex.getTextureObjectHandle(), m); }
     public void solto2D(Matrix4 m, int tex) { solto(spTextura, tex, m); }
-    void comecar(final ShaderProgram s, int tex, final Eu eu) { lote.comecar(s, tex, vp); lote.antes = new Runnable() { @Override public void run() { ceu.nevoa(s, nevIni, nevFim); luzes(s, eu); } }; }
+    void comecar(ShaderProgram qual, int tex, final Eu eu) {
+        if (projetando) { lote.comecar(qual == spPele ? sol.liso : sol.recorte, tex, sol.vpMovel); lote.antes = null; return; }
+        final ShaderProgram s = !sombreando ? qual : qual == spPele ? sPele : qual == spRecorteLote ? sRecorteLote : qual; final boolean so = s != qual; lote.comecar(s, tex, vp); lote.antes = new Runnable() { @Override public void run() { ceu.nevoa(s, nevIni, nevFim); luzes(s, eu); if (so) { sol.cores(s); sol.uniformes(s, cx, cy, cz); } } };
+    }
 }

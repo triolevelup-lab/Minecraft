@@ -62,7 +62,7 @@ final class Terreno {
 
     /** Copia a seção e uma camada de vizinhos. */
     private void juntar(Sec s, Mesher m) {
-        Chunk meio = w.chunk(s.x, s.z); w.cores(meio); System.arraycopy(meio.corGrama, 0, m.corGrama, 0, 256); System.arraycopy(meio.corFolha, 0, m.corFolha, 0, 256); System.arraycopy(meio.corAgua, 0, m.corAgua, 0, 256);
+        Chunk meio = w.chunk(s.x, s.z); w.cores(meio); int bx = 256; for (int i = 0; i < 256; i++) bx = Math.min(bx, meio.topo[i]); meio.baixo = bx; System.arraycopy(meio.corGrama, 0, m.corGrama, 0, 256); System.arraycopy(meio.corFolha, 0, m.corFolha, 0, 256); System.arraycopy(meio.corAgua, 0, m.corAgua, 0, 256);
         for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
             Chunk c = w.chunk(s.x + a, s.z + b); int x0 = a < 0 ? -1 : a == 0 ? 0 : 16, lx = a < 0 ? 15 : 0, nx = a == 0 ? 16 : 1, z0 = b < 0 ? -1 : b == 0 ? 0 : 16, lz = b < 0 ? 15 : 0, nz = b == 0 ? 16 : 1;
             for (int q = -1; q <= 1; q++) {
@@ -78,7 +78,15 @@ final class Terreno {
             Mesher.Out o = t.m.out[k]; if (o.n == 0) { if (s.vbo[k] != 0) { gl.glDeleteBuffer(s.vbo[k]); s.vbo[k] = 0; } s.nv[k] = 0; continue; }
             if (o.n > ibuf.capacity()) { buf = BufferUtils.newByteBuffer(o.n * 5); ibuf = buf.asIntBuffer(); } ibuf.clear(); ibuf.put(o.a, 0, o.n); buf.position(0); buf.limit(o.n * 4); if (s.vbo[k] == 0) s.vbo[k] = gl.glGenBuffer(); gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, s.vbo[k]); gl.glBufferData(GL20.GL_ARRAY_BUFFER, o.n * 4, buf, GL20.GL_STATIC_DRAW); s.nv[k] = o.n / 5;
         }
-        gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
+        gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0); if (sol != null) sol.mudou(s, s.feita >= 0);
+    }
+    SombraSol sol;
+    /** Seções que podem tapar a luz dentro da caixa do mapa de sombra: rocha funda, toda cercada de terreno mais alto, fica de fora. */
+    void tapam(double x, double y, double z, float[] p, ArrayList<Sec> o) {
+        o.clear(); if (w == null) return; for (LongMap.Entry<Sec[]> e : cols.entries()) {
+            int cx = Mth.keyCx(e.key), cz = Mth.keyCz(e.key), m = 256; double X = cx * 16 - x, Z = cz * 16 - z; for (int i = 0; i < 9 && m > 0; i++) { Chunk c = w.chunk(cx + i % 3 - 1, cz + i / 3 - 1); m = Math.min(m, c == null ? 0 : c.baixo); }
+            for (int q = 15; q >= 0 && q * 16 + 16 >= m; q--) { Sec s = e.value[q]; if (s != null && s.feita >= 0 && s.nv[0] + s.nv[1] > 0 && dentro(p, X, q * 16 - y, Z)) o.add(s); }
+        }
     }
 
     // ------------------------------------------------------------------ por onde a vista passa
@@ -111,7 +119,8 @@ final class Terreno {
     static boolean dentro(float[] p, double x, double y, double z) { for (int i = 0; i < 24; i += 4) { double a = p[i] > 0 ? x + 17 : x - 1, b = p[i + 1] > 0 ? y + 17 : y - 1, c = p[i + 2] > 0 ? z + 17 : z - 1; if (p[i] * a + p[i + 1] * b + p[i + 2] * c + p[i + 3] < 0) return false; } return true; }
 
     // ------------------------------------------------------------------ desenhar
-    void desenhar(int camada, ShaderProgram sp, double x, double y, double z) {
+    void desenhar(int camada, ShaderProgram sp, double x, double y, double z) { desenhar(camada, sp, x, y, z, visiveis); }
+    void desenhar(int camada, ShaderProgram sp, double x, double y, double z, ArrayList<Sec> visiveis) {
         GL20 gl = Gdx.gl20; int p = sp.getAttributeLocation("a_pos"), u = sp.getAttributeLocation("a_uv"), l = sp.getAttributeLocation("a_luz"), c = sp.getAttributeLocation("a_cor"), off = sp.getUniformLocation("u_off"); gl.glEnableVertexAttribArray(p); if (u >= 0) gl.glEnableVertexAttribArray(u); if (l >= 0) gl.glEnableVertexAttribArray(l); if (c >= 0) gl.glEnableVertexAttribArray(c); Gfx.ligarIndices(); int t = visiveis.size();
         for (int k = 0; k < t; k++) {
             Sec s = visiveis.get(camada == Block.TRANSLUCIDO ? t - 1 - k : k); int n = s.nv[camada]; if (n == 0) continue; gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, s.vbo[camada]); gl.glUniform3f(off, (float) (s.x * 16 - x), (float) (s.y * 16 - y), (float) (s.z * 16 - z));
