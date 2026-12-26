@@ -17,6 +17,10 @@ public abstract class BlockEntity {
     public boolean ativa() { return false; }
     /** Animação no cliente, uma vez por quadro. */
     public void animar(float dt) {}
+    /** Desenha as peças que se mexem (só no cliente, a cada quadro). */
+    public void desenhar(Desenho d) {}
+    /** Tem algo para desenhar? */
+    public boolean desenha() { return false; }
     public void salvar(Data d) {}
     public void carregar(Data d) {}
     /** Dados enviados aos clientes (null = nada). */

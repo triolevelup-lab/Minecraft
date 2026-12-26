@@ -59,5 +59,9 @@ public final class Dimension {
     }
 
     /** Multiplica alturas de pulo e quedas: descrição curta para a tela. */
+    /** Chove e neva aqui? */
+    public boolean temClima() { return id == SUPERFICIE || id >= SEMENTE && temCeu && !semAgua && brilhoCeu > 0.2f; }
+    /** Partículas soltas no ar: 0 nenhuma, 1 brasas, 2 poeira estelar, 3 brilho de cristal, 4 vapor, 5 esporos, 6 sonho. */
+    public int ambiente() { return id > 0 && id < 7 ? id : id >= SEMENTE ? (int) (numero >>> 7 & 7) % 7 : 0; }
     public String gravidadeTexto() { return gravidade == 1 ? "normal" : gravidade < 1 ? "leve (" + Math.round(gravidade * 100) + "%)" : "pesada (" + Math.round(gravidade * 100) + "%)"; }
 }

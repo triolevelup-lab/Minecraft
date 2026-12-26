@@ -313,6 +313,12 @@ public final class Shapes {
         @Override public void caixas(BlockView w, Block b, int x, int y, int z, int meta, BoxList o) { add(o, 2, 1, 0, 1, 15, 14, 15); }
     };
 
+    /** Tampa do baú, virada para o norte, com a dobradiça atrás (y = 10/16). */
+    public static final Shape TAMPA = new Shape() {
+        @Override public void malha(Mesher m, Block b, int x, int y, int z, int meta) { m.luzDe(b, x, y, z, meta); m.caixa(b, x, y, z, 2, 1, 10, 1, 15, 14.6f, 15, b.tex, 0xFFFFFF, b.camada); m.caixa(b, x, y, z, 2, 7, 8, 0, 9, 12, 1, b.tex, 0xFFFFFF, b.camada); }
+        @Override public void caixas(BlockView w, Block b, int x, int y, int z, int meta, BoxList o) {}
+    };
+
     /** Cama: bits 0-1 direção da cabeceira, bit 2 = metade da cabeceira. */
     public static final Shape CAMA = new Shape() {
         @Override public void malha(Mesher m, Block b, int x, int y, int z, int meta) {

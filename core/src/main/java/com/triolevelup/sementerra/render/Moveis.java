@@ -1,0 +1,39 @@
+package com.triolevelup.sementerra.render;
+
+import com.triolevelup.sementerra.block.Block;
+import com.triolevelup.sementerra.block.Shape;
+import com.triolevelup.sementerra.client.ClientWorld;
+import com.triolevelup.sementerra.entity.Species;
+import com.triolevelup.sementerra.item.ItemStack;
+import com.triolevelup.sementerra.model.Anima;
+import com.triolevelup.sementerra.model.Modelo;
+import com.triolevelup.sementerra.tex.Sprites;
+import com.triolevelup.sementerra.util.M;
+import com.triolevelup.sementerra.util.Mth;
+import com.triolevelup.sementerra.world.BlockEntity;
+import com.triolevelup.sementerra.world.Chunk;
+import com.triolevelup.sementerra.world.Desenho;
+
+/** Desenha as partes móveis dos blocos: tampas, engrenagens, hélices, esteiras com itens, feixes de luz. */
+final class Moveis implements Desenho {
+    private final Cena c; private final Criaturas cr; private final float[] m = M.nova(), a = M.nova(); private float x, y, z, dist; private final Anima.Ficha f = new Anima.Ficha();
+    Moveis(Cena c) { this.c = c; cr = c.criaturas; }
+
+    void desenhar(ClientWorld w, float dt) {
+        int R = Math.min(c.dist, 6), X = Mth.floor(c.cx) >> 4, Z = Mth.floor(c.cz) >> 4; for (int cx = X - R; cx <= X + R; cx++) for (int cz = Z - R; cz <= Z + R; cz++) {
+            Chunk ch = w.chunk(cx, cz); if (ch == null || ch.bes.size == 0) continue; if (!c.visivel((float) (cx * 16 + 8 - c.cx), 0, (float) (cz * 16 + 8 - c.cz), 130)) continue; for (BlockEntity b : ch.bes.values()) { b.animar(dt); if (!b.desenha()) continue; x = (float) (b.x + 0.5 - c.cx); y = (float) (b.y + 0.5 - c.cy); z = (float) (b.z + 0.5 - c.cz); float d2 = x * x + y * y + z * z; if (d2 > 96 * 96 || !c.visivel(x, y, z, 4)) continue; dist = Mth.sqrt(d2); cr.corLuz = Criaturas.luz(luzPerto(w, b.x, b.y, b.z)); b.desenhar(this); }
+        }
+    }
+    /** Maior luz em volta (o próprio bloco costuma ser escuro por dentro). */
+    static int luzPerto(ClientWorld w, int x, int y, int z) { int l = w.luzCrua(x, y, z), r = l >> 8 & 15, g = l >> 4 & 15, b = l & 15, s = l >> 12 & 15; for (int d = 0; d < 6; d++) { int q = w.luzCrua(x + com.triolevelup.sementerra.util.Dir.X[d], y + com.triolevelup.sementerra.util.Dir.Y[d], z + com.triolevelup.sementerra.util.Dir.Z[d]); r = Math.max(r, q >> 8 & 15); g = Math.max(g, q >> 4 & 15); b = Math.max(b, q & 15); s = Math.max(s, q >> 12 & 15); } return s << 12 | r << 8 | g << 4 | b; }
+
+    @Override public float[] matriz() { return M.mover(M.ident(m), x, y, z); }
+    @Override public void forma(Shape s, Block b, int meta) { cr.item(cr.itens.movel(s, b, meta, 0), m, 255); }
+    @Override public void item(ItemStack s) { cr.item(cr.itens.de(s), m, 255); }
+    @Override public void caixa(float x0, float y0, float z0, float x1, float y1, float z1, int cor, boolean luz) { M.copia(m, a); M.mover(a, -0.5f, -0.5f, -0.5f); M.escala(a, 1 / 16f); cr.coisas.s(a, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, cor, luz); }
+    @Override public void cheio(int tile, float x0, float y0, float z0, float x1, float y1, float z1, int cor, int alfa, boolean luz) { cr.coisas.cheio(m, tile, x0 / 16 - 0.5f, y0 / 16 - 0.5f, z0 / 16 - 0.5f, x1 / 16 - 0.5f, y1 / 16 - 0.5f, z1 / 16 - 0.5f, cor, alfa, luz); }
+    @Override public void feixe(float x0, float y0, float z0, float x1, float y1, float z1, float r, int cor) { cr.coisas.fita(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, r * 3.4f, Sprites.LUZ, cor, 110, true); cr.coisas.fita(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, r, Sprites.BRANCO, Mth.mix(cor, 0xFFFFFF, 0.45f), 255, true); }
+    @Override public void criatura(String e, float alt) { Species s = Species.achar(e); if (s == null || dist > 28) return; Modelo q = cr.guarda(s.id + 1, s.corpo); f.limpar(); f.t = c.tempo; f.voando = s.anda == Species.VOA; f.ind = 0.3f; Anima.pose(q, f); float h = Math.max(s.alt, s.larg * 0.9f), k = alt / h * s.corpo.escala / 16f; M.escala(m, k); q.matrizes(m); cr.corpo(q, dist, null, 255); }
+    @Override public float tempo() { return c.tempo; }
+    @Override public float alfa() { return cr.alfa; }
+}

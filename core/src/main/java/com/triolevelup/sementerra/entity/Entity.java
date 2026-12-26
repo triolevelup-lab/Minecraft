@@ -29,6 +29,8 @@ public abstract class Entity {
     public Block liquido;
     // interpolação do cliente
     public double ax, ay, az; public float ayaw, apitch; public int passosInterp;
+    /** Memória do desenhista no cliente (modelo, luz suavizada). */
+    public Object desenho;
 
     public abstract int tipo();
     public String nome() { return "?"; }

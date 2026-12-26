@@ -53,6 +53,11 @@ public class Block {
     public int dano;
     public String dica;
 
+    /** Peça animada (tampa, engrenagem...) desenhada à parte da malha do mundo; null = nada se move. */
+    public Shape movel;
+    /** Estado mais bonito para mostrar o bloco como item. */
+    public int metaVitrine() { return shape == Shapes.ESCADA ? 0 : shape == Shapes.PORTAO ? 0 : shape == Shapes.BOTAO || shape == Shapes.ALAVANCA || orient == O_PAREDE ? 1 : orient == O_FRENTE6 || orient == O_FRENTE4 ? 2 : shape == Shapes.BAU ? 2 : 0; }
+
     public Block(String key, String nome) { this.key = key; this.nome = nome; }
 
     // ------------------------------------------------------------ construção encadeada

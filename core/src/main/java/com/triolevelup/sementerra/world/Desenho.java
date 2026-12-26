@@ -1,0 +1,25 @@
+package com.triolevelup.sementerra.world;
+
+import com.triolevelup.sementerra.block.Block;
+import com.triolevelup.sementerra.block.Shape;
+import com.triolevelup.sementerra.item.ItemStack;
+
+/** O que um bloco com dados pode pedir ao desenhista: peças que giram, itens à mostra, feixes, líquidos. Não depende da placa de vídeo. */
+public interface Desenho {
+    /** Matriz local já no centro do bloco (1 unidade = 1 bloco); use util.M para girar e mover. */
+    float[] matriz();
+    /** Malha de uma forma com os ladrilhos do bloco, centrada no bloco, com a matriz atual. */
+    void forma(Shape f, Block b, int meta);
+    void item(ItemStack s);
+    /** Miniatura de uma criatura de pé na origem da matriz atual. */
+    void criatura(String especie, float altura);
+    /** Caixa lisa em pixels (1/16) na matriz atual. */
+    void caixa(float x0, float y0, float z0, float x1, float y1, float z1, int cor, boolean luz);
+    /** Caixa com a textura de um ladrilho (líquidos em tanques). */
+    void cheio(int ladrilho, float x0, float y0, float z0, float x1, float y1, float z1, int cor, int alfa, boolean luz);
+    /** Feixe entre dois pontos relativos ao centro do bloco. */
+    void feixe(float x0, float y0, float z0, float x1, float y1, float z1, float raio, int cor);
+    /** Segundos desde o início e fração do tick atual. */
+    float tempo();
+    float alfa();
+}

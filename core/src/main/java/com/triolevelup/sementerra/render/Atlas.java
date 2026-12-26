@@ -26,7 +26,7 @@ public final class Atlas {
 
     /** Pinta tudo (demora um pouco; pode rodar fora da thread de vídeo). */
     public static synchronized void pintar() {
-        if (px != null) return; Items.init(); Anim.TODAS.size(); final int n = Tiles.count(); final int[][] p = new int[Tiles.MAX][]; final AtomicInteger prox = new AtomicInteger(); int k = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors())); Thread[] ts = new Thread[k];
+        if (px != null) return; Items.init(); com.triolevelup.sementerra.tex.Sprites.init(); Anim.TODAS.size(); final int n = Tiles.count(); final int[][] p = new int[Tiles.MAX][]; final AtomicInteger prox = new AtomicInteger(); int k = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors())); Thread[] ts = new Thread[k];
         for (int i = 0; i < k; i++) { ts[i] = new Thread(null, new Runnable() { @Override public void run() { int q; while ((q = prox.getAndIncrement()) < n) { try { p[q] = Tiles.paint(q).p; } catch (RuntimeException e) { System.err.println("ladrilho " + Tiles.name(q) + ": " + e); p[q] = Tiles.paint(0).p; } if ((q & 31) == 0) andamento = q / (float) n; } } }, "pintor-" + i, 1 << 20); ts[i].start(); }
         for (Thread t : ts) try { t.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } px = p; andamento = 1;
     }

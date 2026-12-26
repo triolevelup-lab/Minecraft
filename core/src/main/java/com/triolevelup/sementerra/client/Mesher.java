@@ -3,6 +3,7 @@ package com.triolevelup.sementerra.client;
 import com.triolevelup.sementerra.block.Block;
 import com.triolevelup.sementerra.block.BlockView;
 import com.triolevelup.sementerra.block.Blocks;
+import com.triolevelup.sementerra.block.Shape;
 import com.triolevelup.sementerra.block.Shapes;
 import com.triolevelup.sementerra.tex.Tiles;
 import com.triolevelup.sementerra.util.Dir;
@@ -81,6 +82,13 @@ public final class Mesher implements BlockView {
         limpar();
         b.shape.malha(this, b, 0, 0, 0, meta);
     }
+
+    /** Como bloco(), mas com vizinhos iguais dos dois lados: cercas ganham braços e canos ficam retos. */
+    public void vitrine(Block b, int meta, boolean vizinhos) {
+        bloco(b, meta); if (!vizinhos) return; limpar(); ids[idx(-1, 0, 0)] = ids[idx(1, 0, 0)] = (short) b.id; metas[idx(-1, 0, 0)] = metas[idx(1, 0, 0)] = (byte) meta; b.shape.malha(this, b, 0, 0, 0, meta);
+    }
+    /** Desenha outra forma com os ladrilhos deste bloco (peças que se movem). */
+    public void forma(Shape s, Block b, int meta) { bloco(b, meta); limpar(); s.malha(this, b, 0, 0, 0, meta); }
 
     // ------------------------------------------------------------------ cor e luz
     public int tinta(Block b, int x, int z) {

@@ -120,12 +120,15 @@ public final class Stations {
         @Override public void tick() { if (abertos > 0 && --confere <= 0) { confere = 5; int n = 0; for (Player p : w.jogadores()) if (p.menu != null && p.menu.be == this) n++; if (n != abertos) { abertos = n; sincronizar(); if (n == 0) w.som(bloco.key.equals("barril") ? Som.PORTA_FECHA : Som.BAU_FECHA, x + 0.5, y + 0.5, z + 0.5, 0.6f, 1); } } }
         @Override public Menu menu(Player p) { sortear(); Bau b = (Bau) bloco; return new MenuBau(p, inv, b.nome, b.col, b.lin); }
         @Override public void animar(float dt) { float a = abertos > 0 ? 1 : 0; tampa += (a - tampa) * Math.min(1, dt * 10); }
+        @Override public boolean desenha() { return bloco.shape == Shapes.BAU; }
+        @Override public void desenhar(com.triolevelup.sementerra.world.Desenho d) { tampa(d, bloco, meta(), tampa); }
         @Override public Data sync() { return new Data().put("a", abertos); }
         @Override public void lerSync(Data d) { abertos = d.i("a"); }
         @Override public void derramar() { sortear(); super.derramar(); }
         @Override public void salvar(Data d) { inv.salvar(d, "i"); if (!saque.isEmpty()) d.put("saque", saque).put("sem", semente); }
         @Override public void carregar(Data d) { inv.ler(d, "i"); saque = d.s("saque"); semente = d.l("sem"); }
     }
+    static void tampa(com.triolevelup.sementerra.world.Desenho d, Block b, int meta, float aberta) { float[] m = d.matriz(); int f = meta & 7; com.triolevelup.sementerra.util.M.ry(m, f == 3 ? 180 : f == 4 ? 90 : f == 5 ? -90 : 0); com.triolevelup.sementerra.util.M.mover(m, 0, 0.125f, 0.4375f); com.triolevelup.sementerra.util.M.rx(m, aberta * (2 - aberta) * 82); com.triolevelup.sementerra.util.M.mover(m, 0, -0.125f, -0.4375f); d.forma(Shapes.TAMPA, b, 2); }
     /** Baú pessoal: cada jogador vê o próprio conteúdo, em qualquer lugar do mundo. */
     static final class Cofre extends Block {
         Cofre() { super("bau_pessoal", "Baú Pessoal"); orient(O_FRENTE4); }
@@ -232,6 +235,8 @@ public final class Stations {
             for (int i = 0; i < 4; i++) { Mob m = Species.criar(esp); double X = x + 0.5 + w.rng.gauss() * 2.5, Z = z + 0.5 + w.rng.gauss() * 2.5; int Y = y + w.rng.range(-1, 1); if (!w.livre(X - m.larg / 2, Y, Z - m.larg / 2, X + m.larg / 2, Y + m.alt, Z + m.larg / 2) || w.luzTotal(Mth.floor(X), Y, Mth.floor(Z)) > 9 && m.indole == Species.HOSTIL && w.dim.id == 0) continue; m.pos(X, Y, Z); m.yaw = w.rng.nextFloat() * 360; w.nascer(m); w.fx(Fxs.CHAMA, X, Y + 0.7, Z, 12, 0.4f, 0.03f, 0); }
         }
         @Override public void animar(float dt) { giro += dt * 160; }
+        @Override public boolean desenha() { return true; }
+        @Override public void desenhar(com.triolevelup.sementerra.world.Desenho d) { float[] m = d.matriz(); com.triolevelup.sementerra.util.M.mover(m, 0, -0.42f, 0); com.triolevelup.sementerra.util.M.ry(m, giro % 360); com.triolevelup.sementerra.util.M.rx(m, -18); d.criatura(esp, 0.62f); }
         @Override public Data sync() { return new Data().put("e", esp); } @Override public void lerSync(Data d) { esp = d.s("e"); mini = null; }
         @Override public void salvar(Data d) { d.put("e", esp).put("t", espera); } @Override public void carregar(Data d) { esp = d.s("e", "zumbi"); espera = d.i("t", 100); }
     }
