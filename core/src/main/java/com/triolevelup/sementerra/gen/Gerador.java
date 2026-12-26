@@ -272,6 +272,10 @@ public final class Gerador {
         int[] v = est.localizar("vila", 0, 0); if (v != null && Math.abs(v[0]) < 1600 && Math.abs(v[1]) < 1600) for (int k = 0; k < 24; k++) { float a = k * 2.4f, d = 74 + k * 5; int x = v[0] + (int) (Mth.cos(a) * d), z = v[1] + (int) (Mth.sin(a) * d); Col c = new Col(); crua(x, z, c); int y = topoLivre(x, z); if (c.alt > MAR + 1 && c.rio < 0.2f && y >= c.alt - 2 && y < 110) return new int[]{x, y, z}; }
         for (int r = 0; r < 200; r++) for (int k = 0; k < 8; k++) { int x = (int) (Mth.cos(k * 0.785f) * r * 24), z = (int) (Mth.sin(k * 0.785f) * r * 24); Col c = new Col(); crua(x, z, c); if (c.alt > MAR + 1 && c.alt < 100 && c.rio < 0.2f) return new int[]{x, topoLivre(x, z), z}; } return new int[]{0, 100, 0};
     }
+    /** Terra firme mais próxima de um lugar escolhido no mapa da semente. */
+    public int[] nascerPerto(int x, int z) {
+        Col c = new Col(); for (int r = 0; r < 48; r++) for (int k = 0; k < (r == 0 ? 1 : 12); k++) { float a = k * 0.5236f + r; int X = x + (int) (Mth.cos(a) * r * 8), Z = z + (int) (Mth.sin(a) * r * 8); crua(X, Z, c); if (c.alt <= MAR + 1 || c.rio >= 0.2f) continue; int y = topoLivre(X, Z); if (y >= c.alt - 3 && y > MAR) return new int[]{X, y, Z}; } return new int[]{x, Math.max(MAR + 1, topoLivre(x, z)), z};
+    }
     /** y do primeiro espaço livre sobre o chão cru. */
     public int topoLivre(int x, int z) {
         if (teto) { Bruto b = bruto(x >> 4, z >> 4); for (int y = 100; y > mar; y--) if (b.id(x, y, z) == 0 && b.id(x, y + 1, z) == 0 && Blocks.ALL[b.id(x, y - 1, z)].solido) return y; return -1; }

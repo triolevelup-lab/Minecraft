@@ -51,6 +51,8 @@ public final class Longe {
     /** Construções que não aparecem por cima do chão. */
     private static final Set<String> ESCONDIDAS = new HashSet<String>(Arrays.asList("masmorra", "mina", "geodo", "cripta", "vila_goblin", "laboratorio", "ninho", "santuario", "forja_ana", "fossil", "jardim_oculto", "fortaleza_vazio", "naufragio"));
 
+    private static final Set<String> SO_VILAS = new HashSet<String>() { @Override public boolean contains(Object o) { return !"vila".equals(o); } };
+
     private final Gerador g; public final int camadas; private final int andares;
     private final int[] cores = new int[Blocks.ALL.length * 2]; private final HashMap<String, Copa> copas = new HashMap<String, Copa>(); private final Mata[] matas = new Mata[256];
     private final LinkedHashMap<Long, Resumo> resumos = new LinkedHashMap<Long, Resumo>(1024, 0.75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<Long, Resumo> e) { return size() > 24000; } };
@@ -172,6 +174,17 @@ public final class Longe {
             for (Map.Entry<Long, Rasc> q : s.m.entrySet()) { int x = Mth.keyCx(q.getKey()), z = Mth.keyCz(q.getKey()); if (!resumir(q.getKey(), q.getValue())) continue; x <<= 4; z <<= 4; if (o == null) o = new int[]{x, z, x + 16, z + 16}; else { o[0] = Math.min(o[0], x); o[1] = Math.min(o[1], z); o[2] = Math.max(o[2], x + 16); o[3] = Math.max(o[3], z + 16); } }
         } return o;
     }
+    // ------------------------------------------------------------------ mapa da semente
+    /** Uma vila no mapa; o nome só se sabe depois de montar a planta dela. */
+    public static final class Vila { public int x, z; public volatile String nome; private Estruturas.Alvo alvo; }
+    /** Vilas com centro num retângulo de blocos; as que já estavam na lista antiga são aproveitadas. */
+    public List<Vila> vilas(int x0, int z0, int x1, int z1, List<Vila> antes) {
+        List<Vila> o = new java.util.ArrayList<Vila>(); for (Estruturas.Alvo a : g.est.alvos(x0 >> 4, z0 >> 4, x1 >> 4, z1 >> 4, SO_VILAS)) { Vila v = null; for (Vila q : antes) if (q.x == a.p.x && q.z == a.p.z) v = q; if (v == null) { v = new Vila(); v.x = a.p.x; v.z = a.p.z; v.alvo = a; } o.add(v); } return o;
+    }
+    public String nome(Vila v) { Estrutura e = g.est.montar(v.alvo); return e == null || e.nome.isEmpty() ? "Vila" : e.nome; }
+    public String bioma(int x, int z) { g.crua(x, z, col); return g.biomaDe(col.bioma).nome; }
+    public int[] nascer() { return g.nascimento(); }
+
     private boolean resumir(long k, Rasc q) {
         Resumo v = resumos.get(k); if (v != null && v.real) return false; Resumo s = v == null ? new Resumo() : v; boolean mudou = false;
         for (int j = 0; j < 16; j++) {

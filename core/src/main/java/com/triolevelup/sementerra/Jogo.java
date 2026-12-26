@@ -94,7 +94,15 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     private void girarFundo() { if (cli.w == null) return; com.triolevelup.sementerra.client.Eu e = cli.eu; e.yaw = e.pyaw = giroFundo += dt * 3.2f; e.pitch = e.ppitch = 9; if (cli.w.carregado(e.bx(), e.bz())) { int t = 72; for (int a = -40; a <= 40; a += 5) for (int b = -40; b <= 40; b += 5) { int h = cli.w.topo(e.bx() + a, e.bz() + b); if (a * a + b * b < 26 * 26) t = Math.max(t, h); else t = Math.max(t, h - 8); } double q = t + 5; if (altFundo == 0 || Math.abs(altFundo - q) > 60) altFundo = q; altFundo += (q - altFundo) * Math.min(1, dt); e.y = e.py = altFundo; e.vx = e.vy = e.vz = 0; } }
 
     // ------------------------------------------------------------------ laço
+    /** Voltou do segundo plano: confere se a placa de vídeo ainda guarda as nossas coisas. */
+    private boolean confere;
+    /** O celular tomou o contexto de vídeo de volta enquanto o jogo dormia. Refaz tudo que morava nele; mundo, telas e rede seguem como estavam. */
+    private void refazerVideo() {
+        Gdx.app.log("video", "contexto perdido, refazendo"); if (cena == null) { Gfx.iniciar(); return; } Cena v = cena; File pasta = v.mapa.pasta; v.mapa.fechar(); try { v.dispose(); } catch (RuntimeException e) { Gdx.app.error("video", String.valueOf(e)); }
+        Gfx.iniciar(); com.triolevelup.sementerra.tex.Dyn.perdeu(); cena = new Cena(); cena.visao = v.visao; cena.tempo = v.tempo; cena.mapa.pasta = pasta; p.usar(cena); aplicar(); for (Tela t : telas) t.semVideo();
+    }
     @Override public void render() {
+        if (confere) { confere = false; if (Gfx.perdido()) refazerVideo(); }
         long ag = System.nanoTime(); dt = Math.min(0.25f, (ag - antes) / 1e9f); antes = ag; relogio += dt; if (falha != null && !pronto) { abertura.erro(falha); return; } if (!pronto) { if (pintado) aprontar(); else abertura.desenhar(dt); return; }
         int L = Gdx.graphics.getBackBufferWidth(), A = Gdx.graphics.getBackBufferHeight(); if (L < 8 || A < 8) return; controle.ler(dt); Tela t = tela();
         if (cli != null) { if (!vitrine) controles(); acum += dt; int n = 0; while (acum >= 0.05 && n++ < 8) { acum -= 0.05; passo(); if (cli == null) break; } if (acum > 0.4) acum = 0; } else acum = 0; float alfa = (float) Mth.clamp((float) (acum / 0.05), 0, 1);
@@ -191,7 +199,7 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     @Override public void tremor(float f) { cena.tremor = Math.max(cena.tremor, f); if (op.vibrar && f > 0.2f) plat.vibrar((int) (30 + f * 60)); }
 
     // ------------------------------------------------------------------ fim
-    @Override public void resume() { if (audio != null) audio.pausar(false); }
+    @Override public void resume() { confere = true; if (audio != null) audio.pausar(false); }
     @Override public void pause() { if (op != null) op.gravar(); if (audio != null && plat.celular()) audio.pausar(true); if (plat.celular() && jogando() && tela() == null) pausar(); }
     @Override public void dispose() { if (op != null) op.gravar(); if (cli != null || srv != null) largar(); Thread t = salvando; if (t != null) try { t.join(20000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } if (audio != null) audio.dispose(); }
 }

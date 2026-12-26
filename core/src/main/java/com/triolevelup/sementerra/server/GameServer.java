@@ -58,9 +58,12 @@ public final class GameServer implements Runnable {
     }
 
     /** Cria a pasta de um mundo novo e devolve-a. */
-    public static File criar(File raiz, String nome, long seed, int modo, boolean hardcore, boolean caos, int dif, boolean cmd) throws IOException {
+    public static File criar(File raiz, String nome, long seed, int modo, boolean hardcore, boolean caos, int dif, boolean cmd) throws IOException { return criar(raiz, nome, seed, modo, hardcore, caos, dif, cmd, null); }
+    /** "lugar" = {x, z} onde nascer (o jogo procura a terra firme mais próxima), ou null para o lugar de sempre. */
+    public static File criar(File raiz, String nome, long seed, int modo, boolean hardcore, boolean caos, int dif, boolean cmd, int[] lugar) throws IOException {
         String base = Save.limpo(nome.trim().isEmpty() ? "mundo" : nome.trim()); File f = new File(raiz, base); for (int k = 2; f.exists(); k++) f = new File(raiz, base + "-" + k); if (!f.mkdirs()) throw new IOException("Não foi possível criar a pasta do mundo");
-        Save.gravarFicha(f, new Data().put("nome", nome.trim().isEmpty() ? "Mundo" : nome.trim()).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dif).put("cmd", cmd).put("criado", System.currentTimeMillis()).put("jogado", System.currentTimeMillis())); return f;
+        Data d = new Data(); if (lugar != null) d.put("lx", lugar[0]).put("lz", lugar[1]);
+        Save.gravarFicha(f, d.put("nome", nome.trim().isEmpty() ? "Mundo" : nome.trim()).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dif).put("cmd", cmd).put("criado", System.currentTimeMillis()).put("jogado", System.currentTimeMillis())); return f;
     }
 
     public void iniciar() { Thread t = new Thread(null, this, "servidor", 4 << 20); t.setDaemon(true); th = t; t.start(); }
@@ -94,7 +97,7 @@ public final class GameServer implements Runnable {
         }
         fecharRede(); for (ServerPlayer p : new ArrayList<ServerPlayer>(jogadores)) { p.manda(Conn.msg(Msg.TCHAU).str("O anfitrião fechou o mundo")); salvarJogador(p); } if (!descartavel) { for (WorldS w : mundos.values()) w.salvarTudo(); salvarInfo(); } for (ServerPlayer p : jogadores) p.c.fechar("O anfitrião fechou o mundo"); fabrica.shutdownNow(); save.fechar(); terminou = true;
     }
-    private void comecar() { WorldS w = mundo(0); if (!info.has("nx")) { int[] n = w.ger.nascimento(); nx = n[0]; ny = n[1]; nz = n[2]; info.put("nx", nx).put("ny", ny).put("nz", nz); } else { nx = info.i("nx"); ny = info.i("ny"); nz = info.i("nz"); } }
+    private void comecar() { WorldS w = mundo(0); if (!info.has("nx")) { int[] n = info.has("lx") ? w.ger.nascerPerto(info.i("lx"), info.i("lz")) : w.ger.nascimento(); nx = n[0]; ny = n[1]; nz = n[2]; info.put("nx", nx).put("ny", ny).put("nz", nz); } else { nx = info.i("nx"); ny = info.i("ny"); nz = info.i("nz"); } }
 
     public WorldS mundo(int dim) { WorldS w = mundos.get(dim); if (w == null) { w = new WorldS(this, Dimension.get(dim)); w.tempo = tempo; w.hora = hora; mundos.put(dim, w); } return w; }
     int novoEid() { return eid++; }

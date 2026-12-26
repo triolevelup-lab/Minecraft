@@ -19,6 +19,8 @@ public abstract class Tela {
     /** LB/RB no controle: aba ou página vizinha. */
     public void lado(int d) {}
     public void fechou() {}
+    /** O contexto de vídeo se perdeu: as texturas que a tela criou não existem mais. */
+    public void semVideo() {}
     /** Tamanho mínimo que precisa caber (0 = tanto faz). */
     public float larguraMin() { return 316; } public float alturaMin() { return 176; }
     public final Tela com(Jogo j) { this.j = j; return this; }

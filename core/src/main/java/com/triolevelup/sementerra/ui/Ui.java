@@ -20,7 +20,7 @@ public final class Ui {
     public void terminar() { if (tecladoAberto()) tecladoNaTela(); ajuste = 0; if (desce && focoNovo == null && !foco.isEmpty()) foco(""); if (!segura && !desce) ativo = ""; desce = solta = desceD = desceM = false; roda = 0; escrito.setLength(0); teclas.clear(); dx = dy = 0; }
     private String focoNovo;
     public void foco(String id) { if (!foco.equals(id)) { foco = id; cursor = 999; if (teclado != null) teclado.mostrar(!id.isEmpty(), ""); } focoNovo = id; }
-    public String foco() { return foco; }
+    public String foco() { return foco; } /** Há um campo de texto recebendo letras? */ boolean digitando() { return !foco.isEmpty(); }
     public boolean dentro(float a, float b, float w, float h) { return x >= a && y >= b && x < a + w && y < b + h && x >= cx0 && y >= cy0 && x < cx1 && y < cy1; }
     /** Passando por cima (no toque, só com o dedo na tela). */
     public boolean sobre(float a, float b, float w, float h) { return (!toque || segura || solta) && dentro(a, b, w, h); }

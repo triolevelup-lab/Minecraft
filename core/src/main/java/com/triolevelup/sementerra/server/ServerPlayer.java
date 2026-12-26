@@ -257,7 +257,7 @@ public final class ServerPlayer extends Player {
     @Override protected void subiuNivel() { if (xpNivel % 5 == 0) somSo(Som.NIVEL, 0.7f, 1); if (xpNivel >= 30) feito("nivel30"); }
 
     @Override protected void morreu(Entity autor, String causa) {
-        for (ItemStack q : new ItemStack[]{naMao(), segunda.get(0)}) if (q != null && q.item.key.equals("totem_vida")) { q.n--; if (q == naMao()) inv.set(mao, q); else segunda.set(0, q); vida = 1; curarEfeitos(); efeito(Fx.REGENERACAO, 900, 1); efeito(Fx.ABSORCAO, 100, 1); efeito(Fx.ANTIFOGO, 800, 0); w.fx(Fxs.FELIZ, x, y + 1, z, 60, 0.6f, 0.3f, 0); w.som(Som.CURA, x, y, z, 1.5f, 0.8f); feito("totem"); return; }
+        for (int k = -2; k < 36; k++) { ItemStack q = k == -2 ? naMao() : k == -1 ? segunda.get(0) : inv.get(k); if (q == null || !q.item.key.equals("totem")) continue; q.n--; if (k == -1) segunda.set(0, q); else inv.set(k < 0 ? mao : k, q); vida = 1; curarEfeitos(); efeito(Fx.REGENERACAO, 900, 1); efeito(Fx.ABSORCAO, 100, 1); efeito(Fx.ANTIFOGO, 800, 0); w.fx(Fxs.FELIZ, x, y + 1, z, 60, 0.6f, 0.3f, 0); w.som(Som.CURA, x, y, z, 1.5f, 0.8f); feito("totem"); return; }
         if (w.dim.id == 6) { msg("Era só um sonho ruim..."); vida = vidaMax; acordar(); return; }
         super.morreu(autor, causa); fechar(); parar(false); if (montaria != null) desmontar(); tempoMorte = 0; String t = nick + " " + fim(autor, causa); s.falar(t);
         if (!s.manterItens && modo == SOBREVIVENCIA) { for (int i = 0; i < 36; i++) { largar(inv.get(i)); inv.it[i] = null; } for (int i = 0; i < 4; i++) { largar(armadura[i]); armadura[i] = null; } largar(segunda.get(0)); segunda.it[0] = null; w.xp(x, y + 0.5, z, Math.min(100, xpNivel * 7)); xpNivel = 0; xp = 0; }

@@ -44,7 +44,8 @@ public final class Telas {
     /** Janela central com título e botão de voltar. */
     abstract static class Janela extends Tela {
         final String titulo; float x, y, w, h, larg, alt; Janela(String t, float l, float a) { titulo = t; larg = l; alt = a; }
-        @Override public final void desenhar(Ui u) { Pincel p = u.p; w = Math.min(larg, p.W - 8); h = Math.min(alt, p.H - 8); x = (int) ((p.W - w) / 2); y = (int) ((p.H - h) / 2); p.painel(x, y, w, h); p.ret(x + 3, y + 17, w - 6, 1, 0x3A4458); p.texto(titulo, x + 24, y + 6, 0xFFE68A); if (u.icone("volta", Icones.SETA_E, x + 3, y + 2, 15, "Voltar", false)) { voltar(); return; } corpo(u, x + 6, y + 22, w - 12, h - 28); }
+        /** Chance de escolher o tamanho pela tela. */ void medir(Pincel p) {}
+        @Override public final void desenhar(Ui u) { Pincel p = u.p; medir(p); w = Math.min(larg, p.W - 8); h = Math.min(alt, p.H - 8); x = (int) ((p.W - w) / 2); y = (int) ((p.H - h) / 2); p.painel(x, y, w, h); p.ret(x + 3, y + 17, w - 6, 1, 0x3A4458); p.texto(titulo, x + 24, y + 6, 0xFFE68A); if (u.icone("volta", Icones.SETA_E, x + 3, y + 2, 15, "Voltar", false)) { voltar(); return; } corpo(u, x + 6, y + 22, w - 12, h - 28); }
         abstract void corpo(Ui u, float x, float y, float w, float h);
     }
     /** Item como desenho (null = nada). */
@@ -86,7 +87,7 @@ public final class Telas {
     static float encaixa(com.triolevelup.sementerra.model.Modelo m, float w, float h) { return Math.min(w / Math.max(4, m.largura()), h / Math.max(4, m.altura())); }
 
     // ================================================================== mundos
-    static final String[] MODO = {"Sobrevivência", "Criativo", "Hardcore", "Espectador", "Caos"}, MODO_ICO = {"espada_ferro", "grama", "coroa_rei", "olho_guia", "tnt"}, DIF = {"Pacífico", "Fácil", "Normal", "Difícil"};
+    static final String[] MODO = {"Sobrevivência", "Criativo", "Hardcore", "Espectador", "Caos"}, MODO_ICO = {"espada_ferro", "grama", "coracao_abismo", "olho_guia", "tnt"}, DIF = {"Pacífico", "Fácil", "Normal", "Difícil"};
     static int modoDe(Data d) { return d.b("hardcore") ? 2 : d.b("caos") ? 4 : d.i("modo") == 1 ? 1 : d.i("modo") == 2 ? 3 : 0; }
     static String ha(long t) { long m = (System.currentTimeMillis() - t) / 60000; return t <= 0 ? "nunca aberto" : m < 1 ? "agora há pouco" : m < 60 ? "há " + m + " min" : m < 1440 ? "há " + m / 60 + " h" : m < 2880 ? "ontem" : "há " + m / 1440 + " dias"; }
 
@@ -109,15 +110,47 @@ public final class Telas {
     }
 
     static final class Criar extends Janela {
-        private static final String[] DESC = {"Junte recursos, construa abrigo, vença os chefes. Morrer derruba suas coisas.", "Todos os blocos, voar, nada machuca. Para criar sem limites.", "Uma vida só. Morreu, vira espectador. Só para corajosos.", "Atravesse paredes e só observe o mundo.", "Sobrevivência com um acontecimento maluco a cada poucos minutos: chuva de criaturas, gravidade de lua, tudo gigante…"};
-        private String nome = "Novo mundo", seed = ""; private int modo, dif = 2; private boolean cmd, rede; Criar(Tela pai) { super("Criar mundo", 344, 226); }
-        static long semente(String s) { s = s.trim(); if (s.isEmpty()) return new Rng(System.nanoTime()).nextLong() >>> 20; try { return Long.parseLong(s); } catch (NumberFormatException e) { long h = 0xCBF29CE484222325L; for (char c : s.toCharArray()) h = (h ^ c) * 0x100000001B3L; return h >>> 16; } }
+        private static final String[] DESC = {"Junte recursos, construa abrigo, vença os chefes. Morrer derruba suas coisas.", "Todos os blocos, voar, nada machuca. Para criar sem limites.", "Uma vida só. Morreu, vira espectador. Só para corajosos.", "Atravesse paredes e só observe o mundo.", "Sobrevivência com uma maluquice a cada poucos minutos: chuva de bichos, gravidade de lua, tudo gigante…"};
+        private String nome = "Novo mundo", seed = ""; private int modo, dif = 2; private boolean cmd, rede; /** Semente usada quando o campo está vazio. */ private long sorte = sorteada(); private long alvo; private double quando; private MapaSemente mapa; /** Onde nascer (null = o lugar de sempre). */ int[] lugar;
+        Criar(Tela pai) { super("Criar mundo", 344, 226); }
+        private static long sorteada() { return new Rng(System.nanoTime()).nextLong() >>> 24; }
+        static long semente(String s) { s = s.trim(); try { return Long.parseLong(s); } catch (NumberFormatException e) { long h = 0xCBF29CE484222325L; for (char c : s.toCharArray()) h = (h ^ c) * 0x100000001B3L; return h >>> 16; } }
+        long atual() { return seed.trim().isEmpty() ? sorte : semente(seed); }
+        /** O mapa da semente escrita agora; espera a pessoa parar de digitar antes de trocar. */
+        MapaSemente mapa(Ui u) { long s = atual(); if (mapa == null || mapa.seed != s) { if (s != alvo) { alvo = s; quando = u.agora + (mapa == null || !u.digitando() ? 0 : 0.45); } if (u.agora >= quando) { if (mapa != null) mapa.fechar(); mapa = new MapaSemente(s); lugar = null; } } return mapa != null && mapa.seed == s ? mapa : null; }
+        /** Campo da semente com o dado e a semente do dia. */
+        void campoSemente(Ui u, float x, float y, float w) { String s = seed; seed = u.campo("seed", seed, "número ou palavra (vazio: " + sorte + ")", x, y, w - 38, 15, 32); if (u.icone("dado", Icones.DADO, x + w - 35, y - 0.5f, 16, "Sortear outra", false)) { seed = ""; sorte = sorteada(); } if (u.icone("dia", Icones.DIA, x + w - 16, y - 0.5f, 16, "Semente do dia: a mesma para todo mundo hoje", false)) { java.util.Calendar c = java.util.Calendar.getInstance(); seed = "dia " + c.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (c.get(java.util.Calendar.MONTH) + 1) + "/" + c.get(java.util.Calendar.YEAR); } if (!s.equals(seed) && atual() != (mapa == null ? atual() : mapa.seed)) lugar = null; }
+        @Override public void fechou() { if (mapa != null) mapa.fechar(); mapa = null; } @Override public void semVideo() { if (mapa != null) mapa.semVideo(); }
+        @Override void medir(Pincel p) { larg = p.W >= 400 ? Math.min(p.W - 8, 492) : 344; }
         @Override void corpo(Ui u, float x, float y, float w, float h) {
-            Pincel p = u.p; p.texto("Nome", x, y + 4, Pincel.SUAVE); nome = u.campo("nome", nome, "Nome do mundo", x + 52, y, w - 52, 15, 32); y += 19; p.texto("Semente", x, y + 4, Pincel.SUAVE); seed = u.campo("seed", seed, "vazio = sorteada (pode ser uma palavra)", x + 52, y, w - 72, 15, 32); if (u.icone("dado", Icones.DADO, x + w - 16, y - 0.5f, 16, "Sortear", false)) seed = "" + (new Rng(System.nanoTime()).nextLong() >>> 24); y += 21;
+            Pincel p = u.p; float y1 = y; if (this.w >= 390) { float t = Math.min(h - 30, w - 304); quadro(u, x + w - t, y, t, h); w -= t + 7; }
+            p.texto("Nome", x, y + 4, Pincel.SUAVE); nome = u.campo("nome", nome, "Nome do mundo", x + 48, y, w - 48, 15, 32); y += 19; p.texto("Semente", x, y + 4, Pincel.SUAVE); boolean cabe = this.w >= 390; campoSemente(u, x + 48, y, w - 48 - (cabe ? 0 : 19)); if (!cabe && u.icone("mapa", Icones.MUNDO, x + w - 16, y - 0.5f, 16, "Ver o mapa desta semente", false)) j.abrir(new VerSemente(this)); y += 21;
             float b = (w - 16) / 5; for (int i = 0; i < 5; i++) { float X = x + i * (b + 4); boolean s = u.sobre(X, y, b, 44); u.caixaBotao(X, y, b, 44, i == modo ? 0x3F8F34 : s ? 0x54648A : 0x333C52, false); figura(p, MODO_ICO[i], X + b / 2 - 11, y + 4, 22); String n = Fonte.larg(MODO[i]) > b - 3 ? i == 0 ? "Sobreviver" : i == 3 ? "Espectar" : MODO[i] : MODO[i]; p.centro(Fonte.corta(n, (int) b - 1), X + b / 2, y + 32, 0xFFFFFF); if (u.clicou("modo" + i, X, y, b, 44)) { u.clique.run(); modo = i; if (i == 1) cmd = true; } } y += 48;
             p.paragrafo(DESC[modo], x + 2, y, w - 4, 0xC8D0E0); y += 27; float m = (w - 4) / 2; dif = u.opcao("Dificuldade", DIF, modo == 2 ? 3 : dif, x, y, m, 17); cmd = u.chave("Comandos", cmd, x + m + 4, y, m, 17); y += 21; rede = u.chave("Abrir para a rede Wi-Fi", rede, x, y, w, 17); y += 23;
-            if (u.botao("criar", j.salvando() ? "Guardando o outro mundo…" : "Criar mundo", x, y, m, 19, 0x3F8F34, !j.salvando())) try { File f = GameServer.criar(j.mundos(), nome, semente(seed), modo == 1 ? 1 : modo == 3 ? 2 : 0, modo == 2, modo == 4, dif, cmd); j.abrirMundo(f, rede); return; } catch (Exception e) { j.abrir(new Aviso("Não consegui criar o mundo", String.valueOf(e.getMessage()))); } if (u.botao("Cancelar", x + m + 4, y, m, 19)) voltar();
+            if (u.botao("criar", j.salvando() ? "Guardando o outro mundo…" : "Criar mundo", x, y, m, 19, 0x3F8F34, !j.salvando())) try { File f = GameServer.criar(j.mundos(), nome, atual(), modo == 1 ? 1 : modo == 3 ? 2 : 0, modo == 2, modo == 4, dif, cmd, lugar); j.abrirMundo(f, rede); return; } catch (Exception e) { j.abrir(new Aviso("Não consegui criar o mundo", String.valueOf(e.getMessage()))); } if (u.botao("Cancelar", x + m + 4, y, m, 19)) voltar();
         }
+        /** Miniatura do mundo ao lado das opções. */
+        private void quadro(Ui u, float x, float y, float t, float h) {
+            Pincel p = u.p; MapaSemente m = mapa(u); p.slot(x, y, t, t); boolean em = u.sobre(x, y, t, t); if (m != null && m.nasce != null) { int[] n = lugar != null ? lugar : new int[]{m.nasce[0], m.nasce[2]}; m.desenhar(p, x + 1, y + 1, t - 2, t - 2, n[0], n[1], 14); p.recorte(x + 1, y + 1, t - 2, t - 2); m.marcas(p, u, x + 1, y + 1, t - 2, t - 2, n[0], n[1], 14, lugar, false); p.semRecorte(); } else p.centro("Desenhando…", x + t / 2, y + t / 2 - 4, Pincel.SUAVE);
+            if (em) p.moldura(x, y, t, t, 0xFFE68A, 255); if (u.clicou("vermapa", x, y, t, t) | u.botao("ampliar", "Ver o mapa todo", x, y + t + 4, t, 17, 0x3A4660, true)) { u.clique.run(); j.abrir(new VerSemente(this)); return; } if (h >= t + 34) p.centro(lugar != null ? "§aNascer no lugar escolhido" : "Toque para escolher onde nascer", x + t / 2, y + t + 25, Pincel.SUAVE);
+        }
+    }
+    /** Mapa de uma semente em tela cheia: passear, aproximar e escolher onde nascer. */
+    static final class VerSemente extends Tela {
+        private final Criar c; private double mx, mz; private float b = 5; private long feito = Long.MIN_VALUE; private int qx, qz; VerSemente(Criar c) { this.c = c; }
+        @Override public void desenhar(Ui u) {
+            Pincel p = u.p; float x = 6, y = 6, w = p.W - 12, h = p.H - 12; p.painel(x, y, w, h); if (u.icone("volta", Icones.SETA_E, x + 3, y + 3, 15, "Voltar", false)) { voltar(); return; } float lt = w > 380 ? 92 : 0; if (lt > 0) p.texto("Mapa da semente", x + 22, y + 7, 0xFFE68A); c.campoSemente(u, x + 22 + lt, y + 3, w - 27 - lt); MapaSemente m = c.mapa(u);
+            float ax = x + 4, ay = y + 22, aw = w - 8, ah = h - 44; p.slot(ax, ay, aw, ah); ax++; ay++; aw -= 2; ah -= 2; boolean em = u.dentro(ax, ay, aw, ah);
+            if (m != null && m.nasce != null) {
+                if (feito != m.seed) { feito = m.seed; int[] n = c.lugar != null ? c.lugar : new int[]{m.nasce[0], m.nasce[2]}; mx = n[0]; mz = n[1]; }
+                if (em && u.roda != 0) zoom(u.roda > 0 ? 1.25f : 0.8f, u.x - ax - aw / 2, u.y - ay - ah / 2); if (u.segura && em && u.arrastando()) { mx -= u.dx * b; mz -= u.dy * b; } mx = Mth.clamp(mx, -60000, 60000); mz = Mth.clamp(mz, -60000, 60000);
+                m.desenhar(p, ax, ay, aw, ah, mx, mz, b); if (em) { qx = Mth.floor(mx + (u.x - ax - aw / 2) * b); qz = Mth.floor(mz + (u.y - ay - ah / 2) * b); m.perguntar(qx, qz); } u.rolando = true; if (u.clicou("mapa", ax, ay, aw, ah)) { u.clique.run(); c.lugar = new int[]{qx, qz}; } u.rolando = false; p.recorte(ax, ay, aw, ah); m.marcas(p, u, ax, ay, aw, ah, mx, mz, b, c.lugar, true); p.semRecorte();
+            } else p.centro("Desenhando o mundo…", ax + aw / 2, ay + ah / 2 - 4, Pincel.SUAVE);
+            float by = y + h - 19, X = x + w - 4; X -= 56; if (u.botao("pronto", "Pronto", X, by, 56, 15, 0x3F8F34, true)) { voltar(); return; } X -= 18; if (u.icone("mais", Icones.MAIS, X, by, 15, "Aproximar", false)) zoom(0.667f, 0, 0); X -= 18; if (u.botao("menos", "–", X, by, 15, 15, 0x3A4660, true)) zoom(1.5f, 0, 0); X -= 76; if (u.botao("sempre", "Lugar padrão", X, by, 73, 15, 0x3A4660, m != null && m.nasce != null)) { c.lugar = null; mx = m.nasce[0]; mz = m.nasce[2]; }
+            String s = c.lugar != null ? "§aNascer em " + c.lugar[0] + ", " + c.lugar[1] : "Toque no mapa para escolher onde nascer"; if (m != null && em && !m.bioma.isEmpty()) s = "§f" + m.bioma + "§r  " + qx + ", " + qz + (c.lugar != null ? "  " + s : ""); p.texto(Fonte.corta(s, (int) (X - x - 10)), x + 6, by + 4, TEXTO);
+        }
+        private void zoom(float k, float dx, float dy) { float n = Mth.clamp(b * k, 1.5f, 48); mx += dx * (b - n); mz += dy * (b - n); b = n; }
+        @Override public boolean tecla(int k) { if (k == Input.Keys.ENTER) { voltar(); return true; } return false; }
     }
 
     // ================================================================== rede
@@ -259,9 +292,9 @@ public final class Telas {
 
     // ================================================================== ajuda
     public static final class Ajuda extends Janela {
-        private int pag; private final Ui.Rolo rolo = new Ui.Rolo(); public Ajuda() { super("Como jogar", 372, 228); } @Override public boolean pausa() { return true; } @Override public void lado(int d) { pag = Math.floorMod(pag + d, Guia.PAGINAS.length); rolo.topo(); }
+        private int pag; private final Ui.Rolo rolo = new Ui.Rolo(), lista = new Ui.Rolo(); public Ajuda() { super("Como jogar", 372, 228); } @Override public boolean pausa() { return true; } @Override public void lado(int d) { pag = Math.floorMod(pag + d, Guia.PAGINAS.length); rolo.topo(); }
         @Override void corpo(Ui u, float x, float y, float w, float h) {
-            Pincel p = u.p; float tw = 92, l = Math.min(20, h / Guia.PAGINAS.length); for (int i = 0; i < Guia.PAGINAS.length; i++) if (u.botao("p" + i, Guia.PAGINAS[i][0], x, y + i * l, tw, l - 3, i == pag ? 0x3F6A34 : 0x2C3344, true)) { pag = i; rolo.topo(); } float X = x + tw + 6, W = w - tw - 6; ArrayList<String> t = new ArrayList<String>(); String txt = Guia.PAGINAS[pag][u.toque && Guia.PAGINAS[pag].length > 2 ? 2 : 1]; for (String s : txt.split("\n")) { if (s.isEmpty()) t.add(""); else if (s.startsWith("#")) t.add("§e" + s.substring(1)); else t.addAll(Fonte.quebra(s, (int) W - 12)); } p.slot(X, y, W, h); float y0 = u.rolar(rolo, X + 1, y + 1, W - 2, h - 2, t.size() * 11 + 8); for (int i = 0; i < t.size(); i++) { float Y = y0 + 5 + i * 11; if (Y > y - 11 && Y < y + h) p.texto(t.get(i), X + 5, Y, 0xE0E6F0); } u.rolou(); u.fimRolagem();
+            Pincel p = u.p; float tw = 92, l = Math.max(17, Math.min(20, h / Guia.PAGINAS.length)), yb = u.rolar(lista, x, y, tw + 5, h, l * Guia.PAGINAS.length); for (int i = 0; i < Guia.PAGINAS.length; i++) if (u.botao("p" + i, Guia.PAGINAS[i][0], x, yb + i * l, tw, l - 3, i == pag ? 0x3F6A34 : 0x2C3344, true)) { pag = i; rolo.topo(); } u.rolou(); u.fimRolagem(); float X = x + tw + 6, W = w - tw - 6; ArrayList<String> t = new ArrayList<String>(); String txt = Guia.PAGINAS[pag][u.toque && Guia.PAGINAS[pag].length > 2 ? 2 : 1]; for (String s : txt.split("\n")) { if (s.isEmpty()) t.add(""); else if (s.startsWith("#")) t.add("§e" + s.substring(1)); else t.addAll(Fonte.quebra(s, (int) W - 12)); } p.slot(X, y, W, h); float y0 = u.rolar(rolo, X + 1, y + 1, W - 2, h - 2, t.size() * 11 + 8); for (int i = 0; i < t.size(); i++) { float Y = y0 + 5 + i * 11; if (Y > y - 11 && Y < y + h) p.texto(t.get(i), X + 5, Y, 0xE0E6F0); } u.rolou(); u.fimRolagem();
         }
     }
 }

@@ -19,12 +19,14 @@ import java.util.List;
 
 /** Desenha a interface: retângulos, texto, itens e criaturas, tudo em pixels grandes. Origem no canto de cima, y para baixo. */
 public final class Pincel {
-    public final Cena cena; private final Lote l; private final Matrix4 m = new Matrix4(), cima = new Matrix4(); private float z; private int telaL, telaA;
+    public Cena cena; private Lote l; private final Matrix4 m = new Matrix4(), cima = new Matrix4(); private float z; private int telaL, telaA;
     /** Tamanho da tela em pixels de interface e quantos pixels reais vale cada um. */
     public float W, H, E; public float tempo; private static final float ACESO = Lote.cor(0, 255), LUZ = Lote.cor(0, 0, 0, 255); private static final float K = 1 / 1024f;
     public static final int FUNDO = 0x232836, BORDA = 0x0C0E14, CLARO = 0x4C5670, ESCURO = 0x161A24, SLOT = 0x151923, VERDE = 0x5DB03C, TXT = 0xE8ECF4, SUAVE = 0x9AA4B8;
 
-    public Pincel(Cena c) { cena = c; l = c.lote(); }
+    public Pincel(Cena c) { usar(c); }
+    /** Troca a cena que empresta texturas e sombreadores (vídeo refeito). */
+    public void usar(Cena c) { cena = c; l = c.lote(); }
 
     public void comecar(int larg, int alt, float esc) {
         telaL = larg; telaA = alt; escala(esc); GL20 gl = Gdx.gl20; gl.glViewport(0, 0, larg, alt); gl.glDisable(GL20.GL_SCISSOR_TEST); gl.glDepthMask(true); gl.glClear(GL20.GL_DEPTH_BUFFER_BIT); gl.glEnable(GL20.GL_DEPTH_TEST); gl.glDepthFunc(GL20.GL_LEQUAL); gl.glDisable(GL20.GL_CULL_FACE); gl.glEnable(GL20.GL_BLEND); gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); z = -3900; ligar();

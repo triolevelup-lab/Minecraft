@@ -17,6 +17,7 @@ public final class Verifica {
         List<String> ruim = new ArrayList<String>();
         for (Species s : Species.TODAS) { for (int i = 0; i < s.solta.length; i++) if (s.solta[i] instanceof String && Items.achar((String) s.solta[i]) == null) ruim.add(s.key + " solta " + s.solta[i]); if (s.come != null) for (String c : s.come) if (Items.achar(c) == null) ruim.add(s.key + " come " + c); if (s.corpo.mao != null && !s.corpo.mao.isEmpty() && Items.achar(s.corpo.mao) == null) ruim.add(s.key + " mao " + s.corpo.mao); }
         for (int i = 1; i < Blocks.total; i++) { Block b = Blocks.ALL[i]; if (b.solta != null && !b.solta.isEmpty() && Items.achar(b.solta) == null) ruim.add("bloco " + b.key + " solta " + b.solta); }
+        for (com.triolevelup.sementerra.server.Conquistas.C c : com.triolevelup.sementerra.server.Conquistas.TODAS.values()) if (Items.achar(c.icone) == null) ruim.add("conquista " + c.nome + " usa " + c.icone);
         System.out.println("chaves inválidas: " + ruim);
         // itens que não têm receita nem outra fonte
         Set<Item> tem = new HashSet<Item>(); for (int i = 1; i < Blocks.total; i++) { Block b = Blocks.ALL[i]; if (b.solta != null) { if (!b.solta.isEmpty()) tem.add(Items.get(b.solta)); } }
