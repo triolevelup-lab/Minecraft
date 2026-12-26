@@ -54,11 +54,15 @@ public final class Cena {
     public void refazer() { terreno.refazerTudo(); }
 
     // ------------------------------------------------------------------ câmera
+    /** Câmera que não é a do jogador (gravações): devolve x, y, z, yaw e pitch de cada quadro. */
+    public interface Guia { void em(Cliente c, float alfa, double[] o); }
+    public Guia guia; private final double[] lugar = new double[5];
     private void camera(Cliente c, float alfa, float dt) {
         Eu eu = c.eu; double x = eu.px + (eu.x - eu.px) * alfa, y = eu.py + (eu.y - eu.py) * alfa, z = eu.pz + (eu.z - eu.pz) * alfa; float ol = eu.olhos(); olho += (ol - olho) * Math.min(1, dt * 14); y += olho - Mth.lerp(eu.pDegrau, eu.degrau, alfa); yaw = eu.yaw - eu.giroMont * (1 - alfa); pitch = eu.pitch; float balF = Mth.lerp(eu.pBalancoF, eu.balancoF, alfa), bal = Mth.lerp(eu.pBalanco, eu.balanco, alfa);
         cx = x; cy = y; cz = z; if (visao != 0) { float s = visao == 2 ? -1 : 1, cp = Mth.cos(pitch * Mth.RAD); double dx = -Mth.sin(yaw * Mth.RAD) * cp * s, dy = Mth.sin(pitch * Mth.RAD) * s, dz = Mth.cos(yaw * Mth.RAD) * cp * s; float md = eu.montaria == null ? 4 : eu.montaria.porPartes() ? 4.5f + eu.montaria.larg * 0.72f : 6 + eu.montaria.larg; double d = md; for (int i = 0; i < 8; i++) { double a = ((i & 1) * 2 - 1) * 0.1, b = ((i >> 1 & 1) * 2 - 1) * 0.1, e = ((i >> 2 & 1) * 2 - 1) * 0.1; World.Raio r = c.w.raio(x + a, y + b, z + e, dx, dy, dz, d, false); if (r != null && c.w.bloco(r.x, r.y, r.z).solido) d = Math.min(d, r.dist - 0.1); } d = Math.max(0.2, d); cx += dx * d; cy += dy * d; cz += dz * d; if (visao == 2) { yaw += 180; pitch = -pitch; } }
+        if (guia != null) { guia.em(c, alfa, lugar); cx = lugar[0]; cy = lugar[1]; cz = lugar[2]; yaw = (float) lugar[3]; pitch = (float) lugar[4]; }
         vista.idt(); float dor = eu.ferido > 0 ? (eu.ferido - alfa) / 10f : 0; if (dor > 0) vista.mul(tmp.setToRotation(0, 0, 1, Mth.sin(dor * dor * dor * Mth.PI) * 6)); if (tremor > 0.01f) { vista.mul(tmp.setToRotation(0, 0, 1, Mth.sin(tempo * 47) * tremor * 2.4f)); vista.mul(tmp.setToRotation(1, 0, 0, Mth.sin(tempo * 61 + 1) * tremor * 1.8f)); tremor *= Math.max(0, 1 - dt * 5); }
-        if (visao == 0 && balanco && eu.montaria == null && !eu.voando) { vista.mul(tmp.setToTranslation(Mth.sin(balF * Mth.PI) * bal * 0.45f, -Math.abs(Mth.cos(balF * Mth.PI) * bal) * 0.8f, 0)); vista.mul(tmp.setToRotation(0, 0, 1, Mth.sin(balF * Mth.PI) * bal * 2.4f)); vista.mul(tmp.setToRotation(1, 0, 0, Math.abs(Mth.cos(balF * Mth.PI - 0.2f) * bal) * 4)); }
+        if (visao == 0 && guia == null && balanco && eu.montaria == null && !eu.voando) { vista.mul(tmp.setToTranslation(Mth.sin(balF * Mth.PI) * bal * 0.45f, -Math.abs(Mth.cos(balF * Mth.PI) * bal) * 0.8f, 0)); vista.mul(tmp.setToRotation(0, 0, 1, Mth.sin(balF * Mth.PI) * bal * 2.4f)); vista.mul(tmp.setToRotation(1, 0, 0, Math.abs(Mth.cos(balF * Mth.PI - 0.2f) * bal) * 4)); }
         if (eu.tem(Fx.ATORDOADO) || c.veu > 0.05f) { float q = Math.max(c.veu, eu.tem(Fx.ATORDOADO) ? 0.6f : 0); vista.mul(tmp.setToRotation(0.3f, 1, 0.5f, Mth.sin(tempo * 2) * 7 * q)); }
         vista.mul(tmp.setToRotation(1, 0, 0, pitch)); vista.mul(tmp.setToRotation(0, 1, 0, yaw));
     }
@@ -85,7 +89,7 @@ public final class Cena {
         gl.glDepthMask(true); rachaduras(c, eu); sombras(); criaturas.vidros(); comecar(spTextura, atlas.tex.getTextureObjectHandle(), eu); criaturas.coisas.despejar(lote); gl.glDepthMask(false); lote.despejar(); gl.glDepthMask(true);
         atlas.tex.bind(); preparar(pAgua, eu); pAgua.setUniformf("u_zenite", ceu.zenite[0], ceu.zenite[1], ceu.zenite[2]); pAgua.setUniformf("u_brilhoSol", ceu.brilhoSol); terreno.desenhar(Block.TRANSLUCIDO, pAgua, cx, cy, cz); lote.despejar();
         comecar(spTextura, atlas.tex.getTextureObjectHandle(), eu); gl.glDepthMask(false); particulas.desenhar(this, lote, alfa, false); clima.desenhar(this, w, lote, tempo, raioChuva); lote.despejar(); if (particulas.longe) { final Runnable velho = lote.antes; lote.antes = () -> { if (velho != null) velho.run(); ceu.nevoa(spTextura, 9000, 9999); }; gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE); particulas.desenhar(this, lote, alfa, true); lote.despejar(); gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); lote.antes = velho; } gl.glDepthMask(true);
-        if (visao == 0 && !semMao && !eu.espectador() && eu.vida > 0 && eu.dormindo == 0) { gl.glDisable(GL20.GL_BLEND); gl.glClear(GL20.GL_DEPTH_BUFFER_BIT); if (sombreando) maoSol = aoSol; sombreando = false; mao.desenhar(eu, alfa, dt, larg / (float) alt); maoSol = -1; }
+        if (visao == 0 && guia == null && !semMao && !eu.espectador() && eu.vida > 0 && eu.dormindo == 0) { gl.glDisable(GL20.GL_BLEND); gl.glClear(GL20.GL_DEPTH_BUFFER_BIT); if (sombreando) maoSol = aoSol; sombreando = false; mao.desenhar(eu, alfa, dt, larg / (float) alt); maoSol = -1; }
         gl.glDepthRangef(0, 1); gl.glDisable(GL20.GL_BLEND); gl.glDisable(GL20.GL_DEPTH_TEST); gl.glBindBuffer(GL20.GL_ELEMENT_ARRAY_BUFFER, 0); gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
     }
     public Block mergulho; public boolean naEspera;

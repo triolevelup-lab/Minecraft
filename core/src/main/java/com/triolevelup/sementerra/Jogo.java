@@ -48,7 +48,7 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
 
     // ------------------------------------------------------------------ começo
     @Override public void create() {
-        op = Opcoes.abrir(plat.pasta(), plat.celular()); if (op.nick.isEmpty()) op.nick = apelido(plat.aparelho()); if (op.visual == 0) op.visual = com.triolevelup.sementerra.model.Fabrica.sortear(System.nanoTime()); Gfx.iniciar(); abertura = new Abertura(); antes = System.nanoTime(); Gdx.input.setCatchKey(Input.Keys.BACK, true); Gdx.input.setInputProcessor(this);
+        op = Opcoes.abrir(plat.pasta(), plat.celular()); if (op.nick.isEmpty()) op.nick = apelido(plat.aparelho()); if (op.visual == 0) op.visual = com.triolevelup.sementerra.model.Fabrica.sortear(System.nanoTime()); Gfx.iniciar(); abertura = new Abertura(); antes = agora(); Gdx.input.setCatchKey(Input.Keys.BACK, true); Gdx.input.setInputProcessor(this);
         Thread t = new Thread(null, new Runnable() { @Override public void run() { try { Atlas.pintar(); com.triolevelup.sementerra.entity.Species.init(); com.triolevelup.sementerra.item.Recipes.init(); audio = new Audio(); audio.preparar(); } catch (Throwable e) { e.printStackTrace(); falha = e; } pintado = true; } }, "oficina", 4 << 20); t.setDaemon(true); t.start();
     }
     private static String apelido(String a) { a = a == null ? "" : a.replaceAll("[^\\p{L}0-9]", ""); if (a.length() > 12) a = a.substring(0, 12); return a.isEmpty() ? "Jogador" + (int) (System.nanoTime() / 1000 % 900 + 100) : a; }
@@ -96,6 +96,8 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     private void girarFundo() { if (cli.w == null) return; com.triolevelup.sementerra.client.Eu e = cli.eu; e.yaw = e.pyaw = giroFundo += dt * 3.2f; e.pitch = e.ppitch = 9; if (cli.w.carregado(e.bx(), e.bz())) { int t = 72; for (int a = -40; a <= 40; a += 5) for (int b = -40; b <= 40; b += 5) { int h = cli.w.topo(e.bx() + a, e.bz() + b); if (a * a + b * b < 26 * 26) t = Math.max(t, h); else t = Math.max(t, h - 8); } double q = t + 5; if (altFundo == 0 || Math.abs(altFundo - q) > 60) altFundo = q; altFundo += (q - altFundo) * Math.min(1, dt); e.y = e.py = altFundo; e.vx = e.vy = e.vz = 0; } }
 
     // ------------------------------------------------------------------ laço
+    /** Relógio do laço, em nanossegundos. Quem grava vídeo usa um relógio próprio, que só anda de quadro em quadro. */
+    protected long agora() { return System.nanoTime(); }
     /** Voltou do segundo plano: confere se a placa de vídeo ainda guarda as nossas coisas. */
     private boolean confere;
     /** O celular tomou o contexto de vídeo de volta enquanto o jogo dormia. Refaz tudo que morava nele; mundo, telas e rede seguem como estavam. */
@@ -105,7 +107,7 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     }
     @Override public void render() {
         if (confere) { confere = false; if (Gfx.perdido()) refazerVideo(); }
-        long ag = System.nanoTime(); dt = Math.min(0.25f, (ag - antes) / 1e9f); antes = ag; relogio += dt; if (falha != null && !pronto) { abertura.erro(falha); return; } if (!pronto) { if (pintado) aprontar(); else abertura.desenhar(dt); return; }
+        long ag = agora(); dt = Math.min(0.25f, (ag - antes) / 1e9f); antes = ag; relogio += dt; if (falha != null && !pronto) { abertura.erro(falha); return; } if (!pronto) { if (pintado) aprontar(); else abertura.desenhar(dt); return; }
         int L = Gdx.graphics.getBackBufferWidth(), A = Gdx.graphics.getBackBufferHeight(); if (L < 8 || A < 8) return; controle.ler(dt); Tela t = tela();
         if (cli != null) { if (!vitrine) controles(); acum += dt; int n = 0; while (acum >= 0.05 && n++ < 8) { acum -= 0.05; passo(); if (cli == null) break; } if (acum > 0.4) acum = 0; } else acum = 0; float alfa = congelado ? alfaParada : (alfaParada = Mth.clamp((float) (acum / 0.05), 0, 1));
         if (cli != null && vitrine) girarFundo(); if (cli != null && cli.w != null && !(t instanceof Telas.Carregando)) { cena.zoomAlvo = !vitrine && t == null && segurando(Opcoes.ZOOM) ? 0.28f : 1; cena.desenhar(cli, alfa, dt, L, A); if (srv != null && !vitrine) audio.ouvir(cli, dt); else audio.ouvir(vitrine ? null : cli, dt); } else { ceuVazio(L, A); if (cli != null && cli.w != null) { cena.preparando(cli, dt); } audio.ouvir(null, dt); }
