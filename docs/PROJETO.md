@@ -1,38 +1,146 @@
-# SEMENTERRA — documento do projeto
+# Sementerra: documento do projeto
 
-Jogo voxel de sobrevivência e criação, inspirado em Minecraft e em mods (Create, Botania, IndustrialCraft,
-Mystcraft, Alex's Mobs, Darwin/Genetic Animals, ComputerCraft, Distant Horizons). **Tudo é gerado por código**:
-texturas, modelos, animações, sons, música, mundos e criaturas. Não existe nenhum arquivo de arte no projeto.
+Sementerra é um jogo de blocos inspirado em Minecraft e em mods. Este documento explica como o código está
+organizado e o que é preciso saber para mexer nele. Para jogar, veja o [LEIA-ME](../README.md).
 
-Idioma do jogo: português do Brasil. Código: nomes de classe em inglês, chaves de conteúdo/comentários em português.
+Três regras valem para o projeto inteiro:
 
-## Plataformas
-- `core/`  – o jogo inteiro (Java 8, libGDX 1.14.2, API compatível com Android 7+/API 24).
-- `desktop/` – lançador PC (LWJGL3). `gradle :desktop:jar` → JAR único (Windows/Linux/Mac).
-- `android/` – lançador celular. `gradle :android:apk` → APK (sem Android Gradle Plugin: javac + D8 + aapt2).
+- **Tudo nasce de código.** Texturas, modelos, animações, sons, música, mundos e criaturas são calculados quando o
+  jogo abre. Os únicos arquivos de imagem são o ícone do programa e as fotos do LEIA-ME.
+- **Sozinho ou em rede, o jogo é o mesmo.** Sempre há um servidor e um cliente, mesmo com um jogador só.
+- **A semente manda.** O terreno é função pura da semente e da posição. Qualquer pedaço pode ser refeito a qualquer
+  momento, em qualquer ordem, com o mesmo resultado.
 
-## Arquitetura (pacote com.triolevelup.sementerra)
-Sempre cliente/servidor, mesmo sozinho: o anfitrião roda `GameServer` numa thread a 20 ticks/s e o cliente
-conversa por `Conn` (local = fila em memória, rede = TCP). Por isso LAN e um jogador são o mesmo código.
+O jogo e os comentários estão em português do Brasil. O código usa Java 8 e só o que existe no Android 7 (API 24).
 
-| pacote | conteúdo |
+## Partes
+
+| Pasta | O que é | Como gerar |
+|---|---|---|
+| `core/` | O jogo inteiro, com libGDX 1.14.2 | (entra nos outros dois) |
+| `desktop/` | Abertura no PC (LWJGL 3), executáveis e provas | `gradle :desktop:jarJogo` |
+| `android/` | Abertura no celular | `gradle :android:apk` |
+
+O APK é montado sem o plugin do Android: `javac`, D8, `aapt2`, `zipalign` e `apksigner`, chamados pelo Gradle.
+
+### Pacotes de `core/`
+
+| Pacote | Conteúdo |
 |---|---|
-| util | Rng, Noise, Buf (bytes), Data (mapa tipo NBT), Dir, caixas |
-| block | Block, Blocks (registro), famílias de pedra/madeira/cor, Shapes (malha + colisão) |
-| item | Item, Items, ItemStack, Swords, Armors, Recipes |
-| tex | pintura procedural de texturas (atlas 1024², ladrilhos 16×16), fonte |
-| world | Chunk/Section, World, Light (luz do céu + RGB), Dimension, Biome, BlockEntity |
-| gen | geradores por dimensão, árvores, estruturas, vilas |
-| entity | Entity, Mob, Species, Genome (DNA 64 bits), IA, chefes, veículos |
-| model | modelos de caixas, planos corporais, animação |
-| auto | os 8 sistemas de automação |
-| server / net | servidor, salvamento, protocolo (Msg), descoberta LAN |
-| client | render, HUD, telas, entrada (teclado/mouse/toque) |
-| audio | sintetizador de sons e música generativa |
+| (raiz) | `Jogo` (telas, laço principal, vida do servidor), `Opcoes`, `Plataforma` (o que muda entre PC e celular) |
+| `util` | Números aleatórios, ruído, direções, `Buf` (bytes) e `Data` (dados com nome) |
+| `block`, `item` | Registros de blocos, itens, espadas, armaduras e receitas |
+| `tex` | Pintura das texturas: ladrilhos de 16×16 num atlas único |
+| `model` | `Corpo` (medidas de uma criatura), `Fabrica` (caixas a partir do corpo) e `Anima` (movimentos) |
+| `world`, `gen` | Colunas, luz, biomas, dimensões, relevo, árvores, construções e vilas |
+| `entity` | Criaturas, chefes, poderes, DNA, projéteis e veículos |
+| `auto` | Os oito sistemas de máquinas e a montagem de veículos |
+| `server`, `net`, `menu` | Regras do mundo, salvamento, comandos, protocolo, descoberta na rede, mochila e baús |
+| `client`, `render` | Cópia do mundo no aparelho, malhas, céu, horizonte, sombras e partículas |
+| `ui`, `audio` | Telas, toque, controle, guia, sons e música |
 
-## Convenções
-- Direções: 0=baixo 1=cima 2=norte(-z) 3=sul(+z) 4=oeste(-x) 5=leste(+x); oposto = d^1.
-- Chunk 16×16×256, seções 16³; índice y<<8|z<<4|x; `short id`, `byte meta`, `short luz` (céu<<12|r<<8|g<<4|b).
-- Seção nula = ar com céu 15. Nível do mar 72.
-- Geração é função pura de (seed, cx, cz): estágio 1 terreno, estágio 2 decoração recortada no chunk.
-- Só chunks modificados são salvos.
+## Servidor, cliente e rede
+
+`GameServer` roda numa thread própria, a 20 passos por segundo. Ele é o único que decide: o cliente manda intenções
+(`Msg.C_*`) e recebe resultados. O jogador local conversa por uma fila em memória e os de fora por TCP, com a mesma
+interface `Conn`.
+
+- O mundo aberto usa a porta TCP **47777** e se anuncia por UDP na **47778**. A busca combina difusão, multicast e uma
+  varredura da rede, porque muitos roteadores bloqueiam um ou outro.
+- `Msg.VERSAO` precisa mudar sempre que uma mensagem mudar de formato. Versões diferentes não se misturam.
+- O movimento do próprio jogador é calculado no cliente e conferido no servidor.
+
+### Salvamento
+
+Cada mundo é uma pasta com `mundo.dat`, `jogadores/*.dat` e `dimN/rX.Z/cX.Z.dat`. Só vão para o disco as colunas que
+alguém mudou; o resto sai da semente de novo. Cada arquivo é escrito com outro nome e só então trocado, para que uma
+queda de energia não estrague nada.
+
+O jogo salva a cada poucos segundos, ao pausar, ao fechar e quando o celular manda o app para o segundo plano. O que
+está na mão do ponteiro ou na grade de fabricação também é guardado.
+
+## Mundo
+
+- Coluna de 16×16×256, em seções de 16³. O índice dentro da seção é `y<<8 | z<<4 | x`.
+- Cada posição guarda `short` do bloco, `byte` de estado e `short` de luz (`céu<<12 | vermelho<<8 | verde<<4 | azul`).
+- Seção nula é ar com luz do céu cheia. O nível do mar é 72.
+- Direções: 0 baixo, 1 cima, 2 norte (−z), 3 sul (+z), 4 oeste (−x), 5 leste (+x). A oposta é `d ^ 1`.
+- `yaw` 0 olha para o norte e cresce no sentido horário. `pitch` positivo olha para baixo.
+
+A geração tem duas etapas: o terreno cru (`Bruto`) e depois plantas, construções e vilas, recortadas para a coluna que
+está sendo feita. Nenhuma etapa lê uma coluna vizinha pronta. `Longe` resume o mesmo relevo para o horizonte, e o mapa
+da semente desenha a partir dele antes de o mundo existir.
+
+As dimensões-semente usam o mesmo gerador, com céu, gravidade, relevo, plantas e fauna sorteados do número delas.
+
+## Criaturas
+
+`Species` descreve as espécies feitas à mão numa linha: medidas do corpo, cores, orelhas, cauda, asas, vida, dano, onde
+vive, o que come e o que solta. `Fabrica` transforma isso em caixas e `Anima` move as peças conforme o plano corporal
+(quadrúpede, ave, peixe, aracnídeo, gente…).
+
+`Genome` faz o mesmo a partir de um número de 64 bits. Cada característica ocupa alguns bits, então cruzar duas
+criaturas é misturar pedaços de dois números. Como só o número é guardado, a variedade não custa memória nem rede.
+
+## Máquinas
+
+`Maq` é a base das máquinas com energia, fluidos e itens. Uma rede (cabos, canos, tubos ou eixos) é percorrida uma vez
+quando muda e reaproveitada nos passos seguintes.
+
+| Classe | Sistema |
+|---|---|
+| `Rubrita` | Sinal de 0 a 15 |
+| `Cinetica`, `Maquinas` | Rotação com força e velocidade, rodas d'água, moinhos e o que os eixos movem |
+| `Eletrica` | Geradores, cabos e baterias |
+| `Fluidos`, `Tubulacao` | Canos, tanques, vapor e refino |
+| `Logistica` | Tubos de itens com filtro e terminal da rede |
+| `Otica` | Lasers e cores |
+| `Robotica` | Robôs com cartões, drones de carga e torretas |
+| `Arcana` | Mana |
+| `Veiculos`, `Montagem` | Transformar blocos colados em algo que anda |
+| `ReceitasAuto` | Como fabricar tudo isso |
+
+## Desenho
+
+- `Terreno` monta a malha de cada seção em threads auxiliares e só desenha o que a câmera alcança sem atravessar rocha.
+- `Horizonte` mostra relevo, árvores e construções muito além das colunas carregadas, em ladrilhos de vários tamanhos.
+- `SombraSol` guarda dois mapas de sombra: um do terreno, refeito só quando algo muda, e outro do que se mexe. Ele
+  testa três formas de guardar a distância e fica desligado se a placa não aceitar nenhuma.
+- Se a imagem ficar lenta, o jogo reduz sombras, alcance e horizonte aos poucos e avisa.
+- O celular pode descartar a memória de vídeo quando o app sai da tela. `Gfx.perdido()` percebe e tudo é refeito.
+
+Os sombreadores seguem os limites mínimos do OpenGL ES 2.0.
+
+## Como acrescentar
+
+**Uma receita**, em `Oficina` ou `Cozinha`. O número depois do nome é a quantidade, e `#` indica um grupo:
+
+```java
+g("tocha 4", "C|G", "C=#carvao", "G=graveto");   // com forma
+x("nome_do_item", "ingrediente 2", "outro");      // sem forma
+```
+
+**Uma criatura**, em `Species`. Copie a linha de uma parecida e troque medidas, cores e biomas. Modelo, animação, som,
+ovo de criação e página no bestiário aparecem sozinhos.
+
+**Um bloco**, em `Nature`, `Build` ou no arquivo do sistema dele. A textura é uma função registrada em `Tiles`.
+
+Depois rode `gradle :desktop:provaConteudo`. Ela acusa nome errado, item sem receita nem outra origem e textura que
+falta.
+
+## Provas e ferramentas
+
+`gradle :desktop:provas` roda tudo. Cada parte também tem sua tarefa: `provaConteudo`, `provaMundoBase`,
+`provaMundoRede`, `provaMundoDims`, `provaMundoNoite` e `provaMaquinas…`. São partidas de verdade, com servidor e
+jogadores-robôs que usam o mesmo cliente do jogo.
+
+As ferramentas ficam em `desktop/src/test/java/com/triolevelup/sementerra/dev/`:
+
+| Classe | Para que serve |
+|---|---|
+| `Verifica` | Contagens e erros de conteúdo |
+| `Teste`, `TesteAuto` | Provas do mundo e das máquinas |
+| `Filma` | Joga a partir de um roteiro, com toque, teclado e controle, e tira fotos |
+| `Foto`, `Iso`, `Mapa`, `Distancia` | Vistas do mundo, mapas e conferência do horizonte |
+| `Bichos`, `Folha`, `Icone` | Folhas de criaturas e texturas, ícone do programa |
+| `Cabe` | Textos ou botões que se atropelam na tela |

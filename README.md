@@ -18,6 +18,7 @@ o jogo abre, e por isso a versão de celular inteira tem 2,4 MB.
 - [Controles](#controles)
 - [Para quem programa](#para-quem-programa)
 - [O que já foi testado](#o-que-já-foi-testado)
+- [Inspirações](#inspirações)
 
 ## Abrir o jogo
 
@@ -31,6 +32,18 @@ o jogo abre, e por isso a versão de celular inteira tem 2,4 MB.
 O programa não tem assinatura paga. Se o Windows avisar que não conhece o editor, escolha **Mais informações** e
 **Executar assim mesmo**. Os executáveis não ficam guardados neste repositório; veja como
 [gerar os seus](#gerar-os-executáveis).
+
+### Se o Android recusar o APK
+
+O jogo não vem de um desenvolvedor registrado no Google. Esse registro passou a ser cobrado no Brasil em 30 de setembro
+de 2026, começando pelas lojas de aplicativos. Se o seu aparelho recusar a instalação, há dois caminhos oficiais:
+
+- **Fluxo avançado, no próprio celular.** Ative o modo de desenvolvedor nas configurações, siga o fluxo para apps de
+  desenvolvedores não verificados e reinicie. Na primeira vez há uma espera de um dia. Depois confirme com a digital ou
+  o PIN, abra o APK de novo e escolha instalar mesmo assim.
+- **Por um computador, sem espera.** Ligue a depuração USB e rode `adb install Sementerra.apk`.
+
+O Google explica as regras na [página de perguntas](https://developer.android.com/developer-verification/guides/faq?hl=pt-br).
 
 ## Jogar com outras pessoas no mesmo Wi-Fi
 
@@ -203,3 +216,34 @@ gradle :desktop:provas
 
 Elas ligam servidor e clientes de verdade, sem abrir janela, e conferem entrada no mundo, blocos, criaturas, combate,
 partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas, veículos e telas.
+
+## O que já foi testado
+
+| Onde | O que foi conferido |
+|---|---|
+| Provas automáticas | 190 verificações, no PC e também dentro do Android 9 |
+| Arquivo `.jar` | Jogado com mouse e teclado no Linux: criar mundo, construir, fabricar, salvar, fechar à força e voltar |
+| Windows | Instalador e programa abertos no Wine, que imita o Windows |
+| Android | O APK rodando no sistema do Android 9, com toque e controle simulados, sem celular de verdade |
+| Rede | PC e Android no mesmo mundo, cada um na vez de anfitrião, cada um com seu endereço numa rede simulada |
+
+Ainda falta testar em celular de verdade, em Windows de verdade, em Mac, com um controle físico e com placa de vídeo. Os
+testes foram feitos em um servidor, sem placa de vídeo nem som, então a velocidade no seu aparelho e o volume dos sons
+são as partes menos conferidas. Se a imagem ficar lenta, o jogo diminui os efeitos sozinho; dá para ajustar tudo em
+**Opções**.
+
+## Inspirações
+
+O ponto de partida é o Minecraft. Estes mods ajudaram a escolher os sistemas:
+
+- [Create](https://create.fandom.com/wiki/Kinetic_Stress): força e velocidade da rotação,
+  [moinhos](https://create.fandom.com/wiki/Windmill), [rodas d'água](https://git.grimmauld.de/mirrors/Create/wiki/Waterwheel)
+  e veículos montados com blocos.
+- [River Power](https://www.curseforge.com/minecraft/mc-mods/river-power): rodas d'água maiores e mais fortes, em vários materiais.
+- [Genetic Animals](https://www.curseforge.com/minecraft/mc-mods/genetic-animals),
+  [Darwin](https://www.curseforge.com/minecraft/mc-mods/darwin) e
+  [Origins of Life](https://www.curseforge.com/minecraft/mc-mods/origins-of-life): criaturas com DNA.
+- Uma [lista de mods populares em 2026](https://www.hostinger.com/uk/tutorials/best-minecraft-mods/), para ver o que
+  as pessoas mais jogam.
+
+Sementerra não usa código, imagem nem som de Minecraft ou de qualquer mod, e não tem ligação com eles.
