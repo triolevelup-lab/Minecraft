@@ -1,0 +1,166 @@
+// Gera o APK sem depender do Android Gradle Plugin: so usa javac + D8 + aapt2 + zipalign + apksigner.
+// As ferramentas sao procuradas no Android SDK (ANDROID_HOME / ANDROID_SDK_ROOT) e, se nao houver, no PATH
+// (no Ubuntu: apt install aapt apksigner zipalign android-sdk-platform-23).
+import org.gradle.internal.os.OperatingSystem
+
+ext.pacoteApp = 'com.triolevelup.sementerra'
+ext.minSdk = 24
+ext.targetSdk = 34
+
+repositories {
+    ivy {
+        name = 'R8'
+        url = 'https://storage.googleapis.com/r8-releases/raw'
+        patternLayout { artifact '[revision]/[module].[ext]' }
+        metadataSources { artifact() }
+        content { includeGroup 'r8' }
+    }
+}
+
+configurations {
+    r8
+    aar { transitive = false }
+    nativos { transitive = false }
+}
+
+dependencies {
+    r8 'r8:r8lib:8.13.19@jar'
+    aar "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion@aar"
+    ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'].each { abi ->
+        nativos "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-$abi@jar"
+    }
+    implementation project(':core')
+}
+
+// ---------------------------------------------------------------- localizar SDK
+def sdkDir = System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT')
+def exe = OperatingSystem.current().isWindows() ? '.exe' : ''
+def bat = OperatingSystem.current().isWindows() ? '.bat' : ''
+
+def acharFerramenta = { String nome, String ext ->
+    if (sdkDir) {
+        def bt = new File(sdkDir, 'build-tools')
+        if (bt.isDirectory()) {
+            def versoes = bt.listFiles().findAll { new File(it, nome + ext).exists() }.sort { a, b -> a.name <=> b.name }
+            if (versoes) return new File(versoes.last(), nome + ext).absolutePath
+        }
+    }
+    return nome + ext
+}
+
+def acharAndroidJar = {
+    def candidatos = []
+    if (sdkDir) candidatos << new File(sdkDir, 'platforms')
+    candidatos << new File('/usr/lib/android-sdk/platforms')
+    for (dir in candidatos) {
+        if (dir.isDirectory()) {
+            def jars = dir.listFiles().collect { new File(it, 'android.jar') }.findAll { it.exists() }
+                    .sort { (it.parentFile.name.replaceAll('[^0-9]', '') ?: '0') as int }
+            if (jars) return jars.last()
+        }
+    }
+    return null
+}
+def androidJar = acharAndroidJar()
+
+// ---------------------------------------------------------------- tarefas
+def saida = layout.buildDirectory
+
+tasks.register('extrairAar', Copy) {
+    from { configurations.aar.collect { zipTree(it) } }
+    into saida.dir('aar')
+}
+
+// A classe AndroidXKeyboardHeightProvider exige androidx; trocamos pela nossa versao sem androidx.
+tasks.register('backendSemAndroidx', Jar) {
+    dependsOn 'extrairAar'
+    archiveFileName = 'backend-android.jar'
+    destinationDirectory = saida.dir('backend')
+    from({ zipTree(saida.file('aar/classes.jar')) }) {
+        exclude '**/AndroidXKeyboardHeightProvider*.class'
+        exclude '**/AndroidFragmentApplication*.class'
+        exclude 'META-INF/**'
+    }
+}
+
+compileJava {
+    dependsOn 'backendSemAndroidx'
+    options.release = null
+    sourceCompatibility = '8'
+    targetCompatibility = '8'
+    if (androidJar) options.bootstrapClasspath = files(androidJar)
+    classpath = configurations.compileClasspath + files(saida.file('backend/backend-android.jar'))
+}
+
+tasks.register('dex', JavaExec) {
+    dependsOn 'classes', 'backendSemAndroidx', ':core:jar'
+    def destino = saida.dir('dex')
+    inputs.files(configurations.runtimeClasspath, sourceSets.main.output, saida.file('backend/backend-android.jar'))
+    outputs.dir(destino)
+    classpath = configurations.r8
+    mainClass = 'com.android.tools.r8.D8'
+    maxHeapSize = '2g'
+    doFirst {
+        delete destino
+        destino.get().asFile.mkdirs()
+        def entradas = []
+        entradas.addAll(configurations.runtimeClasspath.files.findAll { it.name.endsWith('.jar') })
+        entradas.addAll(fileTree(sourceSets.main.java.destinationDirectory).matching { include '**/*.class' }.files)
+        entradas << saida.file('backend/backend-android.jar').get().asFile
+        args = ['--release', '--min-api', project.minSdk.toString(), '--lib', androidJar.absolutePath,
+                '--output', destino.get().asFile.absolutePath] + entradas.collect { it.absolutePath }
+    }
+}
+
+tasks.register('recursos', Exec) {
+    inputs.dir('res')
+    outputs.file(saida.file('res/res.zip'))
+    doFirst { saida.dir('res').get().asFile.mkdirs() }
+    commandLine acharFerramenta('aapt2', exe), 'compile', '--dir', file('res').absolutePath, '-o', saida.file('res/res.zip').get().asFile.absolutePath
+}
+
+tasks.register('vincular', Exec) {
+    dependsOn 'recursos'
+    inputs.files('AndroidManifest.xml', saida.file('res/res.zip'))
+    outputs.file(saida.file('apk/base.apk'))
+    doFirst { saida.dir('apk').get().asFile.mkdirs() }
+    commandLine acharFerramenta('aapt2', exe), 'link', '-o', saida.file('apk/base.apk').get().asFile.absolutePath,
+            '-I', androidJar?.absolutePath ?: 'android.jar', '--manifest', file('AndroidManifest.xml').absolutePath,
+            '--min-sdk-version', minSdk, '--target-sdk-version', targetSdk,
+            '--version-code', codigoVersao, '--version-name', versaoJogo, '--auto-add-overlay',
+            saida.file('res/res.zip').get().asFile.absolutePath
+}
+
+tasks.register('montarApk', Zip) {
+    dependsOn 'vincular', 'dex'
+    archiveFileName = 'sem-alinhar.apk'
+    destinationDirectory = saida.dir('apk')
+    from({ zipTree(saida.file('apk/base.apk')) })
+    from(saida.dir('dex')) { include '*.dex' }
+    ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'].each { abi ->
+        from({ configurations.nativos.files.findAll { it.name.endsWith("natives-${abi}.jar") }.collect { zipTree(it) } }) {
+            include '*.so'
+            into "lib/$abi"
+        }
+    }
+}
+
+tasks.register('alinharApk', Exec) {
+    dependsOn 'montarApk'
+    inputs.file(saida.file('apk/sem-alinhar.apk'))
+    outputs.file(saida.file('apk/alinhado.apk'))
+    commandLine acharFerramenta('zipalign', exe), '-f', '-p', '4', saida.file('apk/sem-alinhar.apk').get().asFile.absolutePath,
+            saida.file('apk/alinhado.apk').get().asFile.absolutePath
+}
+
+tasks.register('apk', Exec) {
+    group = 'build'
+    description = 'Gera o APK assinado em android/build/apk/Sementerra.apk'
+    dependsOn 'alinharApk'
+    inputs.file(saida.file('apk/alinhado.apk'))
+    outputs.file(saida.file('apk/Sementerra.apk'))
+    commandLine acharFerramenta('apksigner', bat), 'sign', '--ks', file('depuracao.keystore').absolutePath,
+            '--ks-pass', 'pass:android', '--key-pass', 'pass:android', '--ks-key-alias', 'depuracao',
+            '--out', saida.file('apk/Sementerra.apk').get().asFile.absolutePath,
+            saida.file('apk/alinhado.apk').get().asFile.absolutePath
+}

@@ -1,0 +1,16 @@
+// Sementerra - projeto raiz. O jogo inteiro mora em :core; :desktop e :android sao cascas finas.
+subprojects {
+    apply plugin: 'java-library'
+    group = 'com.triolevelup.sementerra'
+    version = rootProject.versaoJogo
+
+    repositories {
+        mavenCentral()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs += ['-Xlint:-options', '-Xlint:-deprecation', '-Xlint:-unchecked']
+        options.release = 8
+    }
+}

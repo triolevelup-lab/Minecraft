@@ -1,0 +1,10 @@
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+
+tasks.register('copiarLibs', Copy) {
+    from configurations.runtimeClasspath
+    into layout.buildDirectory.dir('libs-exec')
+}
