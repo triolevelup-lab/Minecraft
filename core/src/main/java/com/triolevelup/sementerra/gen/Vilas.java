@@ -47,6 +47,9 @@ final class Vilas {
 
     private static final String[] N1 = {"Pedra", "Rio", "Monte", "Campo", "Serra", "Porto", "Vale", "Lagoa", "Morro", "Barra", "Ponte", "Arraial", "Poço", "Mata"}, N2 = {"Dourado", "do Ipê", "Claro", "Alto", "das Araras", "do Cedro", "Velho", "Formoso", "da Onça", "do Boi", "das Flores", "do Sol", "da Lua", "do Tatu", "Encantado", "do Jacaré", "dos Ventos", "da Mandioca", "do Saci", "Azul"};
 
+    /** Nome de lugar com a concordância certa: "Rio Dourado", mas "Lagoa Dourada". */
+    static String lugar(Rng r) { String a = r.pick(N1), b = r.pick(N2); if (b.endsWith("o") && b.indexOf(' ') < 0 && (a.endsWith("a") || a.equals("Ponte"))) b = b.substring(0, b.length() - 1) + "a"; return a + " " + b; }
+
     // ------------------------------------------------------------------ peças
     /** Prédio: tipo + tamanho + lado da frente. */
     private abstract static class Predio extends Estrutura.Peca {
@@ -194,7 +197,7 @@ final class Vilas {
     }
 
     static void monta(final Gerador g, Estrutura s, Rng r) {
-        int t = tamanho(g, s.x, s.z), R = RAIO[t]; Gerador.Col c = new Gerador.Col(); g.crua(s.x, s.z, c); Estilo e = estilos()[estilo(c.bioma)]; s.nome = TAMANHOS[t] + " de " + r.pick(N1) + " " + r.pick(N2); int y0 = e.palafita ? Math.max(s.y, Gerador.MAR) + 1 : s.y; s.raio = R + 8;
+        int t = tamanho(g, s.x, s.z), R = RAIO[t]; Gerador.Col c = new Gerador.Col(); g.crua(s.x, s.z, c); Estilo e = estilos()[estilo(c.bioma)]; s.nome = TAMANHOS[t] + " de " + lugar(r); int y0 = e.palafita ? Math.max(s.y, Gerador.MAR) + 1 : s.y; s.raio = R + 8;
         Predio pr = praca(g, e, t); s.add(pr.em(s.x - pr.w / 2, y0, s.z - pr.d / 2, 0), r); List<Estrutura.Peca> ruas = new ArrayList<Estrutura.Peca>(); int meia = pr.w / 2, lar = t < 2 ? 1 : 2; List<int[]> eixos = new ArrayList<int[]>(); // {eixoX?1:0, coord, ini, fim}
         int alc = R - 4; if (t > 0) { eixos.add(new int[]{1, s.z, s.x - alc, s.x + alc}); if (t > 1 || r.nextBoolean()) eixos.add(new int[]{0, s.x, s.z - alc, s.z + alc}); }
         if (t > 2) { int dq = 27 + r.nextInt(3); for (int k = 1; k * dq < R - 12; k++) for (int q = -1; q <= 1; q += 2) { int f = k * dq * q, m = (int) Math.sqrt(Math.max(0, alc * alc - f * f)) - 4; if (m < 14) continue; eixos.add(new int[]{1, s.z + f, s.x - m, s.x + m}); if (k == 1 || t > 4) eixos.add(new int[]{0, s.x + f, s.z - m, s.z + m}); } }

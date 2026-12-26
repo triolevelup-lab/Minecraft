@@ -86,3 +86,26 @@ tasks.register('instaladorWindows', Exec) {
     workingDir 'windows'
     commandLine 'makensis', '-V2', '-INPUTCHARSET', 'UTF8', "-DPASTA=${pastaWin.get().asFile}", "-DSAIDA=$saida", "-DVERSAO=${project.version}", 'instalador.nsi'
 }
+
+// ------------------------------------------------------------------ provas
+// Rodam o jogo de verdade, sem abrir janela: conteudo, mundo, rede local, dimensoes, noite, maquinas e veiculos.
+def prova = { String nome, String classe, List partes ->
+    def pasta = layout.buildDirectory.dir("provas/$nome").get().asFile
+    tasks.register(nome, JavaExec) {
+        group = 'jogo'
+        description = "Prova ${classe}: ${partes.join(' ')}"
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = "com.triolevelup.sementerra.dev.$classe"
+        maxHeapSize = '2g'
+        args partes.isEmpty() ? [] : [pasta.path] + partes
+        doFirst { project.delete(pasta); pasta.mkdirs() }
+    }
+}
+prova('provaConteudo', 'Verifica', [])
+['base', 'rede', 'dims', 'noite'].each { prova("provaMundo${it.capitalize()}", 'Teste', ['2024', it]) }
+[Rotacao: 'gira', Eletrica: 'eletro robo', Logistica: 'cano item', Magia: 'mana luz', Veiculos: 'veiculo telas'].each { n, p -> prova("provaMaquinas$n", 'TesteAuto', [p]) }
+tasks.register('provas') {
+    group = 'jogo'
+    description = 'Todas as provas, uma depois da outra'
+    dependsOn tasks.matching { it.name.startsWith('prova') && it.name != 'provas' }
+}

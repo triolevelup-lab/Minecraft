@@ -29,8 +29,8 @@ public final class Dimension {
 
     static {
         d(SUPERFICIE, "superficie", "Superfície", 0, "O mundo onde tudo começa");
-        Dimension a = d(ABISMO, "abismo", "Abismo Ígneo", 1, "Cavernas de fogo sem fim").cores(0x2A0A08, 0x5A1A10); a.temCeu = false; a.semAgua = true; a.horaFixa = 18000; a.brilhoCeu = 0; a.ambiente = 0.16f; a.neblina = 2.2f;
-        a = d(VAZIO, "vazio", "Vazio Estelar", 2, "Ilhas soltas no escuro entre as estrelas").cores(0x0A0618, 0x1A1030); a.horaFixa = 18000; a.brilhoCeu = 0.36f; a.gravidade = 0.8f; a.ambiente = 0.1f;
+        Dimension a = d(ABISMO, "abismo", "Abismo Ígneo", 1, "Cavernas de fogo sem fim").cores(0x2A0A08, 0x5A1A10); a.temCeu = false; a.semAgua = true; a.horaFixa = 18000; a.brilhoCeu = 0; a.ambiente = 0.24f; a.neblina = 1.45f;
+        a = d(VAZIO, "vazio", "Vazio Estelar", 2, "Ilhas soltas no escuro entre as estrelas").cores(0x0A0618, 0x1A1030); a.horaFixa = 18000; a.brilhoCeu = 0.36f; a.gravidade = 0.8f; a.ambiente = 0.13f;
         a = d(CRISALIA, "crisalia", "Crisália", 3, "Mundo de cristal, gravidade leve e auroras").cores(0x2A3A8A, 0xE8B8F0); a.horaFixa = 6000; a.brilhoCeu = 0.85f; a.gravidade = 0.5f; a.ambiente = 0.06f;
         a = d(ENGRENARIA, "engrenaria", "Engrenária", 4, "Um relógio do tamanho de um mundo").cores(0x8A7450, 0xE8C890); a.horaFixa = 6000; a.brilhoCeu = 0.9f; a.ambiente = 0.04f; a.neblina = 1.5f;
         a = d(MICELIA, "micelia", "Micélia", 5, "Noite eterna acesa por cogumelos").cores(0x080A22, 0x1E1A4A); a.horaFixa = 18000; a.brilhoCeu = 0.22f; a.ambiente = 0.09f; a.gravidade = 0.85f; a.neblina = 1.4f;
@@ -53,7 +53,7 @@ public final class Dimension {
         float h = r.nextFloat(); boolean escura = r.chance(0.25f);
         d.corTopo = Mth.hsv(h, r.range(0.4f, 0.8f), escura ? 0.16f : r.range(0.55f, 0.95f)); d.corBaixo = Mth.hsv(h + r.range(-0.2f, 0.2f), r.range(0.15f, 0.5f), escura ? 0.32f : 0.95f);
         d.gravidade = r.pick(new Float[]{0.35f, 0.5f, 0.7f, 0.85f, 1f, 1f, 1.2f, 1.5f}); d.pedra = r.pick(ROCHAS); d.liquido = r.chance(0.55f) ? "agua" : r.pick(new String[]{"seiva", "calda", "lava", "oleo"});
-        if (r.chance(0.5f)) { d.horaFixa = escura ? 18000 : 6000; d.brilhoCeu = escura ? 0.3f : 1f; } d.ambiente = escura ? 0.08f : 0.03f; d.relevo = r.nextInt(7); d.sois = 1 + (r.chance(0.35f) ? 1 : 0) + (r.chance(0.1f) ? 1 : 0); d.luas = 1 + r.nextInt(3); d.corSol = Mth.hsv(r.nextFloat(), 0.35f, 1); d.corLua = Mth.hsv(r.nextFloat(), 0.25f, 1); d.aneis = r.chance(0.3f); d.semAgua = d.liquido.equals("lava");
+        if (r.chance(0.5f)) { d.horaFixa = escura ? 18000 : 6000; d.brilhoCeu = escura ? 0.3f : 1f; } d.ambiente = escura ? 0.08f : 0.03f; d.relevo = r.nextInt(7); if (d.relevo == 1) d.ambiente = escura ? 0.14f : 0.22f; else if (d.relevo == 5) d.ambiente = 0.16f; d.sois = 1 + (r.chance(0.35f) ? 1 : 0) + (r.chance(0.1f) ? 1 : 0); d.luas = 1 + r.nextInt(3); d.corSol = Mth.hsv(r.nextFloat(), 0.35f, 1); d.corLua = Mth.hsv(r.nextFloat(), 0.25f, 1); d.aneis = r.chance(0.3f); d.semAgua = d.liquido.equals("lava");
         d.biomas = new Biome[5]; for (int i = 0; i < 5; i++) d.biomas[i] = Biome.semente(d, i, r);
         return d;
     }

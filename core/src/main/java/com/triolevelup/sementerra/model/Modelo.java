@@ -8,7 +8,7 @@ public final class Modelo {
     public static final int RAIZ = 0, CORPO = 1, PEITO = 2, PESCOCO = 3, CABECA = 4, MAXILAR = 5, PERNA = 6, CANELA = 7, BRACO = 8, ANTEBRACO = 9, MAO = 10, CAUDA = 11, ASA = 12, ASA2 = 13, ORELHA = 14, ANTENA = 15, SEGMENTO = 16, TENTACULO = 17, BARBATANA = 18, TROMBA = 19,
             CAPA = 20, CHAMA = 21, GIRA = 22, ORBITA = 23, PALPEBRA = 24, MANDIBULA = 25, LEME = 26, TAMPA = 27, PATA = 28, ABDOME = 29, PINCA = 30;
     // modos das caixas
-    public static final int LUZ = 1, VIDRO = 2, LA = 4, DETALHE = 8, TINGE = 16, SELA = 32, VEIO = 64;
+    public static final int LUZ = 1, VIDRO = 2, LA = 4, DETALHE = 8, TINGE = 16, SELA = 32, VEIO = 64, CABELO = 128;
 
     public static final class Caixa { public float x0, y0, z0, x1, y1, z1, u, v; public int pad, corA, corB, modo; }
     public static final class Osso {
