@@ -45,8 +45,16 @@ public final class Itens3D {
         else if (b.shape == Shapes.PORTA) { mesher.bloco(b, 0); ler(mesher, m, -0.5f, -1, -0.5f - 0.40625f); mesher.bloco(b, 8); ler(mesher, m, -0.5f, 0, -0.5f - 0.40625f); encolher(m, 0.56f); }
         else if (b.shape == Shapes.CAMA) { mesher.bloco(b, 0); ler(mesher, m, -0.5f, -0.5f, 0); mesher.bloco(b, 4); ler(mesher, m, -0.5f, -0.5f, -1); encolher(m, 0.62f); }
         else if (b.shape instanceof Shapes.Conecta || b.shape instanceof Shapes.Cano) { mesher.vitrine(b, 0, true); ler(mesher, m, -0.5f, -0.5f, -0.5f); }
-        else { mesher.bloco(b, b.metaVitrine()); ler(mesher, m, -0.5f, -0.5f, -0.5f); if (b.movel != null) { mesher.forma(b.movel, b, b.metaVitrine()); ler(mesher, m, -0.5f, -0.5f, -0.5f); } }
+        else { mesher.bloco(b, b.metaVitrine()); ler(mesher, m, -0.5f, -0.5f, -0.5f); if (b.movel != null) { mesher.forma(b.movel, b, b.metaVitrine()); ler(mesher, m, -0.5f, -0.5f, -0.5f); } float mx = 0; for (int i = 0; i < m.q * 20; i++) if (i % 5 < 3) mx = Math.max(mx, Math.abs(m.v[i])); if (mx > 0.6f) encolher(m, 0.58f / mx); }
         if (m.q == 0) m = b.tex[2] != 0 ? sprite(b.tex[2]) : m; blocos.put(ch, m); return m;
+    }
+    /** Malha única de uma construção solta, com a origem no centro do bloco (0,0,0). */
+    public Malha montagem(com.triolevelup.sementerra.auto.Montagem q) {
+        Malha m = new Malha(); m.bloco = true; if (q.l.isEmpty()) return m; for (int sy = q.y0 >> 4; sy <= q.y1 >> 4; sy++) for (int sz = q.z0 >> 4; sz <= q.z1 >> 4; sz++) for (int sx = q.x0 >> 4; sx <= q.x1 >> 4; sx++) {
+            java.util.Arrays.fill(mesher.ids, (short) 0); java.util.Arrays.fill(mesher.metas, (byte) 0); java.util.Arrays.fill(mesher.luz, (short) 0xF000); java.util.Arrays.fill(mesher.corGrama, 0x7CBD4B); java.util.Arrays.fill(mesher.corFolha, 0x5FAE3B); java.util.Arrays.fill(mesher.corAgua, 0x3F76E4); boolean tem = false;
+            for (com.triolevelup.sementerra.auto.Montagem.Peca p : q.l) { int x = p.x - sx * 16, y = p.y - sy * 16, z = p.z - sz * 16; if (x < -1 || y < -1 || z < -1 || x > 16 || y > 16 || z > 16) continue; int i = Mesher.idx(x, y, z); mesher.ids[i] = (short) p.b.id; mesher.metas[i] = (byte) p.meta; tem |= x >= 0 && y >= 0 && z >= 0 && x < 16 && y < 16 && z < 16; }
+            if (tem) { mesher.gerar(); ler(mesher, m, sx * 16 - 0.5f, sy * 16 - 0.5f, sz * 16 - 0.5f); }
+        } return m;
     }
     /** Só a parte que se move de um bloco (tampa, engrenagem, hélice). */
     public Malha movel(com.triolevelup.sementerra.block.Shape f, Block b, int meta, int chave) { long k = (long) System.identityHashCode(f) << 32 | b.id << 12 | (meta & 255) << 4 | chave; Malha m = moveis.get(k); if (m == null) { m = new Malha(); m.bloco = true; mesher.forma(f, b, meta); ler(mesher, m, -0.5f, -0.5f, -0.5f); moveis.put(k, m); } return m; }

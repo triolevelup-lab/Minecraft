@@ -27,7 +27,14 @@ final class Moveis implements Desenho {
     /** Maior luz em volta (o próprio bloco costuma ser escuro por dentro). */
     static int luzPerto(ClientWorld w, int x, int y, int z) { int l = w.luzCrua(x, y, z), r = l >> 8 & 15, g = l >> 4 & 15, b = l & 15, s = l >> 12 & 15; for (int d = 0; d < 6; d++) { int q = w.luzCrua(x + com.triolevelup.sementerra.util.Dir.X[d], y + com.triolevelup.sementerra.util.Dir.Y[d], z + com.triolevelup.sementerra.util.Dir.Z[d]); r = Math.max(r, q >> 8 & 15); g = Math.max(g, q >> 4 & 15); b = Math.max(b, q & 15); s = Math.max(s, q >> 12 & 15); } return s << 12 | r << 8 | g << 4 | b; }
 
-    @Override public float[] matriz() { return M.mover(M.ident(m), x, y, z); }
+    /** Matriz de partida quando se desenha dentro de uma montagem (null = bloco comum). */
+    private float[] base;
+    @Override public float[] matriz() { return base != null ? M.copia(base, m) : M.mover(M.ident(m), x, y, z); }
+    @Override public void montagem(com.triolevelup.sementerra.auto.Montagem q, float rpm) {
+        if (q.malha == null) q.malha = cr.itens.montagem(q); cr.item((Itens3D.Malha) q.malha, m, 255); float[] g = M.copia(m, new float[12]), ant = base; for (com.triolevelup.sementerra.auto.Montagem.Peca p : q.moveis()) { base = M.mover(M.copia(g, new float[12]), p.x, p.y, p.z); ((com.triolevelup.sementerra.auto.Montagem.Movel) p.b).girar(this, p.meta, p.g != 0 && rpm == 0 ? p.g : rpm, null); } base = ant;
+    }
+    /** Montagem fora da grade (veículos): x, y, z relativos à câmera. */
+    void solta(com.triolevelup.sementerra.auto.Montagem q, float[] t, float rpm, float X, float Y, float Z) { x = X; y = Y; z = Z; dist = 0; M.copia(t, m); montagem(q, rpm); }
     @Override public void forma(Shape s, Block b, int meta) { cr.item(cr.itens.movel(s, b, meta, 0), m, 255); }
     @Override public void item(ItemStack s) { cr.item(cr.itens.de(s), m, 255); }
     @Override public void caixa(float x0, float y0, float z0, float x1, float y1, float z1, int cor, boolean luz) { M.copia(m, a); M.mover(a, -0.5f, -0.5f, -0.5f); M.escala(a, 1 / 16f); cr.coisas.s(a, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, cor, luz); }

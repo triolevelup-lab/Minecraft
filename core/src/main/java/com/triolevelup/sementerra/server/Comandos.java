@@ -1,5 +1,7 @@
 package com.triolevelup.sementerra.server;
 
+import com.triolevelup.sementerra.block.Block;
+import com.triolevelup.sementerra.block.Blocks;
 import com.triolevelup.sementerra.entity.Entity;
 import com.triolevelup.sementerra.entity.Fx;
 import com.triolevelup.sementerra.entity.Genome;
@@ -16,7 +18,7 @@ import java.util.ArrayList;
 /** Comandos digitados no bate-papo (/ajuda lista todos). */
 public final class Comandos {
     private Comandos() {}
-    public static final String[] AJUDA = {"/modo sobrevivencia|criativo|espectador", "/hora dia|noite|meiodia|número", "/clima sol|chuva|tempestade", "/ir x y z  ou  /ir jogador", "/dar item [quantidade]", "/criatura espécie|semente [quantidade]", "/localizar construção", "/dimensao nome|número", "/dificuldade 0-3", "/regra itens|fogo|explosoes|pvp|monstros sim|nao", "/efeito nome segundos [nível]", "/xp quantidade", "/curar", "/limpar", "/matar", "/caos", "/semente", "/onde", "/jogadores"};
+    public static final String[] AJUDA = {"/modo sobrevivencia|criativo|espectador", "/hora dia|noite|meiodia|número", "/clima sol|chuva|tempestade", "/ir x y z  ou  /ir jogador", "/dar item [quantidade]", "/bloco x y z nome", "/encher x y z x y z nome", "/criatura espécie|semente [quantidade]", "/localizar construção", "/dimensao nome|número", "/dificuldade 0-3", "/regra itens|fogo|explosoes|pvp|monstros sim|nao", "/efeito nome segundos [nível]", "/xp quantidade", "/curar", "/limpar", "/matar", "/caos", "/semente", "/onde", "/jogadores"};
 
     static void executar(ServerPlayer p, String linha) {
         String[] a = linha.trim().split("\\s+"); String c = a[0].toLowerCase(); GameServer s = p.s; WorldS w = p.ws();
@@ -36,6 +38,7 @@ public final class Comandos {
             else if (c.equals("regra")) { boolean v = !a[2].startsWith("n"); if (a[1].startsWith("i")) s.manterItens = v; else if (a[1].startsWith("f")) s.fogoEspalha = v; else if (a[1].startsWith("e")) s.explosoesQuebram = v; else if (a[1].startsWith("p")) s.pvp = v; else if (a[1].startsWith("m")) s.monstros = v; else return; p.diz("Regra " + a[1] + ": " + (v ? "sim" : "não")); }
             else if (c.equals("efeito")) { for (int f = 0; f < Fx.N; f++) if (Fx.NOME[f].toLowerCase().replace(' ', '_').startsWith(a[1].toLowerCase())) { p.efeito(f, Integer.parseInt(a[2]) * 20, a.length > 3 ? Integer.parseInt(a[3]) - 1 : 0); return; } p.diz("Efeito desconhecido"); }
             else if (c.equals("xp")) p.ganharXp(Integer.parseInt(a[1])); else if (c.equals("curar")) { p.vida = p.vidaMax; p.fome = 20; p.sat = 10; p.fogo = 0; p.curarEfeitos(); }
+            else if (c.equals("bloco") || c.equals("encher")) { boolean en = c.equals("encher"); int[] q = new int[6]; for (int i = 0; i < (en ? 6 : 3); i++) { String t = a[1 + i]; int base = i % 3 == 0 ? p.bx() : i % 3 == 1 ? p.by() : p.bz(); q[i] = t.startsWith("~") ? base + (t.length() > 1 ? Integer.parseInt(t.substring(1)) : 0) : Integer.parseInt(t); } if (!en) for (int i = 0; i < 3; i++) q[i + 3] = q[i]; int k = en ? 7 : 4, m = a.length > k + 1 ? Integer.parseInt(a[k + 1]) & 255 : 0; Block bl = a[k].equals("ar") ? Blocks.ALL[0] : Blocks.achar(a[k]); if (bl == null) { p.diz("Bloco desconhecido: " + a[k]); return; } long v = (Math.abs((long) q[3] - q[0]) + 1) * (Math.abs((long) q[4] - q[1]) + 1) * (Math.abs((long) q[5] - q[2]) + 1); if (v > 40000) { p.diz("Área grande demais (máximo 40000 blocos)"); return; } int n = 0; for (int y = Math.min(q[1], q[4]); y <= Math.max(q[1], q[4]); y++) for (int x = Math.min(q[0], q[3]); x <= Math.max(q[0], q[3]); x++) for (int z = Math.min(q[2], q[5]); z <= Math.max(q[2], q[5]); z++) if (w.por(x, y, z, bl, m)) n++; p.diz(n + " blocos mudados"); }
             else if (c.equals("limpar")) { p.inv.limpar(); p.sujarTudo(); } else if (c.equals("matar")) { if (a.length > 1) { int n = 0; for (Entity e : new ArrayList<Entity>(w.entidades)) if (!(e instanceof Player) && p.dist2(e) < 10000) { e.morta = true; n++; } p.diz(n + " criaturas removidas"); } else { int m = p.modo; p.modo = 0; p.entrou = -1000; p.ferir(10000, null, "vazio"); if (p.vida > 0) p.modo = m; } }
             else if (c.equals("caos")) { s.caos = !s.caos; p.diz(s.caos ? "O Caos despertou" : "O Caos adormeceu"); } else if (c.equals("evento")) s.caosM.disparar(a.length > 1 ? Integer.parseInt(a[1]) : -1);
             else p.diz("Comando desconhecido. Tente /ajuda");

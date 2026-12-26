@@ -74,7 +74,7 @@ public final class Robo extends Mob {
             ty = -1; dan = 0; quebra = 0; procura = 2; }
         return false;
     }
-    private boolean serve(int t, int X, int Y, int Z) { Block b = w.bloco(X, Y, Z); if (t == CORTAR) return b.key.endsWith("_tronco"); if (t == CULTIVAR) return b.key.startsWith("cultivo_") && (w.meta(X, Y, Z) & 7) == 7; return b.solido && b.dureza >= 0 && b.dureza < 60 && w.be(X, Y, Z) == null; }
+    private boolean serve(int t, int X, int Y, int Z) { Block b = w.bloco(X, Y, Z); if (t == CORTAR) return b.key.endsWith("_tronco"); if (t == CULTIVAR) return b.key.startsWith("cultivo_") && w.meta(X, Y, Z) >= 4; return b.solido && b.dureza >= 0 && b.dureza < 60 && w.be(X, Y, Z) == null; }
     private boolean achar(int t, int r) {
         if (t == MINERAR) { for (; poco < 200; poco++) { int Y = casaY - 1 - poco; if (Y < 2) break; for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) { if (a == -r && b == -r + (poco & 3)) continue; if (serve(t, casaX + 4 + a, Y, casaZ + b)) { tx = casaX + 4 + a; ty = Y; tz = casaZ + b; return true; } } } return false; }
         double md = 1e9; boolean ok = false; int al = t == CORTAR ? 14 : 2; for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) for (int c = -2; c <= al; c++) if (serve(t, casaX + a, casaY + c, casaZ + b)) { double d = dist2(casaX + a + 0.5, casaY + c, casaZ + b + 0.5); if (d < md) { md = d; tx = casaX + a; ty = casaY + c; tz = casaZ + b; ok = true; } } return ok;

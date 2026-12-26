@@ -21,6 +21,8 @@ public abstract class BlockEntity {
     public void desenhar(Desenho d) {}
     /** Texto atual do campo de escrever do menu (null = vazio). */
     public String textoCampo() { return null; }
+    /** Linha extra mostrada ao mirar o bloco (null = nada). */
+    public String info() { return null; }
     /** Tem algo para desenhar? */
     public boolean desenha() { return false; }
     public void salvar(Data d) {}

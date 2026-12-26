@@ -9,7 +9,7 @@ import com.triolevelup.sementerra.world.World;
 /** Ponto de entrada dos sistemas de automação. */
 public final class AutoBlocks {
     private AutoBlocks() {}
-    public static void registrar() { Rubrita.registrar(); }
+    public static void registrar() { Rubrita.registrar(); Cinetica.registrar(); Maquinas.registrar(); }
     public static void receitas() {}
     /** Chave inglesa: gira a máquina; agachado, recolhe. */
     public static boolean chave(World w, Player p, int x, int y, int z, int f) {
@@ -20,6 +20,7 @@ public final class AutoBlocks {
         else if (b.orient == Block.O_EIXO) w.porMetaAviso(x, y, z, m & ~3 | ((m & 3) + 1) % 3);
         else if (b.shape == com.triolevelup.sementerra.block.Shapes.CHAPA) w.porMetaAviso(x, y, z, m & ~3 | (m + 1 & 3));
         else return false;
+        if (b instanceof Cinetica.Peca) { Cinetica.sujar(w, x, y, z); Cinetica.sujarVolta(w, x, y, z); }
         w.som(Som.CLIQUE, x + 0.5, y + 0.5, z + 0.5, 0.6f, 1.2f); return true;
     }
 }

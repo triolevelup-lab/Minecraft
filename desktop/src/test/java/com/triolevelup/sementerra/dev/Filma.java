@@ -55,6 +55,7 @@ public final class Filma extends Jogo {
         else if (q[0].equals("segura")) { int k = tecla(v[1]); if (fase == 1) { teclas.add(k); keyDown(k); } if (t >= Double.parseDouble(v[2])) { teclas.remove(k); keyUp(k); proximo(); } }
         else if (q[0].equals("bate")) { if (fase == 1) aperta(L / 2, A / 2); if (t >= Double.parseDouble(arg)) { solta(); proximo(); } }
         else if (q[0].equals("usa")) { touchDown(L / 2, A / 2, 0, 1); touchUp(L / 2, A / 2, 0, 1); proximo(); }
+        else if (q[0].equals("cena")) { Cenas.pedir(srv, cli, arg); proximo(); }
         else if (q[0].equals("olha")) { cli.eu.yaw = cli.eu.pyaw = Float.parseFloat(v[1]); cli.eu.pitch = cli.eu.ppitch = Float.parseFloat(v[2]); proximo(); }
         else if (q[0].equals("digita")) { for (char c : arg.toCharArray()) keyTyped(c); proximo(); }
         else if (q[0].equals("cmd")) { cli.falar(arg); proximo(); }

@@ -19,6 +19,8 @@ public interface Desenho {
     void cheio(int ladrilho, float x0, float y0, float z0, float x1, float y1, float z1, int cor, int alfa, boolean luz);
     /** Feixe entre dois pontos relativos ao centro do bloco. */
     void feixe(float x0, float y0, float z0, float x1, float y1, float z1, float raio, int cor);
+    /** Construção solta (moinho, veículo) com o bloco de origem no centro da matriz atual; rpm move as peças dela. */
+    void montagem(com.triolevelup.sementerra.auto.Montagem q, float rpm);
     /** Segundos desde o início e fração do tick atual. */
     float tempo();
     float alfa();

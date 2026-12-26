@@ -34,6 +34,8 @@ public final class GameServer implements Runnable {
     /** Estatísticas do mundo. */
     public long quebras, colocados, mortes;
     final LinkedHashMap<Integer, WorldS> mundos = new LinkedHashMap<Integer, WorldS>();
+    /** Trabalhos de outras threads para rodar no próximo tick. */
+    public final java.util.concurrent.ConcurrentLinkedQueue<Runnable> tarefas = new java.util.concurrent.ConcurrentLinkedQueue<Runnable>();
     public final ArrayList<ServerPlayer> jogadores = new ArrayList<ServerPlayer>(); volatile int quantos;
     final Viagens viagens = new Viagens(this); Caos caosM; private Rede rede;
     final ExecutorService fabrica;
@@ -82,7 +84,7 @@ public final class GameServer implements Runnable {
         try { comecar(); } catch (Throwable e) { erro("abrir o mundo", e); }
         pronto = true; long prox = System.nanoTime(); int salvo = 0;
         while (rodando) {
-            receber(); long t = System.nanoTime(); if (t < prox) { LockSupport.parkNanos(Math.min(prox - t, 20000000L)); continue; }
+            receber(); for (Runnable r; (r = tarefas.poll()) != null; ) try { r.run(); } catch (Throwable e) { erro("tarefa", e); } long t = System.nanoTime(); if (t < prox) { LockSupport.parkNanos(Math.min(prox - t, 20000000L)); continue; }
             if (!pausado || jogadores.size() != 1) try { tick(); } catch (Throwable e) { erro("tick", e); } else if (salvo++ % 200 == 199) for (WorldS w : mundos.values()) w.salvarAlguns(20);
             float d = (System.nanoTime() - t) / 1e6f; ms += (d - ms) * 0.05f; prox += 50000000L; if (System.nanoTime() - prox > 1000000000L) prox = System.nanoTime();
         }
