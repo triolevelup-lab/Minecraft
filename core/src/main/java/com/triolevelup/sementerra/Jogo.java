@@ -23,6 +23,7 @@ import com.triolevelup.sementerra.render.Gfx;
 import com.triolevelup.sementerra.server.GameServer;
 import com.triolevelup.sementerra.server.Save;
 import com.triolevelup.sementerra.ui.Abertura;
+import com.triolevelup.sementerra.ui.Controle;
 import com.triolevelup.sementerra.ui.Hud;
 import com.triolevelup.sementerra.ui.Pincel;
 import com.triolevelup.sementerra.ui.Tela;
@@ -38,7 +39,7 @@ import java.util.ArrayList;
 /** O jogo: laço principal, telas, mundo aberto e entrada. */
 public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     public static final String VERSAO = "1.0";
-    public final Plataforma plat; public Opcoes op; public Cena cena; public Pincel p; public Ui ui; public Hud hud; public Toque toque; public Audio audio; private Abertura abertura;
+    public final Plataforma plat; public Opcoes op; public Cena cena; public Pincel p; public Ui ui; public Hud hud; public Toque toque; public Controle controle; public Audio audio; private Abertura abertura;
     /** Mundo aberto neste aparelho (null quando se joga no de outra pessoa). */
     public GameServer srv; public Cliente cli; public boolean vitrine;
     private final ArrayList<Tela> telas = new ArrayList<Tela>(); private long antes; private double acum; private volatile boolean pintado; private volatile Throwable falha; private boolean pronto; public double relogio; public float dt; public boolean semTela; private boolean presa, pedeFoto; private int descartaMouse;
@@ -52,7 +53,7 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     }
     private static String apelido(String a) { a = a == null ? "" : a.replaceAll("[^\\p{L}0-9]", ""); if (a.length() > 12) a = a.substring(0, 12); return a.isEmpty() ? "Jogador" + (int) (System.nanoTime() / 1000 % 900 + 100) : a; }
     private void aprontar() {
-        cena = new Cena(); p = new Pincel(cena); ui = new Ui(p); hud = new Hud(this); toque = new Toque(this); ui.toque = plat.celular(); ui.clique = new Runnable() { @Override public void run() { som2D(Som.CLIQUE, 0.6f, 1); } }; ui.teclado = new Ui.Teclado() { @Override public void mostrar(boolean v, String t) { plat.teclado(v); } }; audio.ligar(this); cena.mapa.pasta = new File(plat.pasta(), "mapas"); aplicar(); abertura.dispose(); abertura = null; pronto = true; abrir(new Telas.Titulo()); if (op.telaCheia) telaCheia(true);
+        cena = new Cena(); p = new Pincel(cena); ui = new Ui(p); hud = new Hud(this); toque = new Toque(this); controle = new Controle(this); ui.semTeclado = !plat.celular(); ui.toque = plat.celular(); ui.clique = new Runnable() { @Override public void run() { som2D(Som.CLIQUE, 0.6f, 1); } }; ui.teclado = new Ui.Teclado() { @Override public void mostrar(boolean v, String t) { plat.teclado(v); } }; audio.ligar(this); cena.mapa.pasta = new File(plat.pasta(), "mapas"); aplicar(); abertura.dispose(); abertura = null; pronto = true; abrir(new Telas.Titulo()); if (op.telaCheia) telaCheia(true);
     }
     /** Passa as opções para quem desenha e toca. */
     public void aplicar() { if (cena == null) return; cena.campo = op.campo; cena.dist = distancia(); cena.alcance = Opcoes.ALCANCES[op.horizonte]; cena.gama = op.brilho; cena.nuvens = op.nuvens; cena.vento = op.vento; cena.balanco = op.balanco; cena.particulas.limite = op.particulas == 0 ? 120 : op.particulas == 1 ? 700 : 2400; cena.raioChuva = op.particulas == 0 ? 5 : op.particulas == 1 ? 7 : 10; if (cli != null && !vitrine) cli.distancia(op.dist); if (!plat.celular()) { Gdx.graphics.setVSync(op.fps == 0); Gdx.graphics.setForegroundFPS(op.fps == 0 ? 0 : op.fps == 1 ? 60 : op.fps == 2 ? 120 : 0); } audio.volumes(op); }
@@ -95,13 +96,13 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     // ------------------------------------------------------------------ laço
     @Override public void render() {
         long ag = System.nanoTime(); dt = Math.min(0.25f, (ag - antes) / 1e9f); antes = ag; relogio += dt; if (falha != null && !pronto) { abertura.erro(falha); return; } if (!pronto) { if (pintado) aprontar(); else abertura.desenhar(dt); return; }
-        int L = Gdx.graphics.getBackBufferWidth(), A = Gdx.graphics.getBackBufferHeight(); if (L < 8 || A < 8) return; Tela t = tela();
+        int L = Gdx.graphics.getBackBufferWidth(), A = Gdx.graphics.getBackBufferHeight(); if (L < 8 || A < 8) return; controle.ler(dt); Tela t = tela();
         if (cli != null) { if (!vitrine) controles(); acum += dt; int n = 0; while (acum >= 0.05 && n++ < 8) { acum -= 0.05; passo(); if (cli == null) break; } if (acum > 0.4) acum = 0; } else acum = 0; float alfa = (float) Mth.clamp((float) (acum / 0.05), 0, 1);
         if (cli != null && vitrine) girarFundo(); if (cli != null && cli.w != null && !(t instanceof Telas.Carregando)) { cena.naEspera = false; cena.zoomAlvo = !vitrine && t == null && segurando(Opcoes.ZOOM) ? 0.28f : 1; cena.desenhar(cli, alfa, dt, L, A); if (srv != null && !vitrine) audio.ouvir(cli, dt); else audio.ouvir(vitrine ? null : cli, dt); } else { ceuVazio(L, A); if (cli != null && cli.w != null) { cena.naEspera = true; cena.preparando(cli, dt); } audio.ouvir(null, dt); }
         if (pedeFoto) { pedeFoto = false; foto(L, A); }
-        t = tela(); float e = escala(L, A, t); p.tempo = (float) (relogio % 3600); if (!escalaMouse) { ui.x = Gdx.input.getX() * (L / (float) Math.max(1, Gdx.graphics.getWidth())) / e; ui.y = Gdx.input.getY() * (A / (float) Math.max(1, Gdx.graphics.getHeight())) / e; } ui.tempo = p.tempo; ui.dt = dt; ui.agora = relogio; ui.segura = Gdx.input.isButtonPressed(Input.Buttons.LEFT) || ui.toque && Gdx.input.isTouched(); ui.dx = ui.x - ultX; ui.dy = ui.y - ultY; if (ui.desce) ui.dx = ui.dy = 0; ultX = ui.x; ultY = ui.y;
-        p.comecar(L, A, e); boolean mira = t == null; if (jogando() && !(t instanceof Telas.Carregando)) { if (!semTela || t != null) { float eh = escala(L, A, null); if (eh != e) p.escala(eh); hud.desenhar(alfa, mira && !semTela); if (mira && ui.toque) toque.desenhar(p); if (eh != e) p.escala(e); } }
-        if (t != null) { ui.comecar(); if (t.escurece() && (jogando() || vitrine) && !(t instanceof Telas.Titulo)) p.grad(0, 0, p.W, p.H, 0x080A10, jogando() ? 120 : 150, 0x080A10, jogando() ? 160 : 190); t.desenhar(ui); if (ui.dica != null) { ArrayList<String> q = new ArrayList<String>(); for (String s : ui.dica.split("\n")) q.add(s); ui.balao(q, ui.x, ui.y); } ui.terminar(); } else { ui.desce = ui.solta = ui.desceD = ui.desceM = false; ui.roda = 0; ui.escrito.setLength(0); ui.teclas.clear(); }
+        t = tela(); float e = escala(L, A, t); p.tempo = (float) (relogio % 3600); if (!escalaMouse) { ui.x = Gdx.input.getX() * (L / (float) Math.max(1, Gdx.graphics.getWidth())) / e; ui.y = Gdx.input.getY() * (A / (float) Math.max(1, Gdx.graphics.getHeight())) / e; } ui.tempo = p.tempo; ui.dt = dt; ui.agora = relogio; ui.rapido = false; ui.segura = Gdx.input.isButtonPressed(Input.Buttons.LEFT) || ui.toque && Gdx.input.isTouched(); ui.seguraD = Gdx.input.isButtonPressed(Input.Buttons.RIGHT); if (controle.usado && t != null) { controle.telas(ui, t, e, L, A, dt); if (tela() != t) { t = tela(); ui.desce = ui.solta = ui.segura = false; e = escala(L, A, t); } } else ui.controle = false; ui.dx = ui.x - ultX; ui.dy = ui.y - ultY; if (ui.desce) ui.dx = ui.dy = 0; ultX = ui.x; ultY = ui.y;
+        p.comecar(L, A, e); boolean mira = t == null; if (jogando() && !(t instanceof Telas.Carregando)) { if (!semTela || t != null) { float eh = escala(L, A, null); if (eh != e) p.escala(eh); hud.desenhar(alfa, mira && !semTela); if (mira && ui.toque) toque.desenhar(p); if (mira && controle.usado && op.dicas) hud.botoes(p); if (eh != e) p.escala(e); } }
+        if (t != null) { ui.comecar(); if (t.escurece() && (jogando() || vitrine) && !(t instanceof Telas.Titulo)) p.grad(0, 0, p.W, p.H, 0x080A10, jogando() ? 120 : 150, 0x080A10, jogando() ? 160 : 190); t.desenhar(ui); if (ui.dica != null) { ArrayList<String> q = new ArrayList<String>(); for (String s : ui.dica.split("\n")) q.add(s); ui.balao(q, ui.x, ui.y); } if (ui.controle) controle.ponteiro(p, ui); ui.terminar(); } else { ui.desce = ui.solta = ui.desceD = ui.desceM = false; ui.roda = 0; ui.escrito.setLength(0); ui.teclas.clear(); }
         if (srv != null && srv.ultimoErro != null && op.coordenadas) p.texto("§c" + srv.ultimoErro.split("\n")[0], 2, p.H - 10, 0xFF8080); p.fim(); prender();
         if (cli != null && cli.fim != null) { String m = cli.fim; boolean v = vitrine; largar(); if (!v) { trocar(new Telas.Titulo()); fundo(); if (!m.equals("saiu")) abrir(new Telas.Aviso("Você saiu do mundo", m)); } }
     }
@@ -116,12 +117,14 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     }
 
     // ------------------------------------------------------------------ controles
-    public boolean segurando(int acao) { int k = op.tecla[acao]; return k < 0 ? Gdx.input.isButtonPressed(k == -1 ? Input.Buttons.LEFT : k == -2 ? Input.Buttons.RIGHT : k == -3 ? Input.Buttons.MIDDLE : -k - 1) : k > 0 && Gdx.input.isKeyPressed(k); }
+    public boolean segurando(int acao) { int k = op.tecla[acao]; return controle.segurando(acao) || k < 0 ? Gdx.input.isButtonPressed(k == -1 ? Input.Buttons.LEFT : k == -2 ? Input.Buttons.RIGHT : k == -3 ? Input.Buttons.MIDDLE : -k - 1) : k > 0 && Gdx.input.isKeyPressed(k); }
     private void controles() {
         Controles c = cli.eu.ct; if (tela() != null) { c.frente = c.lado = 0; c.pulo = c.agachar = c.correr = c.atacar = c.usar = false; return; } c.autoPulo = op.autoPulo; c.raioLivre = false; boolean tq = ui.toque && toque.usado;
         if (tq) { toque.aplicar(c, dt); if (plat.celular()) teclasNoCelular(c); } else { c.frente = (segurando(Opcoes.FRENTE) ? 1 : 0) - (segurando(Opcoes.TRAS) ? 1 : 0); c.lado = (segurando(Opcoes.DIR) ? 1 : 0) - (segurando(Opcoes.ESQ) ? 1 : 0); c.pulo = segurando(Opcoes.PULO); c.agachar = segurando(Opcoes.AGACHA); c.correr = segurando(Opcoes.CORRE); c.atacar = segurando(Opcoes.ATACA); c.usar = segurando(Opcoes.USA); }
-        if (presa) { float s = 0.13f * op.sens * (cena.zoomAlvo < 1 ? 0.35f : 1); int dx = Gdx.input.getDeltaX(), dy = Gdx.input.getDeltaY(); if (descartaMouse > 0) descartaMouse--; else virar(dx * s, dy * s); }
+        if (presa) { float s = 0.13f * op.sens * (cena.zoomAlvo < 1 ? 0.35f : 1); int dx = Gdx.input.getDeltaX(), dy = Gdx.input.getDeltaY(); if (descartaMouse > 0) descartaMouse--; else virar(dx * s, dy * s); } if (controle.usado) controle.jogar(c, dt);
     }
+    /** Mostra ou esconde a seta do mouse. */
+    public void ponteiro(boolean v) { if (!plat.celular()) Gdx.graphics.setSystemCursor(v ? com.badlogic.gdx.graphics.Cursor.SystemCursor.Arrow : com.badlogic.gdx.graphics.Cursor.SystemCursor.None); }
     /** Gira a cabeça. */
     public void virar(float dx, float dy) { com.triolevelup.sementerra.client.Eu e = cli.eu; if (e.dormindo > 0) return; e.yaw += dx; e.pyaw += dx; e.pitch = Mth.clamp(e.pitch + (op.inverter ? -dy : dy), -90, 90); e.ppitch = e.pitch; }
     /** Teclado físico ligado ao celular (ou emulador no computador) funciona junto com o toque. */
@@ -129,10 +132,16 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     private void prender() { boolean v = !plat.celular() && jogando() && tela() == null && !(ui.toque && toque.usado); if (v != presa) { presa = v; Gdx.input.setCursorCatched(v); if (!v) Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2); descartaMouse = 3; } }
 
     private void apertou(int k) {
-        if (!jogando() || tela() != null) return; Controles c = cli.eu.ct; int[] t = op.tecla; if (k == t[Opcoes.ATACA]) { c.cliqueAtaque++; return; } if (k == t[Opcoes.USA]) { c.cliqueUso++; return; } if (k == t[Opcoes.PULO]) c.cliquePulo++;
-        if (k == t[Opcoes.INVENTARIO]) inventario(); else if (k == t[Opcoes.SOLTA]) cli.largarItem(Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT)); else if (k == t[Opcoes.FALA] || k == Input.Keys.ENTER) abrir(new Telas.Fala("")); else if (k == t[Opcoes.COMANDO]) abrir(new Telas.Fala("/")); else if (k == t[Opcoes.TROCA]) cli.trocarMaos(); else if (k == t[Opcoes.PEGA]) pegar(); else if (k == t[Opcoes.VISAO]) cena.visao = (cena.visao + 1) % 3;
-        else if (k == t[Opcoes.MAPA]) abrir(new Telas.Mapa()); else if (k == t[Opcoes.CONQUISTAS]) abrir(new Telas.Conquista()); else if (k == t[Opcoes.BESTIARIO]) abrir(new Telas.Bestiario()); else if (k == t[Opcoes.SEM_TELA]) semTela = !semTela; else if (k == t[Opcoes.FOTO]) pedeFoto = true; else if (k == t[Opcoes.NUMEROS]) op.coordenadas = !op.coordenadas; else if (k >= Input.Keys.NUM_1 && k <= Input.Keys.NUM_9) cli.eu.trocarMao(k - Input.Keys.NUM_1); else if (k == Input.Keys.ESCAPE || k == Input.Keys.BACK || k == Input.Keys.P) pausar();
-        else if (k == t[Opcoes.RECEITAS] && cli.eu.naMao() != null) abrir(new Telas.Receitas(cli.eu.naMao().item));
+        if (!jogando() || tela() != null) return; int[] t = op.tecla; if (k == t[Opcoes.ATACA]) { fazer(Opcoes.ATACA); return; } if (k == t[Opcoes.USA]) { fazer(Opcoes.USA); return; } if (k == t[Opcoes.PULO]) fazer(Opcoes.PULO); for (int a : ACOES) if (k == t[a]) { fazer(a); return; }
+        if (k == Input.Keys.ENTER) fazer(Opcoes.FALA); else if (k >= Input.Keys.NUM_1 && k <= Input.Keys.NUM_9) cli.eu.trocarMao(k - Input.Keys.NUM_1); else if (k == Input.Keys.ESCAPE || k == Input.Keys.BACK || k == Input.Keys.P) pausar();
+    }
+    private static final int[] ACOES = {Opcoes.INVENTARIO, Opcoes.SOLTA, Opcoes.FALA, Opcoes.COMANDO, Opcoes.TROCA, Opcoes.PEGA, Opcoes.VISAO, Opcoes.MAPA, Opcoes.CONQUISTAS, Opcoes.BESTIARIO, Opcoes.SEM_TELA, Opcoes.FOTO, Opcoes.NUMEROS, Opcoes.RECEITAS};
+    /** Faz uma ação do jogo, venha ela do teclado ou do controle. */
+    public void fazer(int a) {
+        switch (a) {
+            case Opcoes.ATACA: cli.eu.ct.cliqueAtaque++; break; case Opcoes.USA: cli.eu.ct.cliqueUso++; break; case Opcoes.PULO: cli.eu.ct.cliquePulo++; break; case Opcoes.INVENTARIO: inventario(); break; case Opcoes.SOLTA: cli.largarItem(Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT)); break; case Opcoes.FALA: abrir(new Telas.Fala("")); break; case Opcoes.COMANDO: abrir(new Telas.Fala("/")); break; case Opcoes.TROCA: cli.trocarMaos(); break; case Opcoes.PEGA: pegar(); break;
+            case Opcoes.VISAO: cena.visao = (cena.visao + 1) % 3; break; case Opcoes.MAPA: abrir(new Telas.Mapa()); break; case Opcoes.CONQUISTAS: abrir(new Telas.Conquista()); break; case Opcoes.BESTIARIO: abrir(new Telas.Bestiario()); break; case Opcoes.SEM_TELA: semTela = !semTela; break; case Opcoes.FOTO: pedeFoto = true; break; case Opcoes.NUMEROS: op.coordenadas = !op.coordenadas; break; case Opcoes.RECEITAS: if (cli.eu.naMao() != null) abrir(new Telas.Receitas(cli.eu.naMao().item)); break; default:
+        }
     }
     public void pausar() { abrir(new Telas.Pausa()); }
     public void inventario() { if (cli.eu.espectador()) return; cli.abrirInventario(); }
@@ -147,7 +156,7 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     // ------------------------------------------------------------------ entrada
     private float pxy(int v, boolean y) { return v * (y ? Gdx.graphics.getBackBufferHeight() / (float) Math.max(1, Gdx.graphics.getHeight()) : Gdx.graphics.getBackBufferWidth() / (float) Math.max(1, Gdx.graphics.getWidth())); }
     @Override public boolean keyDown(int k) {
-        if (!pronto) return false; if (k == Input.Keys.F11) { telaCheia(!op.telaCheia); op.gravar(); return true; } Tela t = tela(); if (t == null) { if (k != Input.Keys.BACK) toque.usado = toque.usado && plat.celular(); apertou(k); return true; } if (k == Input.Keys.V && (Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT))) { ui.escrito.append((char) 22); return true; }
+        if (!pronto) return false; if (k != Input.Keys.BACK) controle.largar(); if (k == Input.Keys.F11) { telaCheia(!op.telaCheia); op.gravar(); return true; } Tela t = tela(); if (t == null) { if (k != Input.Keys.BACK) toque.usado = toque.usado && plat.celular(); apertou(k); return true; } if (k == Input.Keys.V && (Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT))) { ui.escrito.append((char) 22); return true; }
         if (k == op.tecla[Opcoes.FOTO]) pedeFoto = true; if (t.tecla(k)) return true; if (k == Input.Keys.ESCAPE || k == Input.Keys.BACK) { if (!ui.foco().isEmpty() && k == Input.Keys.BACK) ui.foco(""); else t.voltar(); return true; } ui.teclas.add(k); return true;
     }
     @Override public boolean keyUp(int k) { return false; }
@@ -155,14 +164,14 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     /** Evita que a tecla que abriu a conversa apareça escrita nela. */
     public double abriuAgora;
     @Override public boolean touchDown(int x, int y, int q, int b) {
-        if (!pronto) return false; float X = pxy(x, false), Y = pxy(y, true); if (tela() == null && ui.toque && jogando() && (b == Input.Buttons.LEFT || plat.celular())) { toque.usado = true; toque.desce(q, X / p.E, Y / p.E); return true; } if (tela() == null) { apertou(b == Input.Buttons.LEFT ? -1 : b == Input.Buttons.RIGHT ? -2 : b == Input.Buttons.MIDDLE ? -3 : -b - 1); return true; }
+        if (!pronto) return false; controle.largar(); float X = pxy(x, false), Y = pxy(y, true); if (tela() == null && ui.toque && jogando() && (b == Input.Buttons.LEFT || plat.celular())) { toque.usado = true; toque.desce(q, X / p.E, Y / p.E); return true; } if (tela() == null) { apertou(b == Input.Buttons.LEFT ? -1 : b == Input.Buttons.RIGHT ? -2 : b == Input.Buttons.MIDDLE ? -3 : -b - 1); return true; }
         if (q > 0) return true; if (b == Input.Buttons.LEFT) { ui.desce = true; ultX = ui.x = X / p.E; ultY = ui.y = Y / p.E; } else if (b == Input.Buttons.RIGHT) ui.desceD = true; else if (b == Input.Buttons.MIDDLE) ui.desceM = true; return true;
     }
     @Override public boolean touchUp(int x, int y, int q, int b) { if (!pronto) return false; toque.sobe(q, pxy(x, false) / p.E, pxy(y, true) / p.E); if (q == 0 && b == Input.Buttons.LEFT) ui.solta = true; return true; }
     @Override public boolean touchCancelled(int x, int y, int q, int b) { return touchUp(x, y, q, b); }
     @Override public boolean touchDragged(int x, int y, int q) { if (!pronto) return false; if (tela() == null) toque.move(q, pxy(x, false) / p.E, pxy(y, true) / p.E); return true; }
-    @Override public boolean mouseMoved(int x, int y) { return false; }
-    @Override public boolean scrolled(float a, float b) { if (!pronto) return false; if (tela() != null) { ui.roda += b; return true; } if (jogando() && b != 0) cli.eu.trocarMao(cli.eu.mao + (b > 0 ? 1 : -1)); return true; }
+    @Override public boolean mouseMoved(int x, int y) { if (pronto && controle.usado && Math.abs(x - mouseX) + Math.abs(y - mouseY) > 4) controle.largar(); mouseX = x; mouseY = y; return false; } private int mouseX, mouseY;
+    @Override public boolean scrolled(float a, float b) { if (!pronto) return false; controle.largar(); if (tela() != null) { ui.roda += b; return true; } if (jogando() && b != 0) cli.eu.trocarMao(cli.eu.mao + (b > 0 ? 1 : -1)); return true; }
 
     // ------------------------------------------------------------------ palco
     @Override public void som(int n, double x, double y, double z, float v, float t) { audio.tocar(n, x, y, z, v, t); }

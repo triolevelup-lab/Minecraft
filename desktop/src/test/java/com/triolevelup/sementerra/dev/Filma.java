@@ -27,7 +27,7 @@ public final class Filma extends Jogo {
     Filma(Plataforma p) { super(p); }
     public static void main(String[] q) throws Exception {
         a = q; L = Integer.parseInt(q[0].split("x")[0]); A = Integer.parseInt(q[0].split("x")[1]); final boolean cel = q[1].equals("celular"); final File f = new File(q[2]); f.mkdirs();
-        Plataforma p = new Plataforma() { public File pasta() { return f; } public boolean celular() { return cel; } public void ouvirRede(boolean v) {} public void teclado(boolean v) {} public void vibrar(int ms) {} public String aparelho() { return System.getProperty("nome", "Tester"); } };
+        Plataforma p = new Plataforma() { public File pasta() { return f; } public String controle(float[] e, boolean[] b) { return lerPad(e, b); } public boolean celular() { return cel; } public void ouvirRede(boolean v) {} public void teclado(boolean v) {} public void vibrar(int ms) {} public String aparelho() { return System.getProperty("nome", "Tester"); } };
         Lwjgl3ApplicationConfiguration c = new Lwjgl3ApplicationConfiguration(); c.setTitle("filma"); c.setWindowedMode(L, A); c.setBackBufferConfig(8, 8, 8, 8, 24, 0, 0); c.useVsync(false); c.setForegroundFPS(0); if (System.getProperty("som") == null) c.disableAudio(true); new Lwjgl3Application(new Filma(p), c); System.exit(0);
     }
     @Override public void create() {
@@ -37,6 +37,9 @@ public final class Filma extends Jogo {
     }
     static int tecla(String s) { return s.equals("ESC") ? Input.Keys.ESCAPE : s.equals("ENTER") ? Input.Keys.ENTER : Input.Keys.valueOf(s); }
     void aperta(int x, int y) { mx = x; my = y; botao = true; touchDown(x, y, 0, 0); } void solta() { botao = false; touchUp(mx, my, 0, 0); }
+    static boolean pad; static final float[] padE = new float[6]; static final boolean[] padB = new boolean[16]; private static final String[] NB = {"A", "B", "X", "Y", "LB", "RB", "VOLTA", "INICIO", "L3", "R3", "CIMA", "DIR", "BAIXO", "ESQ", "LT", "RT"};
+    static int botao(String s) { for (int i = 0; i < NB.length; i++) if (NB[i].equals(s)) return i; throw new IllegalArgumentException(s); }
+    static String lerPad(float[] e, boolean[] b) { if (!pad) return null; System.arraycopy(padE, 0, e, 0, 6); System.arraycopy(padB, 0, b, 0, 14); if (padB[14]) e[4] = 1; if (padB[15]) e[5] = 1; return "Controle de teste"; }
     void proximo() { i++; fase = 0; passoIni = relogio; }
     @Override public void render() {
         super.render(); if (ui != null && ui.registro == null) ui.registro = new ArrayList<Object[]>(); if ((System.nanoTime() - t0) / 1e9 > Double.parseDouble(System.getProperty("limite", "110"))) { System.out.println("tempo esgotado em " + a[i]); System.exit(2); } if (i >= a.length) { Gdx.app.exit(); return; }
@@ -69,6 +72,8 @@ public final class Filma extends Jogo {
         else if (q[0].equals("horizonte")) { op.horizonte = Integer.parseInt(arg); aplicar(); proximo(); }
         else if (q[0].equals("dist")) { op.dist = Integer.parseInt(arg); aplicar(); proximo(); }
         else if (q[0].equals("medir")) { if (fase == 1) { med0 = System.nanoTime(); medN = 0; medD = medT = 0; } medN++; medD += com.triolevelup.sementerra.render.Gfx.desenhos; medT += com.triolevelup.sementerra.render.Gfx.triangulos; if (t >= Double.parseDouble(arg)) { System.gc(); Runtime r = Runtime.getRuntime(); System.out.printf(java.util.Locale.ROOT, "%.1f qps, %d desenhos, %d mil triangulos, %s, memoria %d MB%n", medN * 1e9 / (System.nanoTime() - med0), medD / medN, medT / medN / 1000, cena.longe(), r.totalMemory() - r.freeMemory() >> 20); proximo(); } }
+        else if (q[0].equals("pad")) { if (fase == 1) { pad = true; padB[botao(v[1])] = true; } if (t >= (v.length > 2 ? Double.parseDouble(v[2]) : 0.08) && fase > 2) { padB[botao(v[1])] = false; if (fase > 5) proximo(); } }
+        else if (q[0].equals("eixo")) { if (fase == 1) { pad = true; for (int k = 0; k < 6; k++) padE[k] = v.length > k + 2 ? Float.parseFloat(v[k + 2]) : 0; } if (t >= Double.parseDouble(v[1])) { java.util.Arrays.fill(padE, 0); proximo(); } }
         else if (q[0].equals("visao")) { cena.visao = Integer.parseInt(arg); proximo(); }
         else if (q[0].equals("lista")) { lista(); proximo(); }
         else if (q[0].equals("diz")) { System.out.println("tela=" + (tela() == null ? "nenhuma" : tela().getClass().getSimpleName()) + (cli != null && cli.w != null ? " pos=" + cli.eu.x + "," + cli.eu.y + "," + cli.eu.z + " vida=" + cli.eu.vida + " mao=" + (cli.eu.naMao() == null ? "-" : cli.eu.naMao().nome()) : "") + " qps=" + Gdx.graphics.getFramesPerSecond() + " E=" + p.E); proximo(); }

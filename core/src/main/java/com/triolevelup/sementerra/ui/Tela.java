@@ -16,6 +16,8 @@ public abstract class Tela {
     public void voltar() { j.fechar(this); }
     /** Tecla apertada; devolve true se usou. */
     public boolean tecla(int k) { return false; }
+    /** LB/RB no controle: aba ou página vizinha. */
+    public void lado(int d) {}
     public void fechou() {}
     /** Tamanho mínimo que precisa caber (0 = tanto faz). */
     public float larguraMin() { return 316; } public float alturaMin() { return 176; }

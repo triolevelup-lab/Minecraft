@@ -18,7 +18,9 @@ public class DesktopLauncher {
     }
     static final class Pc implements Plataforma {
         private final File f = DesktopLauncher.pasta(); Pc() { if (!f.isDirectory() && !f.mkdirs()) System.err.println("Sem acesso a " + f); }
-        @Override public File pasta() { return f; } @Override public boolean celular() { return false; } @Override public void ouvirRede(boolean v) {} @Override public void teclado(boolean v) {} @Override public void vibrar(int ms) {} @Override public String aparelho() { return System.getProperty("user.name", ""); }
+        @Override public File pasta() { return f; } @Override public boolean celular() { return false; } @Override public void ouvirRede(boolean v) {} @Override public void teclado(boolean v) {} @Override public void vibrar(int ms) {}
+        private ControlePc ctl; @Override public String controle(float[] e, boolean[] b) { if (ctl == null) ctl = new ControlePc(); return ctl.ler(e, b); }
+        @Override public String aparelho() { return System.getProperty("user.name", ""); }
     }
     static Lwjgl3ApplicationConfiguration config() {
         Lwjgl3ApplicationConfiguration c = new Lwjgl3ApplicationConfiguration(); c.setTitle("Sementerra"); c.setWindowedMode(1280, 720); c.setMaximized(true); c.setWindowSizeLimits(480, 300, -1, -1); c.setBackBufferConfig(8, 8, 8, 8, 24, 0, 0); c.useVsync(true); c.setForegroundFPS(0); c.setIdleFPS(30); c.setAudioConfig(8, 1024, 5);

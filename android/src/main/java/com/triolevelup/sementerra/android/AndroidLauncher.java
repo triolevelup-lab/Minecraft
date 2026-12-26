@@ -4,6 +4,8 @@ import android.content.Context;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.WindowManager;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.android.AndroidApplication;
@@ -26,7 +28,11 @@ public class AndroidLauncher extends AndroidApplication implements Plataforma {
     /** Sem esta trava, muitos aparelhos descartam os avisos da rede para poupar bateria. */
     @Override public synchronized void ouvirRede(boolean v) { try { if (v && trava == null) { WifiManager w = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE); trava = w.createMulticastLock("sementerra"); trava.setReferenceCounted(true); } if (trava != null) if (v) trava.acquire(); else if (trava.isHeld()) trava.release(); } catch (RuntimeException e) { Gdx.app.error("rede", String.valueOf(e)); } }
     @Override public void teclado(boolean v) { Gdx.input.setOnscreenKeyboardVisible(v); }
-    @Override public void vibrar(int ms) { try { Gdx.input.vibrate(ms); } catch (RuntimeException e) { Gdx.app.error("vibrar", String.valueOf(e)); } }
+    private final ControleDroide ctl = new ControleDroide();
+    @Override public String controle(float[] e, boolean[] b) { return ctl.ler(e, b); }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) { return ctl.tecla(e) || super.dispatchKeyEvent(e); }
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) { return ctl.movimento(e) || super.dispatchGenericMotionEvent(e); }
+    @Override public void vibrar(int ms) { try { if (!ctl.vibrar(ms)) Gdx.input.vibrate(ms); } catch (RuntimeException e) { Gdx.app.error("vibrar", String.valueOf(e)); } }
     @Override public String aparelho() { return Build.MODEL == null ? "" : Build.MODEL; }
     @Override protected void onDestroy() { ouvirRede(false); super.onDestroy(); }
 }
