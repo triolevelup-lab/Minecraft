@@ -50,7 +50,7 @@ public final class Art {
         int[] p = p(cor); poly(c, a(p[3]), 3, 3, 13, 3, 13, 13, 3, 13); for (int y = 3; y < 13; y++) for (int x = 3; x < 13; x++) if ((x + y) % 7 < 2) c.set(x, y, a(p[4])); for (int i = 3; i < 13; i++) { c.set(i, 12, a(p[1])); c.set(12, i, a(p[1])); }
         c.set(4, 4, a(p[0])); c.set(11, 4, a(p[0])); c.set(4, 11, a(p[0])); c.set(11, 11, a(p[0])); fim(c, cor);
     }
-    public static void engrenagem(Canvas c, int cor) { int[] p = p(cor); Mach.engrenagem(c, 7.5f, 7.5f, 6.8f, 8, p[2], p[1], p[4]); fim(c, cor); }
+    public static void engrenagem(Canvas c, int cor) { int[] p = p(cor); Mach.engrenagem(c, 7.5f, 7.5f, 6.8f, 8, a(p[2]), a(p[1]), a(p[4])); fim(c, cor); }
     public static void bobina(Canvas c, int cor) {
         int[] p = p(cor); c.rect(4, 2, 11, 3, a(0x8A6438)); c.rect(4, 12, 11, 13, a(0x6A4A28)); for (int y = 4; y < 12; y++) for (int x = 5; x < 11; x++) c.set(x, y, a(p[(y & 1) == 0 ? 4 - (x - 5) / 2 : 1])); c.line(11, 11, 14, 14, a(p[3])); fim(c, cor);
     }
