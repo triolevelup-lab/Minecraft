@@ -29,10 +29,10 @@ final class Mao {
         else if (uso && it instanceof Tools.Arco) { float k = Math.min(1, q / 20f); k = (k * k + k * 2) / 3; float tr = k > 0.1f ? Mth.sin((q - 2) * 1.3f) * (k - 0.1f) * 0.006f : 0; M.mover(t, l * (0.30f - k * 0.05f), -0.34f + tr, -0.62f - k * 0.02f); M.ry(t, l * 10); M.rz(t, l * -8); M.escala(t, 1, 1, 1 + k * 0.1f); }
         else if (it.escudo) { boolean bl = eu.bloqueando; M.mover(t, l * (bl ? 0.28f : 0.62f), (bl ? -0.36f : -0.62f) + desce, -0.72f); M.ry(t, l * (bl ? 8 : 38)); }
         else { M.mover(t, l * -0.4f * s1, 0.2f * Mth.sin(r * Mth.TAU), -0.2f * Mth.sin(g * Mth.PI)); M.mover(t, l * 0.56f, -0.52f + desce, -0.72f); float f = Mth.sin(g * g * Mth.PI); M.ry(t, l * (45 - f * 20)); M.rz(t, l * s1 * -20); M.rx(t, s1 * -80); M.ry(t, l * -45); }
-        if (it.escudo) { M.escala(t, 0.95f); M.escala(t, 1, 1, 1.5f); } else if (it instanceof Tools.Arco) { M.mover(t, 0, 0.12f, -0.1f); M.ry(t, l * 80); M.rz(t, 45 + 90); M.escala(t, 0.8f); }
-        else if (chato && (it.empunha || it.ferramenta > 0)) { M.mover(t, l * 0.02f, 0.05f, 0.05f); M.ry(t, l > 0 ? 82 : 98); M.rz(t, 14); float k = 0.86f + it.alcance * 0.12f; M.escala(t, k); M.mover(t, 0.12f, 0.24f, 0); }
-        else if (chato) { M.mover(t, l * -0.02f, 0.12f, 0); M.ry(t, l > 0 ? 66 : 114); M.rz(t, 6); M.escala(t, 0.56f); }
-        else { M.mover(t, 0, 0.06f, 0); M.ry(t, 45); M.escala(t, 0.42f); }
+        if (it.escudo) { M.escala(t, 0.95f); M.escala(t, 1, 1, 1.5f); } else if (it instanceof Tools.Arco) { M.mover(t, 0, 0.14f, -0.06f); M.ry(t, l * 62); M.rz(t, 45 + 90); M.escala(t, 0.78f); }
+        else if (chato && (it.empunha || it.ferramenta > 0)) { M.mover(t, l * 0.02f, 0.05f, 0.05f); M.ry(t, l > 0 ? 82 : 98); M.rz(t, 14); float k = 0.74f + it.alcance * 0.10f; M.escala(t, k); M.mover(t, 0.12f, 0.24f, 0); }
+        else if (chato) { M.mover(t, l * -0.06f, 0.15f, 0); M.ry(t, l > 0 ? 34 : 146); M.rz(t, 6); M.escala(t, 0.52f); }
+        else { M.mover(t, 0, 0.13f, 0); M.ry(t, 45); M.escala(t, 0.44f); }
         c.criaturas.item(c.criaturas.itens.de(s), t, 255);
     }
 

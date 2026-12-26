@@ -33,6 +33,8 @@ public final class Data {
     public String s(String k) { return s(k, ""); }
     public String s(String k, String d) { Object o = m.get(k); return o instanceof String ? (String) o : d; }
     public byte[] bytes(String k) { Object o = m.get(k); return o instanceof byte[] ? (byte[]) o : null; }
+    public Data put(String k, int[] v) { StringBuilder b = new StringBuilder(); for (int i = 0; i < v.length; i++) b.append(i > 0 ? "," : "").append(v[i]); m.put(k, b.toString()); return this; }
+    public int[] ints(String k) { String t = s(k); if (t.isEmpty()) return null; String[] q = t.split(","); int[] r = new int[q.length]; try { for (int i = 0; i < r.length; i++) r[i] = Integer.parseInt(q[i]); } catch (NumberFormatException e) { return null; } return r; }
     public Data data(String k) { Object o = m.get(k); return o instanceof Data ? (Data) o : null; }
     @SuppressWarnings("unchecked")
     public List<Data> list(String k) { Object o = m.get(k); return o instanceof List ? (List<Data>) o : new ArrayList<Data>(); }

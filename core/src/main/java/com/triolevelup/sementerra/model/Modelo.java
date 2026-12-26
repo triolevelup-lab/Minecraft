@@ -33,5 +33,9 @@ public final class Modelo {
             for (int l = 0; l < 12; l += 4) { float p0 = p[l], p1 = p[l + 1], p2 = p[l + 2]; m[l] = p0 * r00 + p1 * r10 + p2 * r20; m[l + 1] = p0 * r01 + p1 * r11 + p2 * r21; m[l + 2] = p0 * r02 + p1 * r12 + p2 * r22; m[l + 3] = p0 * x + p1 * y + p2 * z + p[l + 3]; }
         }
     }
+    private float larg = -1, alto = -1;
+    /** Tamanho do modelo parado, em pixels (para caber em caixas da interface). */
+    public float largura() { medir(); return larg; } public float altura() { medir(); return alto; }
+    private void medir() { if (larg >= 0) return; zerar(); matrizes(com.triolevelup.sementerra.util.M.ident(new float[12])); float r = 1, y1 = 1; for (Osso o : ossos) for (int i = 0; i < o.n; i++) { Caixa c = o.cx[i]; for (int k = 0; k < 8; k++) { float x = (k & 1) == 0 ? c.x0 : c.x1, y = (k & 2) == 0 ? c.y0 : c.y1, z = (k & 4) == 0 ? c.z0 : c.z1; float[] m = o.m; float X = m[0] * x + m[1] * y + m[2] * z + m[3], Y = m[4] * x + m[5] * y + m[6] * z + m[7], Z = m[8] * x + m[9] * y + m[10] * z + m[11]; r = Math.max(r, X * X + Z * Z); y1 = Math.max(y1, Y); } } larg = Mth.sqrt(r) * 2; alto = y1; }
     public Osso acha(int papel, int lado) { for (Osso o : ossos) if (o.papel == papel && o.lado == lado) return o; return null; }
 }

@@ -123,7 +123,7 @@ public final class Mesher implements BlockView {
 
     public void cubo(Block b, int x, int y, int z, int i, int meta) {
         int corTopo = tinta(b, x, z), extra = Blocks.franja[b.id];
-        boolean aceso = b.emite() && b.luz(meta) != 0;
+        boolean aceso = b.emite() && b.luz(meta) != 0; int sorte = b.varia == 0 ? 0 : sorte(x, y, z);
         for (int d = 0; d < 6; d++) {
             int viz = i + OFF[d], cor = extra != 0 && d != 1 ? 0xFFFFFF : corTopo;
             if (esconde(b, ids[viz])) continue;
@@ -138,7 +138,8 @@ public final class Mesher implements BlockView {
                 vl[v] = soma;
                 va[v] = aceso ? 1f : SOMBRA[a1 && a2 ? 0 : 3 - (a1 ? 1 : 0) - (a2 ? 1 : 0) - (a3 ? 1 : 0)];
             }
-            face(b.camada, d, x * 16, y * 16, z * 16, x * 16 + 16, y * 16 + 16, z * 16 + 16, 0, 0, 16, 16, b.face(meta, d), b.giro(meta, d), cor, aceso, b.vento == Block.V_FOLHA ? 1 : 0);
+            int gi = b.giro(meta, d); boolean esp = false; if (b.varia != 0) { int q = sorte >> d * 3; esp = (q & 1) != 0; gi += b.varia == 2 ? q >> 1 & 3 : q & 2; }
+            face(b.camada, d, x * 16, y * 16, z * 16, x * 16 + 16, y * 16 + 16, z * 16 + 16, esp ? 16 : 0, 0, esp ? 0 : 16, 16, b.face(meta, d), gi, cor, aceso, b.vento == Block.V_FOLHA ? 1 : 0);
         }
         if (extra != 0) for (int d = 2; d < 6; d++) { // franja de grama por cima da terra
             int viz = i + OFF[d];
@@ -148,6 +149,9 @@ public final class Mesher implements BlockView {
             face(Block.RECORTE, d, x * 16, y * 16, z * 16, x * 16 + 16, y * 16 + 16, z * 16 + 16, 0, 0, 16, 16, extra, 0, Blocks.franjaTinta[b.id] ? corGrama[z << 4 | x] : 0xFFFFFF, false, 0);
         }
     }
+
+    /** Número fixo de cada posição, para girar e espelhar texturas naturais. */
+    private static int sorte(int x, int y, int z) { int h = x * 73856093 ^ y * 19349663 ^ z * 83492791; h = (h ^ h >>> 13) * 0x5BD1E995; h ^= h >>> 15; h *= 0x27D4EB2D; return h ^ h >>> 13; }
 
     /** Escreve uma face usando vl/va já preenchidos. Coordenadas em 1/16 de bloco, uv em pixels do ladrilho. */
     private void face(int camada, int d, float x0, float y0, float z0, float x1, float y1, float z1, float u0, float v0, float u1, float v1, int tile, int giro, int cor, boolean aceso, int onda) {
@@ -299,6 +303,7 @@ public final class Mesher implements BlockView {
             float fx = (nw + sw) - (ne + se), fz = (nw + ne) - (sw + se);
             int giro = 0, tile = b.tex[1];
             if (Math.abs(fx) + Math.abs(fz) > 0.6f) { tile = b.tex[2]; giro = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? 3 : 1) : (fz > 0 ? 2 : 0); }
+            else if (b.varia != 0) giro = sorte(x, y, z) & 3;
             int l = esp(luz[i + OFF[1]] & 0xFFFF) * 4; if (Blocks.ALL[ids[i + OFF[1]]].opacidade >= 15) l = cl;
             int guarda = cl; cl = l;
             Out o = out[camada]; o.need(40);

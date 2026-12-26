@@ -1,0 +1,23 @@
+package com.triolevelup.sementerra.ui;
+
+import com.triolevelup.sementerra.Jogo;
+
+/** Uma tela aberta por cima do mundo (ou do fundo do título). */
+public abstract class Tela {
+    protected Jogo j;
+    /** Congela o mundo quando se joga sozinho. */
+    public boolean pausa() { return false; }
+    /** Esconde o que estiver atrás? */
+    public boolean escurece() { return true; }
+    public void abriu() {}
+    public void tick() {}
+    public abstract void desenhar(Ui u);
+    /** Esc ou botão voltar. */
+    public void voltar() { j.fechar(this); }
+    /** Tecla apertada; devolve true se usou. */
+    public boolean tecla(int k) { return false; }
+    public void fechou() {}
+    /** Tamanho mínimo que precisa caber (0 = tanto faz). */
+    public float larguraMin() { return 316; } public float alturaMin() { return 176; }
+    public final Tela com(Jogo j) { this.j = j; return this; }
+}

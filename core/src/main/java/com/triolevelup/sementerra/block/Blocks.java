@@ -538,6 +538,12 @@ public final class Blocks {
     // ------------------------------------------------------------------ início
     private static boolean pronto;
 
+    /** Blocos naturais viram e espelham a textura conforme o lugar, para não formar listras repetidas. */
+    private static void variar() {
+        String livres = " granito diorito andesito tufo rocha_ignea pedra_vazia micelita lunarito latonita cristalito quartzito prismita sonholita "; for (Rocha r : ROCHAS) { Block b = get(r.key); if (b.orient == Block.O_NADA) b.varia = livres.contains(" " + r.key + " ") ? 2 : 1; }
+        for (Block b : MAPA.values()) { String f = b.familia; if (b.shape != Shapes.CUBO || b.orient != Block.O_NADA) continue; if (f.equals("solo") || f.equals("areia") || f.equals("turfa") || f.equals("folhas")) b.varia = 2; else if (f.equals("minerio")) b.varia = 1; }
+        for (String k : new String[]{"cascalho", "argila", "neve", "lama", "musgo", "lava", "terra", "gelo", "pedregulho"}) { Block b = MAPA.get(k); if (b != null) b.varia = 2; }
+    }
     public static synchronized void init() {
         if (pronto) return;
         pronto = true;
@@ -545,6 +551,6 @@ public final class Blocks {
         rochas(); madeiras(); cores(); minerios(); natureza(); cultivos(); dimensoes(); decoracao();
         Stations.registrar();
         com.triolevelup.sementerra.auto.AutoBlocks.registrar();
-        for (int i = 0; i < MAX; i++) { if (ALL[i] == null) ALL[i] = AR; escuro[i] = ALL[i].opaco && ALL[i].cheio; }
+        variar(); for (int i = 0; i < MAX; i++) { if (ALL[i] == null) ALL[i] = AR; escuro[i] = ALL[i].opaco && ALL[i].cheio; }
     }
 }

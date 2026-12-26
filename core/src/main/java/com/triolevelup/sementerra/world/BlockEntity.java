@@ -19,6 +19,8 @@ public abstract class BlockEntity {
     public void animar(float dt) {}
     /** Desenha as peças que se mexem (só no cliente, a cada quadro). */
     public void desenhar(Desenho d) {}
+    /** Texto atual do campo de escrever do menu (null = vazio). */
+    public String textoCampo() { return null; }
     /** Tem algo para desenhar? */
     public boolean desenha() { return false; }
     public void salvar(Data d) {}

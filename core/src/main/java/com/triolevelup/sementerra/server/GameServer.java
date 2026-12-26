@@ -40,6 +40,8 @@ public final class GameServer implements Runnable {
     private final ConcurrentLinkedQueue<Conn> novos = new ConcurrentLinkedQueue<Conn>(); private final ArrayList<Conn> mudos = new ArrayList<Conn>(); private final Map<Conn, Long> desde = new HashMap<Conn, Long>();
     private volatile boolean rodando = true, pausado; private volatile Thread th; private int eid = 1; private Data info;
     /** Tempo médio de um passo, em milissegundos. */
+    /** Mundo de enfeite (fundo do título): nada vai para o disco. */
+    public volatile boolean descartavel;
     public volatile float ms; public volatile boolean pronto, terminou;
 
     /** Abre (ou começa) o mundo guardado na pasta. */
@@ -84,7 +86,7 @@ public final class GameServer implements Runnable {
             if (!pausado || jogadores.size() != 1) try { tick(); } catch (Throwable e) { erro("tick", e); } else if (salvo++ % 200 == 199) for (WorldS w : mundos.values()) w.salvarAlguns(20);
             float d = (System.nanoTime() - t) / 1e6f; ms += (d - ms) * 0.05f; prox += 50000000L; if (System.nanoTime() - prox > 1000000000L) prox = System.nanoTime();
         }
-        fecharRede(); for (ServerPlayer p : new ArrayList<ServerPlayer>(jogadores)) { p.manda(Conn.msg(Msg.TCHAU).str("O anfitrião fechou o mundo")); salvarJogador(p); } for (WorldS w : mundos.values()) w.salvarTudo(); salvarInfo(); for (ServerPlayer p : jogadores) p.c.fechar("O anfitrião fechou o mundo"); fabrica.shutdownNow(); save.fechar(); terminou = true;
+        fecharRede(); for (ServerPlayer p : new ArrayList<ServerPlayer>(jogadores)) { p.manda(Conn.msg(Msg.TCHAU).str("O anfitrião fechou o mundo")); salvarJogador(p); } if (!descartavel) { for (WorldS w : mundos.values()) w.salvarTudo(); salvarInfo(); } for (ServerPlayer p : jogadores) p.c.fechar("O anfitrião fechou o mundo"); fabrica.shutdownNow(); save.fechar(); terminou = true;
     }
     private void comecar() { WorldS w = mundo(0); if (!info.has("nx")) { int[] n = w.ger.nascimento(); nx = n[0]; ny = n[1]; nz = n[2]; info.put("nx", nx).put("ny", ny).put("nz", nz); } else { nx = info.i("nx"); ny = info.i("ny"); nz = info.i("nz"); } }
 
@@ -152,7 +154,7 @@ public final class GameServer implements Runnable {
     void chefeCaiu(WorldS w, Mob m, Player p) { falar(m.nome() + (p == null ? " foi derrotado!" : " foi derrotado por " + p.nome() + "!")); }
 
     // ------------------------------------------------------------------ salvar
-    private void salvarJogador(ServerPlayer p) { if (p.w == null) return; Data d = new Data(); p.salvar(d); if (p.vida <= 0) { int[] n = nascimento(p); d.put("vida", p.vidaMax).put("fome", 20).put("dim", n[3]).put("x", n[0] + 0.5).put("y", (double) (n[1] < 0 ? ny : n[1])).put("z", n[2] + 0.5); if (hardcore) d.put("modo", Player.ESPECTADOR); } save.gravarDados("jogadores/" + Save.limpo(p.nick) + ".dat", d); }
+    private void salvarJogador(ServerPlayer p) { if (p.w == null || descartavel) return; Data d = new Data(); p.salvar(d); if (p.vida <= 0) { int[] n = nascimento(p); d.put("vida", p.vidaMax).put("fome", 20).put("dim", n[3]).put("x", n[0] + 0.5).put("y", (double) (n[1] < 0 ? ny : n[1])).put("z", n[2] + 0.5); if (hardcore) d.put("modo", Player.ESPECTADOR); } save.gravarDados("jogadores/" + Save.limpo(p.nick) + ".dat", d); }
     private void salvarInfo() {
         info.put("nome", nome).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dificuldade).put("cmd", trapacas).put("tempo", tempo).put("hora", hora).put("clima", clima).put("tClima", tClima).put("rItens", manterItens).put("rFogo", fogoEspalha).put("rExp", explosoesQuebram).put("rPvp", pvp).put("rMon", monstros).put("eQ", quebras).put("eC", colocados).put("eM", mortes).put("jogado", System.currentTimeMillis()); save.gravarDados("mundo.dat", info);
     }

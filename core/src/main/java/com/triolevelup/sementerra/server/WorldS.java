@@ -101,7 +101,7 @@ public final class WorldS extends World {
     }
 
     /** Grava a coluna se ela difere do que o gerador faria. */
-    void guardar(Chunk c, boolean saindo) {
+    void guardar(Chunk c, boolean saindo) { if (s.descartavel) return;
         List<Data> ents = new ArrayList<Data>(); for (Entity e : entidades) if (!(e instanceof Player) && !e.morta && e.persiste() && e.bx() >> 4 == c.cx && e.bz() >> 4 == c.cz && !(e.montaria instanceof Player)) try { ents.add(Entidades.paraDados(e)); } catch (RuntimeException f) { s.erro("salvar criatura", f); }
         if (!c.modificado && ents.isEmpty()) return;
         List<Data> bes = new ArrayList<Data>(); for (BlockEntity b : c.bes.values()) { Data d = new Data(); try { b.salvar(d); } catch (RuntimeException f) { s.erro("salvar " + b.bloco.key, f); } if (!d.m.isEmpty()) bes.add(d.put("x", b.x).put("y", b.y).put("z", b.z)); }

@@ -1,0 +1,4 @@
+package com.triolevelup.sementerra.dev;
+import com.triolevelup.sementerra.item.*;
+import java.util.*;
+public final class Abas { public static void main(String[] a) throws Exception { System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8")); Items.init(); TreeMap<Integer, List<String>> m = new TreeMap<Integer, List<String>>(); for (Item i : Items.ALL) { List<String> l = m.get(i.aba); if (l == null) m.put(i.aba, l = new ArrayList<String>()); l.add(i.key); } for (Map.Entry<Integer, List<String>> e : m.entrySet()) { List<String> l = e.getValue(); System.out.println(e.getKey() + " (" + l.size() + "): " + l.subList(0, Math.min(14, l.size())) + " ... " + l.subList(Math.max(0, l.size() - 6), l.size())); } TreeMap<String,Integer> est = new TreeMap<String,Integer>(); for (Recipe r : Recipes.ALL) { Integer n = est.get(r.est); est.put(r.est, n == null ? 1 : n + 1); } System.out.println(est); } }

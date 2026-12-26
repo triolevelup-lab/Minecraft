@@ -1,0 +1,68 @@
+package com.triolevelup.sementerra.dev;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.PixmapIO;
+import com.triolevelup.sementerra.Jogo;
+import com.triolevelup.sementerra.Plataforma;
+import com.triolevelup.sementerra.ui.Telas;
+import java.io.File;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.HashSet;
+
+/**
+ * Joga sozinho seguindo um roteiro e fotografa as telas. Uso: Filma LxA pc|celular pasta passos...
+ * titulo | mundo | espera:s | clica:texto | toca:x:y | arrasta:x0:y0:x1:y1 | tecla:E | segura:W:s | olha:dx:dy | digita:texto | cmd:/... | foto:arq | lista | fim
+ */
+public final class Filma extends Jogo {
+    static String[] a; static int L, A; int i = 3; double fimPasso = -1; long t0 = System.nanoTime(); final HashSet<Integer> teclas = new HashSet<Integer>(); int mx = 100, my = 100, ddx, ddy; boolean botao; int fase; double passoIni;
+    Filma(Plataforma p) { super(p); }
+    public static void main(String[] q) throws Exception {
+        a = q; L = Integer.parseInt(q[0].split("x")[0]); A = Integer.parseInt(q[0].split("x")[1]); final boolean cel = q[1].equals("celular"); final File f = new File(q[2]); f.mkdirs();
+        Plataforma p = new Plataforma() { public File pasta() { return f; } public boolean celular() { return cel; } public void ouvirRede(boolean v) {} public void teclado(boolean v) {} public void vibrar(int ms) {} public String aparelho() { return "Tester"; } };
+        Lwjgl3ApplicationConfiguration c = new Lwjgl3ApplicationConfiguration(); c.setTitle("filma"); c.setWindowedMode(L, A); c.setBackBufferConfig(8, 8, 8, 8, 24, 0, 0); c.useVsync(false); c.setForegroundFPS(0); if (System.getProperty("som") == null) c.disableAudio(true); new Lwjgl3Application(new Filma(p), c); System.exit(0);
+    }
+    @Override public void create() {
+        final Input real = Gdx.input; Gdx.input = (Input) Proxy.newProxyInstance(Filma.class.getClassLoader(), new Class<?>[]{Input.class}, new InvocationHandler() { @Override public Object invoke(Object o, Method m, Object[] v) throws Throwable {
+            String n = m.getName(); if (n.equals("getX")) return mx; if (n.equals("getY")) return my; if (n.equals("getDeltaX")) { int d = ddx; ddx = 0; return d; } if (n.equals("getDeltaY")) { int d = ddy; ddy = 0; return d; } if (n.equals("isTouched")) return botao; if (n.equals("isButtonPressed")) return botao && (Integer) v[0] == 0; if (n.equals("isKeyPressed")) return teclas.contains((Integer) v[0]); if (n.startsWith("setCursor")) return null; try { return m.invoke(real, v); } catch (InvocationTargetException e) { throw e.getCause(); } } });
+        super.create();
+    }
+    static int tecla(String s) { return s.equals("ESC") ? Input.Keys.ESCAPE : s.equals("ENTER") ? Input.Keys.ENTER : Input.Keys.valueOf(s); }
+    void aperta(int x, int y) { mx = x; my = y; botao = true; touchDown(x, y, 0, 0); } void solta() { botao = false; touchUp(mx, my, 0, 0); }
+    void proximo() { i++; fase = 0; passoIni = relogio; }
+    @Override public void render() {
+        super.render(); if (ui != null && ui.registro == null) ui.registro = new ArrayList<Object[]>(); if ((System.nanoTime() - t0) / 1e9 > Double.parseDouble(System.getProperty("limite", "110"))) { System.out.println("tempo esgotado em " + a[i]); System.exit(2); } if (i >= a.length) { Gdx.app.exit(); return; }
+        String s = a[i]; String[] q = s.split(":", 2), v = s.split(":"); String arg = q.length > 1 ? q[1] : ""; double t = relogio - passoIni; fase++;
+        if (q[0].equals("titulo")) { if (tela() instanceof Telas.Titulo && (!arg.isEmpty() || cli == null || cli.w != null && cli.carregado(4) >= 1 && cena.pendentes() < 5) && (t > 1.5 || !arg.isEmpty())) { System.out.println("titulo em " + (System.nanoTime() - t0) / 1000000 + " ms"); proximo(); } }
+        else if (q[0].equals("mundo")) { if (jogando() && !(tela() instanceof Telas.Carregando)) { System.out.println("mundo em " + (System.nanoTime() - t0) / 1000000 + " ms"); proximo(); } }
+        else if (q[0].equals("novo")) { op.visto = true; op.fundoVivo = false; int m = Integer.parseInt(v[1]); try { abrirMundo(com.triolevelup.sementerra.server.GameServer.criar(mundos(), "Teste", Long.parseLong(v[2]), m == 1 ? 1 : m == 3 ? 2 : 0, m == 2, m == 4, 2, true), v.length > 3); } catch (Exception e) { e.printStackTrace(); System.exit(1); } proximo(); }
+        else if (q[0].equals("pronto")) { if (cli != null && cli.w != null && cli.carregado(Integer.parseInt(arg)) >= 1 && cena.pendentes() < 3 && t > 0.6) proximo(); }
+        else if (q[0].equals("espera")) { if (t >= Double.parseDouble(arg)) proximo(); }
+        else if (q[0].equals("clica")) { if (fase == 1) { Object[] o = null; for (Object[] z : ui.registro) if (((String) z[0]).replaceAll("§.", "").startsWith(arg)) { o = z; break; } if (o == null) { System.out.println("não achei " + arg); lista(); System.exit(3); } aperta((int) ((Float) o[1] * p.E), (int) ((Float) o[2] * p.E)); } else if (fase == 4) solta(); else if (fase == 7) proximo(); }
+        else if (q[0].equals("toca")) { if (fase == 1) aperta((int) (Double.parseDouble(v[1]) * L), (int) (Double.parseDouble(v[2]) * A)); else if (fase == (v.length > 3 ? Integer.parseInt(v[3]) : 4)) solta(); else if (!botao && fase > 6) proximo(); }
+        else if (q[0].equals("mouse")) { mx = (int) (Double.parseDouble(v[1]) * L); my = (int) (Double.parseDouble(v[2]) * A); proximo(); }
+        else if (q[0].equals("arrasta")) { double f = Math.min(1, fase / 12.0); int X = (int) ((Double.parseDouble(v[1]) + (Double.parseDouble(v[3]) - Double.parseDouble(v[1])) * f) * L), Y = (int) ((Double.parseDouble(v[2]) + (Double.parseDouble(v[4]) - Double.parseDouble(v[2])) * f) * A); if (fase == 1) aperta(X, Y); else { mx = X; my = Y; touchDragged(X, Y, 0); } if (fase == 12 && v.length < 6) solta(); if (fase > 15) proximo(); }
+        else if (q[0].equals("solta")) { solta(); proximo(); }
+        else if (q[0].equals("tecla")) { keyDown(tecla(arg)); keyUp(tecla(arg)); proximo(); }
+        else if (q[0].equals("segura")) { int k = tecla(v[1]); if (fase == 1) { teclas.add(k); keyDown(k); } if (t >= Double.parseDouble(v[2])) { teclas.remove(k); keyUp(k); proximo(); } }
+        else if (q[0].equals("bate")) { if (fase == 1) aperta(L / 2, A / 2); if (t >= Double.parseDouble(arg)) { solta(); proximo(); } }
+        else if (q[0].equals("usa")) { touchDown(L / 2, A / 2, 0, 1); touchUp(L / 2, A / 2, 0, 1); proximo(); }
+        else if (q[0].equals("olha")) { cli.eu.yaw = cli.eu.pyaw = Float.parseFloat(v[1]); cli.eu.pitch = cli.eu.ppitch = Float.parseFloat(v[2]); proximo(); }
+        else if (q[0].equals("digita")) { for (char c : arg.toCharArray()) keyTyped(c); proximo(); }
+        else if (q[0].equals("cmd")) { cli.falar(arg); proximo(); }
+        else if (q[0].equals("visao")) { cena.visao = Integer.parseInt(arg); proximo(); }
+        else if (q[0].equals("lista")) { lista(); proximo(); }
+        else if (q[0].equals("diz")) { System.out.println("tela=" + (tela() == null ? "nenhuma" : tela().getClass().getSimpleName()) + (cli != null && cli.w != null ? " pos=" + cli.eu.x + "," + cli.eu.y + "," + cli.eu.z + " vida=" + cli.eu.vida + " mao=" + (cli.eu.naMao() == null ? "-" : cli.eu.naMao().nome()) : "") + " qps=" + Gdx.graphics.getFramesPerSecond() + " E=" + p.E); proximo(); }
+        else if (q[0].equals("foto")) { Pixmap m = Pixmap.createFromFrameBuffer(0, 0, L, A); java.nio.ByteBuffer b = m.getPixels(); for (int k = 3; k < L * A * 4; k += 4) b.put(k, (byte) 255); PixmapIO.writePNG(new FileHandle(new File(arg)), m, 6, true); m.dispose(); System.out.println("foto " + arg); proximo(); }
+        else { System.out.println("? " + s); proximo(); }
+    }
+    void lista() { StringBuilder b = new StringBuilder(); for (Object[] z : ui.registro) b.append(z[0]).append(" | "); System.out.println(b); }
+}

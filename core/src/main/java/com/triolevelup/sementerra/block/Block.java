@@ -40,6 +40,8 @@ public class Block {
     public boolean solido = true, cheio = true, substituivel, liquido, escalavel, sorteado, atravessaLuz, gravidade, inflamavel, planta;
     public int tinta = T_NADA, camada = OPACO, orient = O_NADA, vento = V_NADA;
     public int som = Mat.PEDRA;
+    /** Quanto a textura pode variar de bloco para bloco: 0 nada, 1 espelha, 2 gira livremente. */
+    public int varia;
     public float atrito = 0.6f, velocidade = 1f, salto = 1f;
     public Item item;
     /** Item solto ao quebrar (null = o próprio bloco). */

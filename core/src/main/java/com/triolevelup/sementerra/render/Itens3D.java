@@ -35,7 +35,7 @@ public final class Itens3D {
 
     /** Blocos que ficam melhores como desenho plano com espessura (flores, trilhos, tochas...). */
     static boolean plano(Block b) { com.triolevelup.sementerra.block.Shape s = b.shape; return s == Shapes.CRUZ || s == Shapes.PLANTIO || s == Shapes.DEITADA || s == Shapes.TRILHO || s == Shapes.FIO || s == Shapes.TOCHA || s == Shapes.FOGO || s == Shapes.PORTAL; }
-    private static int tilePlano(Block b) { return b.shape == Shapes.TRILHO || b.shape == Shapes.DEITADA ? b.tex[1] : b.tex[2]; }
+    public static int tilePlano(Block b) { return b.shape == Shapes.TRILHO || b.shape == Shapes.DEITADA ? b.tex[1] : b.tex[2]; }
 
     /** Malha de um bloco, centrada na origem, com 1 unidade = 1 bloco. item: monta a versão de vitrine (porta inteira, cerca com braços, baú com tampa). */
     public Malha bloco(Block b, int meta, boolean item) {
@@ -51,6 +51,7 @@ public final class Itens3D {
     /** Só a parte que se move de um bloco (tampa, engrenagem, hélice). */
     public Malha movel(com.triolevelup.sementerra.block.Shape f, Block b, int meta, int chave) { long k = (long) System.identityHashCode(f) << 32 | b.id << 12 | (meta & 255) << 4 | chave; Malha m = moveis.get(k); if (m == null) { m = new Malha(); m.bloco = true; mesher.forma(f, b, meta); ler(mesher, m, -0.5f, -0.5f, -0.5f); moveis.put(k, m); } return m; }
     private final com.badlogic.gdx.utils.LongMap<Malha> moveis = new com.badlogic.gdx.utils.LongMap<Malha>();
+    public static int tintaDe(Block b) { return tinta(b); }
     static int tinta(Block b) { return b.tinta >= 0 ? b.tinta : b.tinta == Block.T_GRAMA ? 0x7CBD4B : b.tinta == Block.T_FOLHA ? 0x5FAE3B : b.tinta == Block.T_AGUA ? 0x3F76E4 : 0xFFFFFF; }
     private static void encolher(Malha m, float k) { for (int i = 0; i < m.q * 4; i++) { m.v[i * 5] *= k; m.v[i * 5 + 1] *= k; m.v[i * 5 + 2] *= k; } }
 

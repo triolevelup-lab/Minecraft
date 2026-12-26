@@ -55,6 +55,9 @@ public final class ClientWorld extends World {
         c.corGrama = g; c.corFolha = f; c.corAgua = a;
     }
 
+    /** Cor de um bloco tingido pelo bioma. */
+    public int tinta(Block b, int x, int z) { int t = b.tinta; if (t >= 0) return t; Chunk c = chunk(x >> 4, z >> 4); if (t == Block.T_NADA || c == null) return 0xFFFFFF; cores(c); int i = (z & 15) << 4 | x & 15; return t == Block.T_GRAMA ? c.corGrama[i] : t == Block.T_FOLHA ? c.corFolha[i] : c.corAgua[i]; }
+
     // ------------------------------------------------------------------ previsões viram som e partículas na hora
     @Override public void som(int n, double x, double y, double z, float vol, float tom) { cli.palco.som(n, x, y, z, vol, tom); }
     @Override public void fx(int t, double x, double y, double z, int n, float esp, float vel, int dado) { cli.palco.fx(t, x, y, z, n, esp, vel, dado); }

@@ -1,17 +1,30 @@
 package com.triolevelup.sementerra.android;
 
+import android.content.Context;
+import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.WindowManager;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.android.AndroidApplication;
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration;
 import com.triolevelup.sementerra.Jogo;
+import com.triolevelup.sementerra.Plataforma;
+import java.io.File;
 
-public class AndroidLauncher extends AndroidApplication {
+/** Abre o jogo no Android. */
+public class AndroidLauncher extends AndroidApplication implements Plataforma {
+    private WifiManager.MulticastLock trava;
     @Override protected void onCreate(Bundle estado) {
-        super.onCreate(estado);
-        AndroidApplicationConfiguration c = new AndroidApplicationConfiguration();
-        c.useImmersiveMode = true;
-        c.useAccelerometer = false;
-        c.useCompass = false;
-        initialize(new Jogo(), c);
+        super.onCreate(estado); AndroidApplicationConfiguration c = new AndroidApplicationConfiguration(); c.useImmersiveMode = true; c.useAccelerometer = false; c.useCompass = false; c.useGyroscope = false; c.depth = 24; c.r = c.g = c.b = 8; c.a = 0; c.useWakelock = true;
+        if (Build.VERSION.SDK_INT >= 28) { WindowManager.LayoutParams p = getWindow().getAttributes(); p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES; getWindow().setAttributes(p); } initialize(new Jogo(this), c);
     }
+    @Override public File pasta() { File f = getExternalFilesDir(null); return f != null && (f.exists() || f.mkdirs()) ? f : getFilesDir(); }
+    @Override public boolean celular() { return true; }
+    /** Sem esta trava, muitos aparelhos descartam os avisos da rede para poupar bateria. */
+    @Override public synchronized void ouvirRede(boolean v) { try { if (v && trava == null) { WifiManager w = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE); trava = w.createMulticastLock("sementerra"); trava.setReferenceCounted(true); } if (trava != null) if (v) trava.acquire(); else if (trava.isHeld()) trava.release(); } catch (RuntimeException e) { Gdx.app.error("rede", String.valueOf(e)); } }
+    @Override public void teclado(boolean v) { Gdx.input.setOnscreenKeyboardVisible(v); }
+    @Override public void vibrar(int ms) { try { Gdx.input.vibrate(ms); } catch (RuntimeException e) { Gdx.app.error("vibrar", String.valueOf(e)); } }
+    @Override public String aparelho() { return Build.MODEL == null ? "" : Build.MODEL; }
+    @Override protected void onDestroy() { ouvirRede(false); super.onDestroy(); }
 }
