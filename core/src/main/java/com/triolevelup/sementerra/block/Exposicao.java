@@ -178,7 +178,7 @@ public final class Exposicao {
     }
     private static final float[] TAM = {0.016f, 0.028f, 0.05f, 0.09f}; private static final String[] TAMN = {"Tamanho: pequeno", "Tamanho: médio", "Tamanho: grande", "Tamanho: gigante"};
     public static final class HoloBE extends BlockEntity {
-        public final Escrita t = new Escrita(1e6f, 1e6f, TAM[1], 0x7AE8FF, true); public int tam = 1, alto = 1; /** Só a imagem de um item, sem gastá-lo. */ public ItemStack mostra;
+        public final Escrita t = new Escrita(1e6f, 1e6f, TAM[1], 0x7AE8FF, true); public int tam = 1, alto = 1; /** Só a imagem de um item, sem gastá-lo. */ public ItemStack mostra; /** Ovo mostra a criatura de dentro. */ private String bicho; private long dna;
         void mudou() { sincronizar(); marcar(); }
         @Override public Menu menu(Player p) {
             Menu m = new Menu(p) {{ alt = 154; for (int i = 0; i < 4; i++) peca(Peca.CAMPO, 8, 20 + i * 18, 160, 16).acao(i).val(-1, 40); peca(Peca.BOTAO, 8, 94, 104, 16).ops(TAMN).val(0, -1).acao(5); peca(Peca.BOTAO, 116, 94, 52, 16).ops("Alto: 1", "Alto: 2", "Alto: 3", "Alto: 4", "Alto: 6", "Alto: 9").val(1, -1).acao(6); peca(Peca.BOTAO, 8, 113, 160, 16).ops(cores()).val(2, -1).acao(7); peca(Peca.BOTAO, 8, 132, 160, 16).ops("Mostrar o item da mão", "Tirar o item").val(3, -1).acao(8); }
@@ -187,14 +187,18 @@ public final class Exposicao {
         private static String[] cores() { String[] o = new String[17]; o[0] = "Cor: Holograma"; for (int i = 0; i < 16; i++) o[i + 1] = "Cor: " + Blocks.COR_NOME[i]; return o; }
         @Override public String textoCampo(int a) { return a >= 0 && a < 4 ? t.l[a] : null; }
         @Override public void acao(Player p, int a, int v, String s) { int q = v < 0 ? -1 : 1; if (a == 5) tam = Math.floorMod(tam + q, TAM.length); else if (a == 6) alto = Math.floorMod(alto + q, 6); else if (a == 7) t.cor = Math.floorMod(t.cor + 1 + q, 17) - 1; else if (a == 8) { if (mostra != null) mostra = null; else if (p.naMao() != null) mostra = p.naMao().copy(1); else { p.msg("Segure o item que quer mostrar"); return; } } else if (a > 3 || !t.por(a, Escrita.limpa(s, 40))) return; arruma(); mudou(); }
-        private void arruma() { t.max = TAM[Mth.clamp(tam, 0, TAM.length - 1)]; t.malha = null; }
-        @Override public String info() { return (meta() & 1) != 0 ? "§7desligado por sinal" : null; }
+        private void arruma() {
+            t.max = TAM[Mth.clamp(tam, 0, TAM.length - 1)]; t.malha = null; bicho = null; dna = 0; if (mostra == null || !mostra.item.key.startsWith("ovo_")) return;
+            if (mostra.item.key.equals("ovo_dna")) { if (mostra.tag != null) dna = mostra.tag.l("dna"); } else if (com.triolevelup.sementerra.entity.Species.achar(mostra.item.key.substring(4)) != null) bicho = mostra.item.key.substring(4);
+        }
+        @Override public String info() { return (meta() & 1) != 0 ? "§7desligado por sinal" : dna != 0 ? "§b" + com.triolevelup.sementerra.entity.Genome.nome(dna) : bicho != null ? "§b" + com.triolevelup.sementerra.entity.Species.get(bicho).nome : null; }
         @Override public boolean desenha() { return (meta() & 1) == 0; }
         @Override public float alcance() { return 12; }
         @Override public void desenhar(Desenho d) {
             float s = Mth.sin(d.tempo() * 1.7f + (x * 7 + z * 13) % 10), base = new float[]{0.9f, 1.8f, 2.8f, 3.8f, 5.8f, 8.8f}[Mth.clamp(alto, 0, 5)], k = t.max; int n = 0; for (String q : t.l) if (!q.isEmpty()) n++; float meio = base + n * 11 * k / 2 + s * 0.03f; d.acender();
             float[] m = d.matriz(); for (int i = 0; i < 4; i++) { float r = 1.6f + i * 1.1f, y0 = 6 + i * (base * 16 - 2) / 4, y1 = 6 + (i + 1) * (base * 16 - 2) / 4; d.cheio(com.triolevelup.sementerra.tex.Tiles.get("holo_luz"), 8 - r, y0, 8 - r, 8 + r, y1, 8 + r, t.rgb(), 60 - i * 13, true); }
             if (!t.vazia()) { m = d.matriz(); M.mover(m, 0, meio, 0); d.encarar(); d.texto(t); }
+            if (bicho != null || dna != 0) { m = d.matriz(); M.mover(m, 0, base + n * 11 * k + s * 0.03f, 0); M.ry(m, d.tempo() * 26 + (x + z) * 31 % 360); if (d.criatura(bicho, dna, new float[]{0.8f, 1.3f, 2.1f, 3.2f}[Mth.clamp(tam, 0, 3)])) return; }
             if (mostra != null) { m = d.matriz(); float e = 0.55f + tam * 0.35f; M.mover(m, 0, base + n * 11 * k + e * 0.75f + s * 0.05f, 0); M.ry(m, d.tempo() * 40); M.escala(m, mostra.item.bloco != null && mostra.item.bloco.cheio ? e * 0.7f : e); d.item(mostra, 200); }
         }
         @Override public void salvar(Data d) { t.salvar(d); d.put("tam", tam).put("alto", alto); if (mostra != null) d.put("item", mostra.salvar()); } @Override public void carregar(Data d) { t.ler(d); tam = d.i("tam", 1); alto = d.i("alto", 1); mostra = d.data("item") == null ? null : ItemStack.ler(d.data("item")); arruma(); }

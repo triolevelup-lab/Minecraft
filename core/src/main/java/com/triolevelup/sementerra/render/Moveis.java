@@ -3,6 +3,7 @@ package com.triolevelup.sementerra.render;
 import com.triolevelup.sementerra.block.Block;
 import com.triolevelup.sementerra.block.Shape;
 import com.triolevelup.sementerra.client.ClientWorld;
+import com.triolevelup.sementerra.entity.Genome;
 import com.triolevelup.sementerra.entity.Species;
 import com.triolevelup.sementerra.item.ItemStack;
 import com.triolevelup.sementerra.model.Anima;
@@ -45,7 +46,13 @@ final class Moveis implements Desenho {
     @Override public void caixa(float x0, float y0, float z0, float x1, float y1, float z1, int cor, boolean luz) { M.copia(m, a); M.mover(a, -0.5f, -0.5f, -0.5f); M.escala(a, 1 / 16f); cr.coisas.s(a, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, cor, luz); }
     @Override public void cheio(int tile, float x0, float y0, float z0, float x1, float y1, float z1, int cor, int alfa, boolean luz) { cr.coisas.cheio(m, tile, x0 / 16 - 0.5f, y0 / 16 - 0.5f, z0 / 16 - 0.5f, x1 / 16 - 0.5f, y1 / 16 - 0.5f, z1 / 16 - 0.5f, cor, alfa, luz); }
     @Override public void feixe(float x0, float y0, float z0, float x1, float y1, float z1, float r, int cor) { cr.coisas.fita(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, r * 3.4f, Sprites.LUZ, cor, 110, true); cr.coisas.fita(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, r, Sprites.BRANCO, Mth.mix(cor, 0xFFFFFF, 0.45f), 255, true); }
-    @Override public void criatura(String e, float alt) { Species s = Species.achar(e); if (s == null || dist > 28) return; Modelo q = cr.guarda(s.id + 1, s.corpo); f.limpar(); f.t = c.tempo; f.voando = s.anda == Species.VOA; f.ind = 0.3f; Anima.pose(q, f); float h = Math.max(s.alt, s.larg * 0.9f), k = alt / h * s.corpo.escala / 16f; M.escala(m, k); q.matrizes(m); cr.corpo(q, dist, null, 255); }
+    private final com.badlogic.gdx.utils.LongMap<com.triolevelup.sementerra.model.Corpo> corpos = new com.badlogic.gdx.utils.LongMap<com.triolevelup.sementerra.model.Corpo>();
+    @Override public boolean criatura(String e, long dna, float alt) {
+        if (dist > Math.max(26, alt * 30)) return false; com.triolevelup.sementerra.model.Corpo b; long id; boolean voa;
+        if (dna != 0) { b = corpos.get(dna); if (b == null) { if (corpos.size > 200) corpos.clear(); corpos.put(dna, b = Genome.corpo(dna)); } id = dna ^ 0x5EEDL << 40; voa = Genome.anda(dna) == Species.VOA; }
+        else { Species s = Species.achar(e); if (s == null) return false; b = s.corpo; id = s.id + 1; voa = s.anda == Species.VOA; }
+        Modelo q = cr.guarda(id, b); float[] w = q.medidas(); f.limpar(); f.t = c.tempo; f.voando = voa; f.ind = 0.3f; Anima.pose(q, f); float r = Mth.sqrt(Mth.sq(w[3] - w[0]) + Mth.sq(w[5] - w[2])) / 2; M.escala(m, Math.min(alt / (w[4] - w[1]), alt * 0.85f / r)); M.mover(m, -(w[0] + w[3]) / 2, -w[1], -(w[2] + w[5]) / 2); q.matrizes(m); cr.corpo(q, dist, null, 255); return true;
+    }
     @Override public void item(ItemStack s, int alfa) { cr.item(cr.itens.de(s), m, alfa); }
     @Override public void texto(com.triolevelup.sementerra.world.Escrita e) {
         if (dist > (e.fundo ? 96 : 44) || c.projetando || m[2] * m[3] + m[6] * m[7] + m[10] * m[11] <= 0) return; if (e.malha == null) e.malha = Itens3D.letras(e); Itens3D.Malha q = (Itens3D.Malha) e.malha; if (q.q > 0) cr.item(q, m, 255);

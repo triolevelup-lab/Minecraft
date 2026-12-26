@@ -22,7 +22,7 @@ public final class Eu extends Player {
     int tp;
     /** Quanto o veículo (em que se está ou se pisa) girou neste tick: a câmera suaviza. */
     public float giroMont; private int duploSai; private boolean agachava;
-    public boolean jato; private int esperaPulo, esperaUso, esperaCava, duploPulo, duploFrente, impulso; private boolean pulava, andava;
+    public boolean jato; private int esperaPulo, esperaUso, esperaCava, duploPulo, duploFrente, impulso; /** Ticks de empurrão de um foguete durante o voo. */ public int foguete; private boolean pulava, andava;
     /** Mineração em andamento: bloco e fração 0..1. */
     public int dX, dY = -1, dZ; public float dProg; private int dFace;
     /** O que está na mira agora (bloco ou entidade). */
@@ -68,6 +68,7 @@ public final class Eu extends Player {
     private void planar() {
         double ps = pitch * Mth.RAD, cp = Math.cos(ps), lx = Mth.sin(yaw * Mth.RAD) * cp, lz = -Mth.cos(yaw * Mth.RAD) * cp, h = Math.sqrt(vx * vx + vz * vz), g = 0.08 * w.dim.gravidade; boolean estelar = armadura[2] != null && armadura[2].item.key.equals("asas_estelares"); vy += -g + cp * cp * g * (estelar ? 0.8 : 0.72);
         if (vy < 0 && cp > 0.01) { double q = vy * -0.1 * cp * cp; vy += q; vx += lx * q / cp; vz += lz * q / cp; } if (ps < 0 && cp > 0.01) { double q = h * -Math.sin(ps) * 0.04; vy += q * 3.2; vx -= lx * q / cp; vz -= lz * q / cp; } if (cp > 0.01) { vx += (lx / cp * h - vx) * 0.1; vz += (lz / cp * h - vz) * 0.1; }
+        if (foguete > 0) { foguete--; double ly = -Math.sin(ps); vx += lx * 0.1 + (lx * 1.6 - vx) * 0.3; vy += ly * 0.1 + (ly * 1.6 - vy) * 0.3; vz += lz * 0.1 + (lz * 1.6 - vz) * 0.3; }
         double k = estelar ? 0.994 : 0.985; vx *= k; vz *= k; vy *= 0.98; mover(vx, vy, vz); queda = 0; if (noChao) planando = false;
     }
     @Override public void desmontar() { if (montaria == null) return; montaria.passageiros.remove(this); montaria = null; queda = 0; }

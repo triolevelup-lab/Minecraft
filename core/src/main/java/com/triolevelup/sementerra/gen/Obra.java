@@ -32,5 +32,6 @@ public abstract class Obra {
         @Override public int id(int x, int y, int z) { return w.id(x, y, z); }
         @Override public int meta(int x, int y, int z) { return w.meta(x, y, z); }
         @Override public void set(int x, int y, int z, int id, int meta) { w.por(x, y, z, id, meta); }
+        @Override public void dados(int x, int y, int z, Data d) { com.triolevelup.sementerra.world.BlockEntity b = w.be(x, y, z); if (b != null) { b.carregar(d); b.sincronizar(); b.marcar(); } }
     }
 }

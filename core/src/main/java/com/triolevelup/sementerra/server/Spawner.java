@@ -42,7 +42,7 @@ final class Spawner {
     }
 
     private int grupo(Species s, long dna, int x, int y, int z, int n, Rng r, boolean fixo) {
-        int feitos = 0; for (int i = 0; i < n * 3 && feitos < n; i++) {
+        if (com.triolevelup.sementerra.gen.Parques.dentro(w.seed, w.dim.id, x, z)) return 0; int feitos = 0; for (int i = 0; i < n * 3 && feitos < n; i++) {
             int X = x + (feitos == 0 ? 0 : r.range(-4, 4)), Z = z + (feitos == 0 ? 0 : r.range(-4, 4)), Y = y; if (!w.carregado(X, Z)) continue; Mob m = dna != 0 ? Species.criarDna(dna) : new Mob(s); boolean nada = m.anda == Species.NADA, voa = m.anda == Species.VOA;
             if (nada) { if (!w.bloco(X, Y, Z).liquido) continue; } else { boolean ok = false; for (int d = 3; d >= -3 && !ok; d--) if (livre(X, y + d, Z) && (w.bloco(X, y + d - 1, Z).solido)) { Y = y + d; ok = true; } if (!ok) continue; if (voa) Y += r.nextInt(4); }
             double f = m.larg / 2; if (!w.livre(X + 0.5 - f, Y + 0.01, Z + 0.5 - f, X + 0.5 + f, Y + m.alt, Z + 0.5 + f)) { if (feitos == 0 && i > 4) return 0; continue; }

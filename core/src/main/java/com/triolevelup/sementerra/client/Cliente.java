@@ -113,7 +113,7 @@ public final class Cliente {
         int m = b.vi(); if (e != eu) { if (m == 0) { if (e.montaria != null) { e.montaria.passageiros.remove(e); e.montaria = null; } } else { Entity q = ents.get(m); if (q != null && e.montaria != q) { if (e.montaria != null) e.montaria.passageiros.remove(e); e.montaria = q; q.passageiros.add(e); } } }
         if (e == eu) return; boolean viva = e instanceof Living && ((Living) e).vida > 0; e.lerEstado(b); if (e instanceof Living && viva && ((Living) e).vida <= 0) ((Living) e).tempoMorte = 0;
     }
-    private void evento(Entity e, int cod, int dado) { if (e == eu) { if (cod == 1) { eu.ferido = 10; palco.tremor(0.25f + dado * 0.03f); } else if (cod == 3) eu.tempoMorte = 0; return; } e.evento(cod, dado); }
+    private void evento(Entity e, int cod, int dado) { if (e == eu) { if (cod == 1) { eu.ferido = 10; palco.tremor(0.25f + dado * 0.03f); } else if (cod == 3) eu.tempoMorte = 0; else if (cod == 40) eu.foguete = dado; return; } e.evento(cod, dado); }
     private void tirar(Entity e) { for (Entity p : new ArrayList<Entity>(e.passageiros)) { p.montaria = null; } e.passageiros.clear(); if (e.montaria != null) { e.montaria.passageiros.remove(e); e.montaria = null; } e.morta = true; ents.remove(e.eid); w.entidades.remove(e); }
 
     // ------------------------------------------------------------------ ações da tela

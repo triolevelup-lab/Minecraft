@@ -204,7 +204,7 @@ public final class Shapes {
 
         @Override public void malha(Mesher m, Block b, int x, int y, int z, int meta) {
             m.luzDe(b, x, y, z, meta); int c = m.tinta(b, x, z), cam = b.camada; int[] t = b.tex;
-            boolean[] l = new boolean[4]; int n = 0; for (int i = 0; i < 4; i++) if (l[i] = fioLiga(m, x, y, z, Dir.H[i])) n++;
+            boolean[] l = new boolean[4]; int n = 0; for (int i = 0; i < 4; i++) if (l[i] = liga(m, x, y, z, Dir.H[i])) n++;
             if (tipo == CERCA) {
                 m.caixa(b, x, y, z, 2, 6, 0, 6, 10, 16, 10, t, c, cam);
                 for (int i = 0; i < 4; i++) if (l[i]) { m.caixa(b, x, y, z, Dir.H[i], 7, 12, 0, 9, 15, 6, t, c, cam); m.caixa(b, x, y, z, Dir.H[i], 7, 6, 0, 9, 9, 6, t, c, cam); }

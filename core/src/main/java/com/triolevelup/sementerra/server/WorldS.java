@@ -216,7 +216,7 @@ public final class WorldS extends World {
     /** Quem não precisa ouvir (já ouviu na hora, por previsão). */
     ServerPlayer semSom;
     @Override public void som(int n, double x, double y, double z, float vol, float tom) { double r = 20 * Math.max(1, vol) + 12; Buf b = null; for (ServerPlayer p : jogs) { if (p == semSom || p.dist2(x, y, z) > r * r) continue; if (b == null) b = Conn.msg(Msg.SOM).s(n).f((float) x).f((float) y).f((float) z).f(vol).f(tom); p.c.manda(b); } }
-    @Override public void fx(int t, double x, double y, double z, int n, float esp, float vel, int dado) { Buf b = null; for (ServerPlayer p : jogs) { if (p == semSom && t == Fxs.BLOCO || p.dist2(x, y, z) > (t == Fxs.EXPLOSAO ? 26000 : 5200)) continue; if (b == null) b = Conn.msg(Msg.FX).b(t).f((float) x).f((float) y).f((float) z).s(n).f(esp).f(vel).i(dado); p.c.manda(b); } }
+    @Override public void fx(int t, double x, double y, double z, int n, float esp, float vel, int dado) { Buf b = null; for (ServerPlayer p : jogs) { if (p == semSom && t == Fxs.BLOCO || p.dist2(x, y, z) > (t == Fxs.EXPLOSAO ? 26000 : t == Fxs.FOGOS ? 60000 : 5200)) continue; if (b == null) b = Conn.msg(Msg.FX).b(t).f((float) x).f((float) y).f((float) z).s(n).f(esp).f(vel).i(dado); p.c.manda(b); } }
     @Override public void aviso(Player p, String t) { Buf b = Conn.msg(Msg.AVISO).str(t); if (p == null) { for (ServerPlayer q : jogs) q.c.manda(b); } else if (p instanceof ServerPlayer) ((ServerPlayer) p).c.manda(b); }
     @Override public void evento(Entity e, int cod, int dado) { Buf b = Conn.msg(Msg.EVENTO).vi(e.eid).b(cod).i(dado); for (ServerPlayer p : jogs) if (p == e || p.segue.containsKey(e.eid)) p.c.manda(b); }
 

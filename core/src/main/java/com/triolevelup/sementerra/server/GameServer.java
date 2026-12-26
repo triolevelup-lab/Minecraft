@@ -66,6 +66,11 @@ public final class GameServer implements Runnable {
         Save.gravarFicha(f, d.put("nome", nome.trim().isEmpty() ? "Mundo" : nome.trim()).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dif).put("cmd", cmd).put("criado", System.currentTimeMillis()).put("jogado", System.currentTimeMillis())); return f;
     }
 
+    /** O mundo pronto do Parque: criativo, sem monstros soltos, fogo e explosões não estragam nada. Devolve o que já existe ou cria um. */
+    public static File parque(File raiz) throws IOException {
+        File[] l = raiz.listFiles(); if (l != null) for (File f : l) { Data d = Save.ficha(f); if (d != null && d.b("oParque")) return f; }
+        File f = criar(raiz, "Parque Sementerra", com.triolevelup.sementerra.gen.Parques.SEMENTE, Player.CRIATIVO, false, false, 1, true); Data d = Save.ficha(f); Save.gravarFicha(f, d.put("oParque", true).put("rMon", 0).put("rFogo", 0).put("rExp", 0).put("rItens", true).put("hora", 1500L).put("tClima", 200000)); return f;
+    }
     public void iniciar() { Thread t = new Thread(null, this, "servidor", 4 << 20); t.setDaemon(true); th = t; t.start(); }
     /** Passos a dar sem esperar o relógio (testes). */
     public volatile int turbo; /** Com true, o tempo só passa quando se pede com turbo. */ public volatile boolean manual;
@@ -97,7 +102,9 @@ public final class GameServer implements Runnable {
         }
         fecharRede(); for (ServerPlayer p : new ArrayList<ServerPlayer>(jogadores)) { p.manda(Conn.msg(Msg.TCHAU).str("O anfitrião fechou o mundo")); salvarJogador(p); } if (!descartavel) { for (WorldS w : mundos.values()) w.salvarTudo(); salvarInfo(); } for (ServerPlayer p : jogadores) p.c.fechar("O anfitrião fechou o mundo"); fabrica.shutdownNow(); save.fechar(); terminou = true;
     }
-    private void comecar() { WorldS w = mundo(0); if (!info.has("nx")) { int[] n = info.has("lx") ? w.ger.nascerPerto(info.i("lx"), info.i("lz")) : w.ger.nascimento(); nx = n[0]; ny = n[1]; nz = n[2]; info.put("nx", nx).put("ny", ny).put("nz", nz); } else { nx = info.i("nx"); ny = info.i("ny"); nz = info.i("nz"); } }
+    /** O zelador do Parque Sementerra (só no mundo daquela semente). */
+    public Parque parque; int climaAgora() { return clima; }
+    private void comecar() { WorldS w = mundo(0); if (seed == com.triolevelup.sementerra.gen.Parques.SEMENTE) parque = new Parque(this, info.i("parque")); if (!info.has("nx")) { int[] n = info.has("lx") ? w.ger.nascerPerto(info.i("lx"), info.i("lz")) : w.ger.nascimento(); nx = n[0]; ny = n[1]; nz = n[2]; info.put("nx", nx).put("ny", ny).put("nz", nz); } else { nx = info.i("nx"); ny = info.i("ny"); nz = info.i("nz"); } }
 
     public WorldS mundo(int dim) { WorldS w = mundos.get(dim); if (w == null) { w = new WorldS(this, Dimension.get(dim)); w.tempo = tempo; w.hora = hora; mundos.put(dim, w); } return w; }
     int novoEid() { return eid++; }
@@ -126,10 +133,11 @@ public final class GameServer implements Runnable {
     void horaTodos() { for (WorldS w : mundos.values()) { w.hora = hora; w.chuva = w.dim.id == 0 ? chuva : 0; w.trovao = w.dim.id == 0 ? trovao : 0; } for (ServerPlayer p : jogadores) p.horaPara(); }
 
     // ------------------------------------------------------------------ um passo
+    /** Um tique já, na linha do mundo (as provas usam para contar o tempo exato). */ public void passo() { tick(); }
     private void tick() {
         tempo++; hora++; clima();
         for (WorldS w : new ArrayList<WorldS>(mundos.values())) { w.tempo = tempo; w.hora = hora; w.chuva = w.dim.id == 0 ? chuva : 0; w.trovao = w.dim.id == 0 ? trovao : 0; w.tick(); }
-        viagens.tick(); caosM.tick(); dormir(); for (ServerPlayer p : jogadores) p.tickColunas(); for (WorldS w : mundos.values()) w.contar(); for (int i = 0; i < jogadores.size(); i++) jogadores.get(i).sincronizar();
+        viagens.tick(); caosM.tick(); dormir(); if (parque != null) parque.tick(); for (ServerPlayer p : jogadores) p.tickColunas(); for (WorldS w : mundos.values()) w.contar(); for (int i = 0; i < jogadores.size(); i++) jogadores.get(i).sincronizar();
         if (tempo % 20 == 0) for (ServerPlayer p : jogadores) p.horaPara();
         if (tempo % 40 == 0) for (WorldS w : mundos.values()) if (tempo / 40 % 15 == Math.abs(w.dim.id) % 15) w.salvarAlguns(400); if (tempo % 200 == 0) for (ServerPlayer p : jogadores) salvarJogador(p); if (tempo % 1200 == 0) { salvarInfo(); if (save.erro != null) { falar(save.erro); save.erro = null; } }
         if (tempo % 600 == 0) for (java.util.Iterator<WorldS> it = mundos.values().iterator(); it.hasNext(); ) { WorldS w = it.next(); if (w.dim.id >= Dimension.SEMENTE && w.jogs.isEmpty() && w.chunks.size == 0) it.remove(); }
@@ -172,8 +180,8 @@ public final class GameServer implements Runnable {
         try { l.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
     private void salvarJogador(ServerPlayer p) { if (p.w == null || descartavel) return; Data d = new Data(); p.salvar(d); if (p.vida <= 0) { int[] n = nascimento(p); d.put("vida", p.vidaMax).put("fome", 20).put("dim", n[3]).put("x", n[0] + 0.5).put("y", (double) (n[1] < 0 ? ny : n[1])).put("z", n[2] + 0.5); if (hardcore) d.put("modo", Player.ESPECTADOR); } save.gravarDados("jogadores/" + Save.limpo(p.nick) + ".dat", d); }
-    private void salvarInfo() {
-        info.put("nome", nome).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dificuldade).put("cmd", trapacas).put("tempo", tempo).put("hora", hora).put("clima", clima).put("tClima", tClima).put("rItens", manterItens).put("rFogo", fogoEspalha).put("rExp", explosoesQuebram).put("rPvp", pvp).put("rMon", monstros).put("eQ", quebras).put("eC", colocados).put("eM", mortes).put("jogado", System.currentTimeMillis()).put("teles", new ArrayList<Data>(teles)); save.gravarDados("mundo.dat", info);
+    void salvarInfo() {
+        if (parque != null) info.put("parque", parque.feito()); info.put("nome", nome).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dificuldade).put("cmd", trapacas).put("tempo", tempo).put("hora", hora).put("clima", clima).put("tClima", tClima).put("rItens", manterItens).put("rFogo", fogoEspalha).put("rExp", explosoesQuebram).put("rPvp", pvp).put("rMon", monstros).put("eQ", quebras).put("eC", colocados).put("eM", mortes).put("jogado", System.currentTimeMillis()).put("teles", new ArrayList<Data>(teles)); save.gravarDados("mundo.dat", info);
     }
 
     // ------------------------------------------------------------------ problemas

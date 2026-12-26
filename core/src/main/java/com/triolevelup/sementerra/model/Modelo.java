@@ -22,6 +22,13 @@ public final class Modelo {
 
     public void zerar() { for (Osso o : ossos) { o.ax = o.ay = o.az = o.ox = o.oy = o.oz = 0; o.sx = o.sy = o.sz = 1; o.some = false; } }
 
+    private float[] med;
+    /** Caixa que envolve o corpo parado, em pixels: {x0, y0, z0, x1, y1, z1}. Desfaz a pose atual na primeira vez. */
+    public float[] medidas() {
+        if (med != null) return med; zerar(); matrizes(new float[]{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}); float[] r = {9e9f, 9e9f, 9e9f, -9e9f, -9e9f, -9e9f};
+        for (Osso o : ossos) for (int i = 0; i < o.n; i++) for (int k = 0; k < 8; k++) { Caixa c = o.cx[i]; float X = (k & 1) == 0 ? c.x0 : c.x1, Y = (k & 2) == 0 ? c.y0 : c.y1, Z = (k & 4) == 0 ? c.z0 : c.z1; for (int l = 0; l < 3; l++) { float v = o.m[l * 4] * X + o.m[l * 4 + 1] * Y + o.m[l * 4 + 2] * Z + o.m[l * 4 + 3]; r[l] = Math.min(r[l], v); r[l + 3] = Math.max(r[l + 3], v); } } return med = r;
+    }
+
     /** Calcula a matriz de cada osso a partir da matriz (3×4, por linhas) da criatura no mundo. */
     public void matrizes(float[] base) {
         for (Osso o : ossos) {

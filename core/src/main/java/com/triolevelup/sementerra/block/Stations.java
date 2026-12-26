@@ -236,7 +236,7 @@ public final class Stations {
         }
         @Override public void animar(float dt) { giro += dt * 160; }
         @Override public boolean desenha() { return true; }
-        @Override public void desenhar(com.triolevelup.sementerra.world.Desenho d) { float[] m = d.matriz(); com.triolevelup.sementerra.util.M.mover(m, 0, -0.42f, 0); com.triolevelup.sementerra.util.M.ry(m, giro % 360); com.triolevelup.sementerra.util.M.rx(m, -18); d.criatura(esp, 0.62f); }
+        @Override public void desenhar(com.triolevelup.sementerra.world.Desenho d) { float[] m = d.matriz(); com.triolevelup.sementerra.util.M.mover(m, 0, -0.42f, 0); com.triolevelup.sementerra.util.M.ry(m, giro % 360); com.triolevelup.sementerra.util.M.rx(m, -18); d.criatura(esp, 0, 0.62f); }
         @Override public Data sync() { return new Data().put("e", esp); } @Override public void lerSync(Data d) { esp = d.s("e"); mini = null; }
         @Override public void salvar(Data d) { d.put("e", esp).put("t", espera); } @Override public void carregar(Data d) { esp = d.s("e", "zumbi"); espera = d.i("t", 100); }
     }

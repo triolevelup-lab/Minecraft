@@ -11,8 +11,8 @@ public interface Desenho {
     /** Malha de uma forma com os ladrilhos do bloco, centrada no bloco, com a matriz atual. */
     void forma(Shape f, Block b, int meta);
     void item(ItemStack s);
-    /** Miniatura de uma criatura de pé na origem da matriz atual. */
-    void criatura(String especie, float altura);
+    /** Miniatura de uma criatura de pé na origem da matriz atual (dna 0 = espécie feita à mão). Devolve falso se está longe demais para valer a pena. */
+    boolean criatura(String especie, long dna, float altura);
     /** Caixa lisa em pixels (1/16) na matriz atual. */
     void caixa(float x0, float y0, float z0, float x1, float y1, float z1, int cor, boolean luz);
     /** Caixa com a textura de um ladrilho (líquidos em tanques). */

@@ -27,6 +27,8 @@ final class Catalogo {
     static boolean um(int b, int... l) { for (int i : l) if (i == b) return true; return false; }
 
     static {
+        // só existe na semente "me surpreenda" (vem primeiro: todas as outras desviam dele)
+        t("parque", "Parque Sementerra", 0, 1000, 0, 96, Parques.RAIO, Parques::monta, null);
         t("vila", "Vila", 0, 26, 9, 112, 94, Vilas::monta, Vilas::serve);
         // chefes da superfície (vêm antes: as outras construções desviam das que estão acima na lista)
         t("fortaleza_rei", "Fortaleza do Rei Caveira", 0, 58, 20, 40, 34, Reinos::rei, (g, x, z, c, r) -> !um(c.bioma, Biome.PICOS, Biome.VULCAO, Biome.MESA, Biome.COGUMELOS) && firme(g, x, z, c, 28, 26));

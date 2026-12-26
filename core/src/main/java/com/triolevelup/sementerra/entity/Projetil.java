@@ -14,9 +14,11 @@ import com.triolevelup.sementerra.world.World;
 
 /** Tudo que voa e acerta: flechas, bolas de fogo, poções, lasers, pérolas. */
 public final class Projetil extends Entity {
-    public static final int FLECHA = 0, NEVE = 1, OVO = 2, PEROLA = 3, OLHO = 4, FACA = 5, POCAO = 6, ORBE = 7, GANCHO = 8, FOGO = 9, BOLA_FOGO = 10, LASER = 11, MISSIL = 12, CUSPE = 13, TEIA = 14, PEDRA = 15, ESPORO = 16, ENGRENAGEM = 17, CRISTAL = 18, TRIDENTE = 19;
+    public static final int FLECHA = 0, NEVE = 1, OVO = 2, PEROLA = 3, OLHO = 4, FACA = 5, POCAO = 6, ORBE = 7, GANCHO = 8, FOGO = 9, BOLA_FOGO = 10, LASER = 11, MISSIL = 12, CUSPE = 13, TEIA = 14, PEDRA = 15, ESPORO = 16, ENGRENAGEM = 17, CRISTAL = 18, TRIDENTE = 19, FOGUETE = 20;
+    /** Formatos de fogos de artifício (ver item.Fogos). */
+    public static final int FESTAS = 8; private static final int[] CORES = {0xFF5048, 0xFFB030, 0xFFF060, 0x70F060, 0x50E8E0, 0x5890FF, 0xB070FF, 0xFF70C0, 0xFFFFFF};
     public int qual, autorId = -1, elem, cor = 0xFFFFFF; public Living autor, alvo; public ItemStack st; public float dano = 2; public boolean critico, pegavel; public int empurra;
-    public boolean preso; private int bX, bY, bZ, tPreso, vidaP = 600;
+    public boolean preso; private int bX, bY, bZ, tPreso; /** Ticks até sumir (ou, num foguete, até estourar). */ public int vidaP = 600;
 
     public Projetil() { larg = alt = 0.25f; passo = 0; }
     public Projetil(Living a, int t, ItemStack s) {
@@ -33,8 +35,17 @@ public final class Projetil extends Entity {
     public void para(double dx, double dy, double dz, float vel, float impr) { double n = Math.sqrt(dx * dx + dy * dy + dz * dz); if (n < 1e-6) { n = 1; dy = 1; } double k = impr * 0.0075; vx = (dx / n + w.rng.gauss() * k) * vel; vy = (dy / n + w.rng.gauss() * k) * vel; vz = (dz / n + w.rng.gauss() * k) * vel; girar(); pyaw = yaw; ppitch = pitch; }
     private void girar() { double h = Math.sqrt(vx * vx + vz * vz); if (h + Math.abs(vy) < 1e-6) return; yaw = (float) Math.atan2(vx, -vz) * Mth.DEG; pitch = -(float) Math.atan2(vy, h) * Mth.DEG; }
 
+    /** Solta um foguete que sobe e abre um desenho no céu. */
+    public static Projetil foguete(World w, double x, double y, double z, int forma, com.triolevelup.sementerra.util.Rng r) {
+        Projetil p = new Projetil(); p.w = w; p.qual = FOGUETE; p.elem = forma; p.cor = CORES[r.nextInt(CORES.length)]; p.vidaP = 22 + r.nextInt(12); p.pos(x, y, z); p.vx = r.gauss() * 0.012; p.vy = 0.35; p.vz = r.gauss() * 0.012; p.yaw = p.pyaw = 0; p.pitch = p.ppitch = -90; w.nascer(p); w.som(Som.FOGUETE, x, y, z, 1.2f, 0.9f + r.nextFloat() * 0.25f); return p;
+    }
+    private void subir() {
+        vy = Math.min(1.25, vy + 0.07); vx *= 1.03; vz *= 1.03; double n = Math.sqrt(vx * vx + vy * vy + vz * vz); World.Raio q = w.raio(x, y, z, vx, vy, vz, n, false); if (q == null) { x += vx; y += vy; z += vz; girar(); } w.fx(Fxs.FAGULHA, x, y - 0.3, z, 3, 0.1f, 0.05f, 0xFFC860); if (q == null && --vidaP > 0 && y < 300) return;
+        morta = true; w.fx(Fxs.FOGOS, x, y, z, 1, 1, 0, cor | elem << 24); w.som(Som.ESTOURO, x, y, z, 1.6f, 0.85f + w.rng.nextFloat() * 0.3f);
+    }
+
     @Override public void tick() {
-        super.tick();
+        super.tick(); if (qual == FOGUETE) { subir(); return; }
         if (preso) {
             if (w.id(bX, bY, bZ) == 0) { preso = false; vx = vz = 0; vy = -0.05; return; }
             if (++tPreso > 1200) { morta = true; return; }
@@ -46,7 +57,7 @@ public final class Projetil extends Entity {
         double v = Math.sqrt(vx * vx + vy * vy + vz * vz); if (v < 1e-5) v = 1e-5; double lim = v; World.Raio q = w.raio(x, y, z, vx, vy, vz, v, false); if (q != null && atravessa(w.bloco(q.x, q.y, q.z))) q = null; if (q != null) lim = q.dist;
         Entity m = null; double md = lim; double[] cx = new double[6]; double inc = larg * 0.5 + 0.1;
         for (Entity e : w.naCaixa(Math.min(x, x + vx) - 1, Math.min(y, y + vy) - 1, Math.min(z, z + vz) - 1, Math.max(x, x + vx) + 1, Math.max(y, y + vy) + 1, Math.max(z, z + vz) + 1, this)) {
-            if (e == autor && idade < 6 || e == autor && qual != PEROLA || e instanceof ItemEnt || e instanceof XpEnt || e instanceof Projetil && !(((Projetil) e).qual == MISSIL) || e instanceof Feitico || e instanceof BoiaPesca || autor != null && e == autor.montaria || autor != null && autor.passageiros.contains(e)) continue;
+            if (e == autor && idade < 6 || e == autor && qual != PEROLA || e instanceof ItemEnt || e instanceof XpEnt || e instanceof Projetil && ((Projetil) e).qual != MISSIL || e instanceof Feitico || e instanceof BoiaPesca || autor != null && e == autor.montaria || autor != null && autor.passageiros.contains(e)) continue;
             if (e instanceof Player && ((Player) e).espectador()) continue;
             if (autor instanceof Mob && e instanceof Mob && ((Mob) autor).alvo != e && ((Mob) e).indole == Species.HOSTIL && ((Mob) autor).indole == Species.HOSTIL) continue;
             if (e.porPartes()) { World.Raio c = autor != null && e == autor.montaria ? null : e.acerta(x, y, z, vx / v, vy / v, vz / v); if (c != null && c.dist <= md) { md = c.dist; m = e; } continue; } double r = e.larg / 2; cx[0] = -r - inc; cx[1] = -inc; cx[2] = -r - inc; cx[3] = r + inc; cx[4] = e.alt + inc; cx[5] = r + inc; World.Raio c = World.caixa(x, y, z, vx / v, vy / v, vz / v, cx, 0, e.x, e.y, e.z); if (c != null && c.dist <= md) { md = c.dist; m = e; }

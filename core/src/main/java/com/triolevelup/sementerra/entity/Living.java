@@ -94,7 +94,7 @@ public abstract class Living extends Entity {
     public void empurrar(double dx, double dz, float forca) {
         double d = Math.sqrt(dx * dx + dz * dz); if (d < 1e-4) { dx = 0.01; dz = 0.01; d = 0.0142; }
         forca *= 1 - resistEmpurrao(); if (forca <= 0) return;
-        vx = vx / 2 + dx / d * forca; vz = vz / 2 + dz / d * forca; vy = Math.min(0.4, vy / 2 + forca); noChao = false;
+        vx = vx / 2 + dx / d * forca; vz = vz / 2 + dz / d * forca; if (noChao || naAgua) vy = Math.min(0.4, vy / 2 + forca); noChao = false;
     }
     protected float resistEmpurrao() { return 0; }
 

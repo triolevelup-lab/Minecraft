@@ -36,11 +36,11 @@ public final class Carrinho extends Entity {
         if (noTrilho) { f = trilho(tX, tY, tZ); if (f < 0) soltar(); } if (!noTrilho) { int X = bx(), Y = Mth.floor(y + 0.05), Z = bz(); f = trilho(X, Y, Z); if (f < 0) f = trilho(X, --Y, Z); if (f >= 0) { noTrilho = true; tX = X; tY = Y; tZ = Z; int[] a = SAIDA[f][0], b = SAIDA[f][1]; de = vx * (b[0] - a[0]) + vz * (b[1] - a[1]) >= 0 ? 0 : 1; double fx = x - X - 0.5, fz = z - Z - 0.5, t = (fx * a[0] + fz * a[1]); s = Mth.clamp((float) (0.5 - (de == 0 ? t : -t)), 0.02f, 0.98f); v = Math.min(0.6, Math.sqrt(vx * vx + vz * vz)); } }
         if (!noTrilho) { fisicaSimples(0.04, 0.95); posicionarPassageiros(); empurraOutros(); return; }
         Player p = null; for (Entity e : passageiros) if (e instanceof Player) p = (Player) e; if (p != null && p.andaF > 0 && v < 0.12) { float a = p.yaw * Mth.RAD; empurrar(Mth.sin(a), -Mth.cos(a), 0.02); }
-        Block b = w.bloco(tX, tY, tZ); int m = w.meta(tX, tY, tZ); boolean on = (m & 16) != 0;
-        if (b.key.equals("trilho_eletrico")) { if (on) { if (v > 0.01) v = Math.min(0.68, v + 0.06); else { for (int k = 0; k < 2; k++) { int[] o = SAIDA[f][k]; if (w.bloco(tX + o[0], tY, tZ + o[1]).conduz()) { de = k; v = 0.05; } } } } else { v *= 0.5; if (v < 0.03) v = 0; } }
+        Block b = w.bloco(tX, tY, tZ); int m = w.meta(tX, tY, tZ); boolean on = (m & 16) != 0, freio = false;
+        if (b.key.equals("trilho_eletrico")) { if (on) { if (v > 0.01) v = Math.min(0.68, v + 0.06); else { for (int k = 0; k < 2; k++) { int[] o = SAIDA[f][k]; if (w.bloco(tX + o[0], tY, tZ + o[1]).conduz()) { de = k; v = 0.05; } } } } else { v *= 0.5; if (v < 0.03) { v = 0; freio = true; } } }
         else if (b.key.equals("trilho_ativador") && on) { for (Entity e : new java.util.ArrayList<Entity>(passageiros)) e.desmontar(); }
         if (modelo == 2 && comb > 0) { if (--comb == 0) w.evento(this, 6, 0); v = Math.min(0.42, v + 0.02); if (idade % 5 == 0) w.fx(Fxs.FUMACA, x, y + 1.2, z, 2, 0.1f, 0.05f, 0); if (idade % 20 == 0) w.som(Som.VAPOR, x, y, z, 0.5f, 1.2f); }
-        int[] sa = SAIDA[f][1 - de], en = SAIDA[f][de]; if (sa[2] == 1) v -= 0.0085; else if (en[2] == 1) v += 0.0085; if (v < 0) { de = 1 - de; s = 1 - s; v = -v; }
+        int[] sa = SAIDA[f][1 - de], en = SAIDA[f][de]; if (freio) v = 0; else if (sa[2] == 1) v -= 0.0085; else if (en[2] == 1) v += 0.0085; if (v < 0) { de = 1 - de; s = 1 - s; v = -v; }
         v *= p != null || modelo == 2 && comb > 0 || !passageiros.isEmpty() ? 0.997 : 0.985; if (v < 0.002 && sa[2] == 0 && en[2] == 0) v = 0; v = Math.min(v, 0.72);
         double resta = v; for (int volta = 0; volta < 4 && resta > 0; volta++) {
             double comp = f >= 6 ? 0.78 : SAIDA[f][1 - de][2] + SAIDA[f][de][2] > 0 ? 1.41 : 1, da = resta / comp; if (s + da < 1) { s += da; break; } resta -= (1 - s) * comp; int[] q = SAIDA[f][1 - de]; int nX = tX + q[0], nZ = tZ + q[1], nY = tY + q[2], g = trilho(nX, nY, nZ);

@@ -11,9 +11,8 @@ import com.triolevelup.sementerra.server.WorldS;
 import com.triolevelup.sementerra.world.BlockEntity;
 
 /** Montagens de máquinas para testes e fotos, construídas direto no servidor. */
-public final class Cenas {
-    final WorldS w; final int x, y, z; final Player p;
-    Cenas(WorldS w, Player p, int x, int y, int z) { this.w = w; this.p = p; this.x = x; this.y = y; this.z = z; }
+public final class Cenas extends com.triolevelup.sementerra.server.Canteiro {
+    Cenas(WorldS w, Player p, int x, int y, int z) { super(w, p, x, y, z); }
 
     /** Monta a cena em volta do jogador (a origem é o bloco em que ele está). */
     static void pedir(final GameServer s, Cliente c, final String nome) {
@@ -25,19 +24,11 @@ public final class Cenas {
     static void abrir(final GameServer s, final String k, final int meta, final int passo) {
         s.tarefas.add(new Runnable() { @Override public void run() { for (ServerPlayer p : s.jogadores) { WorldS w = (WorldS) p.w; int x = p.bx() + 2, y = (int) Math.floor(p.y), z = p.bz(); if (passo == 0) { w.por(x, y, z, Blocks.get(k), meta); return; } BlockEntity e = w.be(x, y, z); if (e == null) { System.out.println("sem BE: " + k); return; } if (e instanceof com.triolevelup.sementerra.auto.Maq.MaqBE) { com.triolevelup.sementerra.auto.Maq.MaqBE q = (com.triolevelup.sementerra.auto.Maq.MaqBE) e; q.en = q.enMax * 2 / 3; } com.triolevelup.sementerra.menu.Menu m = e.menu(p); if (m == null) { System.out.println("sem menu: " + k); return; } m.be = e; m.tick(); p.abrir(m); return; } } });
     }
-    void b(int a, int h, int c, String k, int m) { Block q = k.equals("ar") ? Blocks.ALL[0] : Blocks.get(k); w.por(x + a, y + h, z + c, q, m); }
-    void b(int a, int h, int c, String k) { b(a, h, c, k, 0); }
-    void caixa(int a, int h, int c, int a2, int h2, int c2, String k) { for (int j = h; j <= h2; j++) for (int i = a; i <= a2; i++) for (int l = c; l <= c2; l++) b(i, j, l, k); }
-    BlockEntity be(int a, int h, int c) { return w.be(x + a, y + h, z + c); }
-    void cor(int a, int h, int c, int cor) { for (int i = 1; i < cor; i++) be(a, h, c).acao(null, 1, 0, null); }
-    void usa(int a, int h, int c) { w.bloco(x + a, y + h, z + c).usar(w, x + a, y + h, z + c, w.meta(x + a, y + h, z + c), p, 1, 0.5f, 0.5f, 0.5f); }
-    void poe(int a, int h, int c, String item, int n) { com.triolevelup.sementerra.auto.Rubrita.inserir(be(a, h, c), ItemStack.of(item, n), 1); }
-
-    void escreve(int a, int h, int c, int cor, boolean luz, String[] l) { com.triolevelup.sementerra.util.Data d = new com.triolevelup.sementerra.util.Data(); for (int i = 0; i < l.length; i++) d.put("l" + i, l[i]); if (cor >= 0) d.put("cor", cor); if (luz) d.put("luz", 1); be(a, h, c).carregar(d); be(a, h, c).sincronizar(); }
     /** Direções: 2 norte(-z) 3 sul 4 oeste(-x) 5 leste. Eixos: 0=y 1=z 2=x. */
     void montar(String n) {
         if (n.equals("plataforma")) { caixa(-16, -1, -16, 16, -1, 16, "concreto_cinza_claro"); caixa(-16, 0, -16, 16, 12, 16, "ar"); return; }
         if (n.startsWith("veiculo")) { caixa(-24, -1, -34, 24, -1, 14, "concreto_cinza"); caixa(-24, 0, -34, 24, 14, 14, "ar"); String[][] mo = com.triolevelup.sementerra.auto.Veiculos.MODELOS; int[][] on = {{-9, -4}, {-4, -5}, {2, -5}, {9, -6}, {-14, -8}, {0, -22}, {-14, -22}, {13, -18}}; if (n.equals("veiculos")) { for (int i = 0; i < mo.length; i++) com.triolevelup.sementerra.auto.Veiculos.criar(w, mo[i][0], x + on[i][0] + 0.5, y, z + on[i][1] + 0.5, 180); } else com.triolevelup.sementerra.auto.Veiculos.criar(w, n.substring(7), x + 0.5, y, z - 6.5, 180); return; }
+        if (n.equals("fogos")) { com.triolevelup.sementerra.util.Rng r = new com.triolevelup.sementerra.util.Rng(5); for (int i = 0; i < 8; i++) com.triolevelup.sementerra.entity.Projetil.foguete(w, x + (i % 4 - 1.5) * 26, y + 30 - i / 4 * 24, z - 52, i, r).vidaP = 24; return; }
         if (n.equals("mostra")) { // placas, molduras, suportes, quadros e holograma
             caixa(-13, 0, -7, 13, 7, -7, "calcario_tijolos"); caixa(-13, -1, -6, 13, -1, 6, "carvalho_tabuas"); com.triolevelup.sementerra.util.Data v = new com.triolevelup.sementerra.util.Data(); String[] mad = {"carvalho", "betula", "carvalho_escuro", "ipe"};
             for (int i = 0; i < mad.length; i++) { if (Blocks.achar(mad[i] + "_tabuleta") == null) { System.out.println("sem madeira " + mad[i]); continue; } b(-12 + i * 2, 0, -2, mad[i] + "_tabuleta", 3); escreve(-12 + i * 2, 0, -2, i, i == 2, i == 0 ? new String[]{"Bem-vindo", "à Sementerra!", "Água, Açaí,", "coração & pão"} : i == 1 ? new String[]{"PARE"} : i == 2 ? new String[]{"", "Forja", "do Zé", ""} : new String[]{"Uma linha bem comprida aqui", "ok"}); }

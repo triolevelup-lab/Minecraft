@@ -38,7 +38,7 @@ public final class Gerador {
 
     // ------------------------------------------------------------------ colunas
     /** Ficha de uma coluna do mapa. */
-    public static final class Col { public float alt, amp, rio, tempe, umid; public int bioma; public float mesa; }
+    public static final class Col { public float alt, amp, rio, tempe, umid; public int bioma; public float mesa; /** Terreno maciço logo abaixo (sem cavernas rasas nem ravinas). */ boolean firme; }
 
     private static final float[] CX = {-1.2f, -0.62f, -0.44f, -0.24f, -0.13f, -0.05f, 0.06f, 0.35f, 0.7f, 1.3f}, CY = {30, 37, 50, 60, 68.5f, 72.6f, 75.5f, 81, 87, 92};
     private static float curva(float v) { if (v <= CX[0]) return CY[0]; for (int i = 1; i < CX.length; i++) if (v < CX[i]) return Mth.lerp(CY[i - 1], CY[i], (v - CX[i - 1]) / (CX[i] - CX[i - 1])); return CY[CY.length - 1]; }
@@ -134,7 +134,7 @@ public final class Gerador {
         int ped = rocha, fundo = tipo == 0 ? Blocks.ARDOSIA.id : rocha, lava = tipo == 0 || tipo == 4 || tipo >= 10 ? Blocks.LAVA.id : liq, ba = Blocks.ROCHA_MAE.id; Rng rb = new Rng(seed, b.cx, b.cz, 5);
         for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
             Col c = cs[z << 4 | x]; int X = bx + x, Z = bz + z, al = Mth.floor(c.alt), lim = Math.min(nv - 1, Mth.ceil(c.alt + c.amp)); coluna(gA, ny, x, z, A); coluna(gB, ny, x, z, B); coluna(gC, ny, x, z, C); if (gD != null) coluna(gD, ny, x, z, D);
-            Biome bi = biomaDe(c.bioma); boolean molhado = c.alt < mar + 5; int tetoCav = molhado ? al - 8 : 300; int trans = 22 + (int) (nDet.get(X / 30.0, Z / 30.0) * 7); float rav = tipo == 0 && !molhado ? Math.abs(nCav.get(X / 170.0, Z / 170.0)) : 1; boolean ravina = rav < 0.012f && nCav.get(X / 300.0 + 77, Z / 300.0) > 0.22f; int pisoRav = ravina ? (int) (26 + rav / 0.012f * 22) : 0;
+            Biome bi = biomaDe(c.bioma); boolean molhado = c.alt < mar + 5 || c.firme; int tetoCav = molhado ? al - 8 : 300; int trans = 22 + (int) (nDet.get(X / 30.0, Z / 30.0) * 7); float rav = tipo == 0 && !molhado ? Math.abs(nCav.get(X / 170.0, Z / 170.0)) : 1; boolean ravina = rav < 0.012f && nCav.get(X / 300.0 + 77, Z / 300.0) > 0.22f; int pisoRav = ravina ? (int) (26 + rav / 0.012f * 22) : 0;
             int prof = -1, camada = 3 + (rb.nextInt(3) == 0 ? 1 : 0) + (int) Math.max(0, nDet.get(X / 12.0, Z / 12.0) * 2); boolean ceu = true;
             for (int y = Math.max(lim, mar - 1); y >= 0; y--) {
                 float d = c.alt - y + (gD != null && c.amp > 0 ? D[Math.min(y, nv - 1)] * c.amp * 1.6f : 0); boolean sol = y <= lim && d > 0;
@@ -269,7 +269,7 @@ public final class Gerador {
     /** Ponto de nascimento: terra firme perto da origem, de preferência perto de uma vila. */
     public int[] nascimento() {
         if (tipo == 2) return new int[]{0, topoLivre(0, 0), 0}; if (tipo != 0) { for (int r = 0; r < 60; r++) for (int k = 0; k < 8; k++) { int x = (int) (Mth.cos(k * 0.785f) * r * 9), z = (int) (Mth.sin(k * 0.785f) * r * 9), y = topoLivre(x, z); if (y > mar && y > 5) return new int[]{x, y, z}; } return new int[]{0, 80, 0}; }
-        int[] v = est.localizar("vila", 0, 0); if (v != null && Math.abs(v[0]) < 1600 && Math.abs(v[1]) < 1600) for (int k = 0; k < 24; k++) { float a = k * 2.4f, d = 74 + k * 5; int x = v[0] + (int) (Mth.cos(a) * d), z = v[1] + (int) (Mth.sin(a) * d); Col c = new Col(); crua(x, z, c); int y = topoLivre(x, z); if (c.alt > MAR + 1 && c.rio < 0.2f && y >= c.alt - 2 && y < 110) return new int[]{x, y, z}; }
+        if (seed == Parques.SEMENTE) return Parques.entrada(); int[] v = est.localizar("vila", 0, 0); if (v != null && Math.abs(v[0]) < 1600 && Math.abs(v[1]) < 1600) for (int k = 0; k < 24; k++) { float a = k * 2.4f, d = 74 + k * 5; int x = v[0] + (int) (Mth.cos(a) * d), z = v[1] + (int) (Mth.sin(a) * d); Col c = new Col(); crua(x, z, c); int y = topoLivre(x, z); if (c.alt > MAR + 1 && c.rio < 0.2f && y >= c.alt - 2 && y < 110) return new int[]{x, y, z}; }
         for (int r = 0; r < 200; r++) for (int k = 0; k < 8; k++) { int x = (int) (Mth.cos(k * 0.785f) * r * 24), z = (int) (Mth.sin(k * 0.785f) * r * 24); Col c = new Col(); crua(x, z, c); if (c.alt > MAR + 1 && c.alt < 100 && c.rio < 0.2f) return new int[]{x, topoLivre(x, z), z}; } return new int[]{0, 100, 0};
     }
     /** Terra firme mais próxima de um lugar escolhido no mapa da semente. */

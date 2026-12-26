@@ -34,7 +34,7 @@ public final class Audio {
     private static final class Pedido { int n; double x, y, z; float v, t; boolean mundo; long q; }
     private final LinkedHashMap<Integer, short[]> cache = new LinkedHashMap<Integer, short[]>(256, 0.75f, true) { private static final long serialVersionUID = 1; @Override protected boolean removeEldestEntry(Map.Entry<Integer, short[]> m) { return size() > 520; } };
     private final LinkedBlockingQueue<Object> fila = new LinkedBlockingQueue<Object>(); private final java.util.HashSet<Integer> pedidos = new java.util.HashSet<Integer>(); private final short[][] inst = new short[Musica.INST][];
-    private static int variacoes(int n) { return n < 48 ? 4 : n >= Som.VOZ_DNA ? 2 : n >= Som.VOZ ? (n - Som.VOZ) % 3 == 0 ? 3 : 2 : n == Som.XP || n == Som.CAVERNA ? 4 : n == Som.ESPADA || n == Som.POP || n == Som.DOR || n == Som.EXPLOSAO || n == Som.TROVAO || n == Som.MAQUINA || n == Som.COMER || n == Som.AGUA || n == Som.NADAR || n == Som.VENTO || n == Som.ROBO ? 3 : 1; }
+    private static int variacoes(int n) { return n < 48 ? 4 : n >= Som.VOZ_DNA ? 2 : n >= Som.VOZ ? (n - Som.VOZ) % 3 == 0 ? 3 : 2 : n == Som.XP || n == Som.CAVERNA ? 4 : n == Som.ESPADA || n == Som.POP || n == Som.DOR || n == Som.EXPLOSAO || n == Som.ESTOURO || n == Som.TROVAO || n == Som.MAQUINA || n == Som.COMER || n == Som.AGUA || n == Som.NADAR || n == Som.VENTO || n == Som.ROBO ? 3 : 1; }
     /** Começa a preparar os sons mais comuns em segundo plano. */
     public void preparar() {
         Thread t = new Thread(null, new Runnable() { @Override public void run() { while (vivo) try { Object o = fila.take(); if (o instanceof Runnable) ((Runnable) o).run(); else { int k = (Integer) o; short[] a = Sons.fazer(k >> 3, k & 7); synchronized (cache) { cache.put(k, a); } } } catch (InterruptedException e) { return; } catch (Throwable e) { System.err.println("som: " + e); } } }, "sons", 1 << 20); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start();
@@ -53,7 +53,7 @@ public final class Audio {
     public void dispose() { vivo = false; if (dev != null) try { Thread.sleep(60); dev.dispose(); } catch (Exception e) { dev = null; } }
 
     // ------------------------------------------------------------------ tocar
-    private static float alcance(int n, float v) { return 16 * Math.max(1, v) * (n == Som.TROVAO ? 6 : n == Som.EXPLOSAO || n == Som.SINO || n == Som.RUGIDO ? 1.6f : 1); }
+    private static float alcance(int n, float v) { return 16 * Math.max(1, v) * (n == Som.TROVAO ? 6 : n == Som.ESTOURO ? 4 : n == Som.EXPLOSAO || n == Som.SINO || n == Som.RUGIDO ? 1.6f : 1); }
     /** Som num lugar do mundo. */
     public void tocar(int n, double x, double y, double z, float v, float t) { if (n == Som.NOTA && v >= 2) { n = Sons.NOTA_I + Math.min(7, Math.round(v) - 2); v = 2; } double dx = x - lx, dy = y - ly, dz = z - lz; float al = alcance(n, v); if (!tem || dx * dx + dy * dy + dz * dz > al * al) return; lanca(n, x, y, z, v, t, true); }
     /** Som da interface, sem lugar. */

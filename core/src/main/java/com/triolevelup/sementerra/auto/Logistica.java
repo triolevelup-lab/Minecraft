@@ -49,7 +49,7 @@ public final class Logistica {
 
     // ------------------------------------------------------------------ tubo extrator, filtro e coletor
     public static class PontaBE extends MaqBE {
-        public void poeFiltro(String item) { filtro.add(ItemStack.of(item)); }
+        public void poeFiltro(String item) { filtro.add(ItemStack.of(item)); } /** Deixa passar só este item (null = tudo). */ public void soFiltro(String item) { filtro.limpar(); if (item != null) poeFiltro(item); marcar(); }
         final Inv filtro = new Inv(5); boolean exceto; private Maq.Rede rede; private List<Rota> rotas = new ArrayList<Rota>(); final int[] vez = new int[1];
         List<Rota> rotas() { Maq.Rede r = Maq.rede(w, Maq.ITENS, x, y, z); if (r != rede || r == null) { rede = r; rotas = Logistica.rotas(w, x, y, z); } return rotas; }
         boolean passa(ItemStack s) { boolean tem = false; for (int i = 0; i < 5; i++) if (filtro.get(i) != null) { tem = true; if (filtro.get(i).item == s.item) return !exceto; } return !tem || exceto; }

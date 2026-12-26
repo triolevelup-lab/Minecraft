@@ -18,7 +18,7 @@ public final class Particulas {
     private final double[] x = new double[MAX], y = new double[MAX], z = new double[MAX], px = new double[MAX], py = new double[MAX], pz = new double[MAX]; private final float[] vx = new float[MAX], vy = new float[MAX], vz = new float[MAX], tam = new float[MAX], grav = new float[MAX], atr = new float[MAX], gira = new float[MAX], vg = new float[MAX], u = new float[MAX], v = new float[MAX], lu = new float[MAX];
     private final int[] vida = new int[MAX], total = new int[MAX], tile = new int[MAX], cor = new int[MAX]; private final byte[] modo = new byte[MAX];
     /** Modos: 1 acesa, 2 recorte de textura, 4 cresce, 8 sem colisão, 16 some aos poucos, 32 raio reto, 64 número, 128 encolhe. */
-    private static final int ACESA = 1, PEDACO = 2, CRESCE = 4, LIVRE = 8, SOME = 16, NUMERO = 64, ENCOLHE = 128;
+    private static final int ACESA = 1, PEDACO = 2, CRESCE = 4, LIVRE = 8, SOME = 16, /** Não encolhe com a distância. */ LONGE = 32, NUMERO = 64, ENCOLHE = 128;
     public ClientWorld w;
 
     private int nova(double X, double Y, double Z, double VX, double VY, double VZ, int t, int c, float s, int dura, float g, float a, int m) {
@@ -35,6 +35,7 @@ public final class Particulas {
             case Fxs.LASER: case Fxs.RAIO: if (q == 1 && (e != 0 || vel != 0 || d != 0) && t == Fxs.RAIO) { arco(X, Y, Z, X + e, Y + vel, Z + Float.intBitsToFloat(d), 0xBFE0FF); return; } if (t == Fxs.LASER) { arco(X, Y, Z, X + e, Y + vel, Z, 0xFF6040); return; } for (int i = 0; i < q; i++) { int k = nova(X + g() * e, Y + g() * e, Z + g() * e, g() * vel, g() * vel, g() * vel, Sprites.BRILHO, 0xBFE4FF, 0.07f + r.nextFloat() * 0.09f, 6 + r.nextInt(8), 0, 0.92f, ACESA | LIVRE); vg[k] = 1; } return;
             case Fxs.NUMERO: { int k = nova(X + g() * 0.3, Y, Z + g() * 0.3, g() * 0.03, 0.14, g() * 0.03, Sprites.DIGITOS, (d & 1 << 30) != 0 ? 0xFFC830 : 0xFFFFFF, (d & 1 << 30) != 0 ? 0.24f : 0.17f, 22, 0.012f, 0.95f, ACESA | LIVRE | NUMERO); u[k] = (d & ~(1 << 30)) / 10f; return; }
             case Fxs.ONDA: { int m = (int) (10 + e * 9); for (int i = 0; i < m; i++) { float a = i * Mth.TAU / m; double vv = 0.10 + e * 0.055; nova(X + Mth.cos(a) * 0.3, Y, Z + Mth.sin(a) * 0.3, Mth.cos(a) * vv, 0.01, Mth.sin(a) * vv, Sprites.MAGIA, c == 0 ? 0xFFFFFF : c, 0.13f, 13, 0, 0.9f, ACESA | LIVRE | SOME); } return; }
+            case Fxs.FOGOS: fogos(X, Y, Z, d >>> 24 & 15, c); return;
             default:
         }
         for (int i = 0; i < q; i++) {
@@ -67,6 +68,27 @@ public final class Particulas {
             }
         }
     }
+    /** Onde está a câmera: os desenhos dos fogos abrem de frente para quem olha. */
+    private double olhoX, olhoZ;
+    private static final String[][] FIGURA = {{"...oo..........", "..mmmmm.........", ".mmemmmmmmmmm...", "nmmmmmmmmmmmmmm.", "nmmmmmmmmmmmmmmm", ".mmmmmmmmmmmmmmm", "....mmmmmmmmmmmm", "....mmmmmmmmmmm.", "....mm.mm..mm.mm", "....mm.mm..mm.mm", "aaaaaaaaaaaaaaaa"},
+            {".gg.......gg.", "gggg.....gggg", "ggggg...ggggg", ".gggggvggggg.", "...gggvggg...", "......v......", "......v......", "..vvvvvvvvv..", "..vgvvgvvgv..", "..tvttvtttv..", "..ttttttttt..", "..ttottttot..", "..ttttttttt.."}};
+    private static int tinta(char k) { switch (k) { case 'm': return 0xE09A50; case 'o': return 0xC87838; case 'e': return 0x70E0FF; case 'n': return 0xFFB070; case 'a': return 0x50A8FF; case 'g': return 0x80F050; case 'v': return 0x40C848; default: return 0xD89050; } }
+    /** Uma faísca que para a (dx, dy, dz) blocos do centro. */
+    private void faisca(double X, double Y, double Z, double dx, double dy, double dz, int cor, float s, int dura) { nova(X, Y, Z, dx * 0.14, dy * 0.14, dz * 0.14, Sprites.BRILHO, cor, s * 1.9f, dura * 5 / 4 + r.nextInt(12), 0.0035f, 0.9f, ACESA | LIVRE | SOME | LONGE); }
+    private void esfera(double X, double Y, double Z, int m, double raio, int cor, boolean hue) { for (int i = 0; i < m; i++) { double h = 1 - 2 * (i + 0.5) / m, q = Math.sqrt(1 - h * h), a = i * 2.399963, k = raio * (0.94 + r.nextFloat() * 0.1); faisca(X, Y, Z, Math.cos(a) * q * k, h * k, Math.sin(a) * q * k, hue ? Mth.hsv((float) (0.5 + h * 0.46), 0.75f, 1) : cor, 0.24f, 34); } }
+    /** Abre um dos desenhos de fogos de artifício. */
+    private void fogos(double X, double Y, double Z, int f, int c) {
+        double dx = X - olhoX, dz = Z - olhoZ, n0 = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)), rx = -dz / n0, rz = dx / n0; int claro = Mth.mix(c, 0xFFFFFF, 0.6f), m = limite < MAX / 2 ? 2 : 1; nova(X, Y, Z, 0, 0, 0, Sprites.LUZ, claro, 9, 7, 0, 1, ACESA | LIVRE | SOME | LONGE);
+        switch (f) {
+            case 1: for (int i = 0; i < 100; i += m) { double t = i / 10.0, k = t - Math.floor(t), a0 = Math.floor(t) * Math.PI / 5, a1 = a0 + Math.PI / 5, r0 = (int) t % 2 == 0 ? 7.4 : 3, r1 = 10.4 - r0, u = Math.sin(a0) * r0 * (1 - k) + Math.sin(a1) * r1 * k, v = Math.cos(a0) * r0 * (1 - k) + Math.cos(a1) * r1 * k; faisca(X, Y, Z, rx * u, v, rz * u, c, 0.27f, 38); if (i % 2 == 0) faisca(X, Y, Z, rx * u * 0.5, v * 0.5, rz * u * 0.5, claro, 0.2f, 32); } break;
+            case 2: esfera(X, Y, Z, 64 / m, 3.4, c, false); for (int i = 0; i < 90; i += m) { double a = i * Math.PI / 45, u = Math.cos(a) * 7.6, w = Math.sin(a) * 7.6; faisca(X, Y, Z, rx * u + dx / n0 * w, u * 0.34 + w * 0.16, rz * u + dz / n0 * w, 0xFFD070, 0.22f, 40); } break;
+            case 3: for (int i = 0; i < 90; i += m) { double t = i * Math.PI / 45, s = Math.sin(t), u = 16 * s * s * s * 0.42, v = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.42; faisca(X, Y, Z, rx * u, v, rz * u, 0xFF4878, 0.28f, 42); if (i % 2 == 0) faisca(X, Y, Z, rx * u * 0.55, v * 0.55, rz * u * 0.55, 0xFFA0C0, 0.22f, 36); } break;
+            case 4: for (int i = 0; i < 110; i += m) { double a = r.nextFloat() * Math.PI * 2, h = r.nextFloat(), q = Math.sqrt(1 - h * h) * 0.46, k = 0.75 + r.nextFloat() * 0.4; nova(X, Y, Z, Math.cos(a) * q * k, h * 0.5 * k, Math.sin(a) * q * k, Sprites.BRILHO, i % 5 == 0 ? 0xFFF0C0 : 0xFFB84A, 0.27f, 60 + r.nextInt(40), 0.0075f, 0.955f, ACESA | LIVRE | SOME | LONGE); } break;
+            case 5: case 7: { String[] g = FIGURA[f == 5 ? 0 : 1]; for (int j = 0; j < g.length; j++) for (int i = 0; i < g[j].length(); i++) { char k = g[j].charAt(i); if (k == '.' || m > 1 && (i + j & 1) == 0) continue; double u = (i - g[j].length() / 2.0 + 0.5) * 0.92, v = (g.length / 2.0 - j - 0.5) * 0.92; faisca(X, Y, Z, rx * u, v, rz * u, tinta(k), 0.29f, 46); } break; }
+            case 6: esfera(X, Y, Z, 170 / m, 7.6, 0, true); break;
+            default: esfera(X, Y, Z, 130 / m, 7.4, c, false); esfera(X, Y, Z, 40 / m, 3.6, Mth.hsv(r.nextFloat(), 0.6f, 1), false);
+        }
+    }
     /** Descarga elétrica entre dois pontos. */
     public void arco(double x0, double y0, double z0, double x1, double y1, double z1, int c) {
         double d = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)); int m = Mth.clamp((int) (d * 9), 6, 160); double jx = 0, jy = 0, jz = 0; for (int i = 0; i <= m; i++) { double k = i / (double) m; if (i % 5 == 0) { jx += g() * 0.22; jy += g() * 0.22; jz += g() * 0.22; } double q = Math.sin(k * Math.PI); nova(Mth.lerp(x0, x1, k) + jx * q, Mth.lerp(y0, y1, k) + jy * q, Mth.lerp(z0, z1, k) + jz * q, 0, 0, 0, Sprites.BRANCO, i % 3 == 0 ? 0xFFFFFF : c, 0.045f, 5 + r.nextInt(4), 0, 1, ACESA | LIVRE | ENCOLHE); }
@@ -81,9 +103,11 @@ public final class Particulas {
     }
     private boolean solido(double X, double Y, double Z) { Block b = w.bloco(Mth.floor(X), Mth.floor(Y), Mth.floor(Z)); return b.cheio && b.solido || b.solido && Y - Math.floor(Y) < 0.45 && b.shape != com.triolevelup.sementerra.block.Shapes.CRUZ; }
 
-    void desenhar(Cena c, Lote l, float a) {
-        float[] D = c.dirX, C = c.cimaX; float k1 = 1 / 1024f, aceso = Lote.cor(0, 255), normal = Lote.cor(0, 0); for (int i = 0; i < n; i++) {
-            float X = (float) (px[i] + (x[i] - px[i]) * a - c.cx), Y = (float) (py[i] + (y[i] - py[i]) * a - c.cy), Z = (float) (pz[i] + (z[i] - pz[i]) * a - c.cz); if (X * -c.trasX[0] + Y * -c.trasX[1] + Z * -c.trasX[2] < 0.05f) continue; int m = modo[i] & 255; float q = (vida[i] - a) / total[i], s = tam[i]; if ((m & CRESCE) != 0) s *= 1 + (1 - q) * 1.4f; if ((m & ENCOLHE) != 0) s *= Mth.clamp(q * 1.6f, 0, 1); int al = (m & SOME) != 0 ? (int) (Mth.clamp(q * 1.5f, 0, 1) * 235) : 255; float b = (m & ACESA) != 0 ? aceso : normal;
+    /** Há fogos no céu? Eles vão numa passada só deles, sem névoa e somando luz. */ boolean longe;
+    void desenhar(Cena c, Lote l, float a, boolean fogos) {
+        if (!fogos) longe = false; olhoX = c.cx; olhoZ = c.cz; float[] D = c.dirX, C = c.cimaX; float k1 = 1 / 1024f, aceso = Lote.cor(0, 255), normal = Lote.cor(0, 0); for (int i = 0; i < n; i++) {
+            if ((modo[i] & LONGE) != 0 != fogos) { longe |= !fogos; continue; }
+            float X = (float) (px[i] + (x[i] - px[i]) * a - c.cx), Y = (float) (py[i] + (y[i] - py[i]) * a - c.cy), Z = (float) (pz[i] + (z[i] - pz[i]) * a - c.cz); if (X * -c.trasX[0] + Y * -c.trasX[1] + Z * -c.trasX[2] < 0.05f) continue; int m = modo[i] & 255; float q = (vida[i] - a) / total[i], s = tam[i]; if ((m & CRESCE) != 0) s *= 1 + (1 - q) * 1.4f; if ((m & LONGE) != 0) s *= Math.max(1, Mth.sqrt(X * X + Y * Y + Z * Z) / 38); if ((m & ENCOLHE) != 0) s *= Mth.clamp(q * 1.6f, 0, 1); int al = (m & SOME) != 0 ? (int) (Mth.clamp(q * 1.5f, 0, 1) * 235) : 255; float b = (m & ACESA) != 0 ? aceso : normal;
             if ((m & NUMERO) != 0) { numero(c, l, X, Y, Z, s, u[i], cor[i], q > 0.3f ? 255 : (int) (q / 0.3f * 255)); continue; }
             float gx = D[0] * s, gy = D[1] * s, gz = D[2] * s, hx = C[0] * s, hy = C[1] * s, hz = C[2] * s; if (gira[i] != 0) { float cg = Mth.cos(gira[i]), sg = Mth.sin(gira[i]), ex = gx * cg + hx * sg, ey = gy * cg + hy * sg, ez = gz * cg + hz * sg; hx = hx * cg - gx * sg; hy = hy * cg - gy * sg; hz = hz * cg - gz * sg; gx = ex; gy = ey; gz = ez; }
             float U = tile[i] % Tiles.SIDE / 64f, V = tile[i] / Tiles.SIDE / 64f, u0 = U, v0 = V, u1 = U + 16 * k1, v1 = V + 16 * k1; if ((m & PEDACO) != 0) { u0 = U + u[i] * k1; v0 = V + v[i] * k1; u1 = u0 + 3 * k1; v1 = v0 + 3 * k1; } float ca = Lote.cor(cor[i], al); l.reservar(1); l.vert(X - gx - hx, Y - gy - hy, Z - gz - hz, u0, v1, ca, b, lu[i]); l.vert(X + gx - hx, Y + gy - hy, Z + gz - hz, u1, v1, ca, b, lu[i]); l.vert(X + gx + hx, Y + gy + hy, Z + gz + hz, u1, v0, ca, b, lu[i]); l.vert(X - gx + hx, Y - gy + hy, Z - gz + hz, u0, v0, ca, b, lu[i]);

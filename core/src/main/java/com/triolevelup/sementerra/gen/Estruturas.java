@@ -17,10 +17,10 @@ public final class Estruturas {
     interface Monta { void monta(Gerador g, Estrutura e, Rng r); }
     interface Vale { boolean vale(Gerador g, int x, int z, Gerador.Col c, Rng r); }
     /** Região que a construção aplaina. */
-    static final class Plano { int x, z, y, raio; }
+    static final class Plano { int x, z, y, raio; /** Chão perfeitamente plano (Parque), sem cavernas nem rios por baixo. */ boolean exato; }
 
     private final Gerador g; final List<Tipo> tipos = new ArrayList<Tipo>();
-    Estruturas(Gerador g) { this.g = g; for (Tipo t : Catalogo.TODOS) if (t.dim == g.dim.id || t.dim == -1 && g.dim.id != 0 || t.dim == -2 && g.dim.id >= 100) tipos.add(t); }
+    Estruturas(Gerador g) { this.g = g; for (Tipo t : Catalogo.TODOS) if (t.key.equals("parque") && g.seed != Parques.SEMENTE) continue; else if (t.dim == g.dim.id || t.dim == -1 && g.dim.id != 0 || t.dim == -2 && g.dim.id >= 100) tipos.add(t); }
 
     private static final Object NAO = new Object();
     private final LinkedHashMap<Long, Object> cache = new LinkedHashMap<Long, Object>(256, 0.75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<Long, Object> e) { return size() > 600; } };
@@ -34,15 +34,16 @@ public final class Estruturas {
     private Plano lugar(Tipo t, int gx, int gz) {
         long k = Rng.hash(t.sal, gx, gz); synchronized (cachePlano) { Object o = cachePlano.get(k); if (o != null) return o == NAO ? null : (Plano) o; }
         Rng r = new Rng(g.seed ^ t.sal, gx, gz); int s = Math.max(1, t.espaco - t.sep), x = (gx * t.espaco + r.nextInt(s)) * 16 + 8, z = (gz * t.espaco + r.nextInt(s)) * 16 + 8; Plano p = null;
-        if (t.espaco == 1000) { x = 0; z = 0; if (gx != 0 || gz != 0) { synchronized (cachePlano) { cachePlano.put(k, NAO); } return null; } }
-        Gerador.Col c = new Gerador.Col(); g.crua(x, z, c); if (vale(t, g, x, z, c, r)) { p = new Plano(); p.x = x; p.z = z; p.y = Mth.floor(c.alt); p.raio = t.plano; }
+        boolean parque = t.key.equals("parque"); if (t.espaco == 1000) { x = parque ? Parques.CX : 0; z = parque ? Parques.CZ : 0; if (gx != 0 || gz != 0) { synchronized (cachePlano) { cachePlano.put(k, NAO); } return null; } }
+        boolean livre = parque || g.seed != Parques.SEMENTE || g.dim.id != 0 || Mth.sq(x - Parques.CX) + Mth.sq(z - Parques.CZ) > Mth.sq(Parques.RAIO + 40 + t.raio); Gerador.Col c = new Gerador.Col(); g.crua(x, z, c); if (livre && vale(t, g, x, z, c, r)) { p = new Plano(); p.x = x; p.z = z; p.y = parque ? Parques.Y : Mth.floor(c.alt); p.raio = t.plano; p.exato = parque; }
         synchronized (cachePlano) { cachePlano.put(k, p == null ? NAO : p); } return p;
     }
     private Estrutura pega(Tipo t, int gx, int gz) {
         Plano p = lugar(t, gx, gz); if (p == null) return null; long k = Rng.hash(t.sal, gx, gz); synchronized (cache) { Object o = cache.get(k); if (o != null) return o == NAO ? null : (Estrutura) o; }
         Estrutura e = new Estrutura(t, p.x, p.y, p.z); e.raio = t.raio; t.monta.monta(g, e, new Rng(g.seed ^ t.sal, p.x, p.z)); synchronized (cache) { cache.put(k, e.pecas.isEmpty() ? NAO : e); } return e.pecas.isEmpty() ? null : e;
     }
-    private static int cel(int c, int e) { return Math.floorDiv(c, e); }
+    /** Os tipos únicos (espaço 1000) moram sempre na célula 0. */
+    private static int cel(int c, int e) { return e == 1000 ? 0 : Math.floorDiv(c, e); }
 
     List<Estrutura> noChunk(int cx, int cz) {
         List<Estrutura> l = new ArrayList<Estrutura>(); for (Tipo t : tipos) { int R = (t.raio >> 4) + 1; for (int gz = cel(cz - R, t.espaco); gz <= cel(cz + R, t.espaco); gz++) for (int gx = cel(cx - R, t.espaco); gx <= cel(cx + R, t.espaco); gx++) { Plano p = lugar(t, gx, gz); if (p == null || Math.abs((p.x >> 4) - cx) > R || Math.abs((p.z >> 4) - cz) > R) continue; Estrutura e = pega(t, gx, gz); if (e != null) l.add(e); } } return l;
@@ -53,7 +54,7 @@ public final class Estruturas {
     }
     private Plano raioReal(Tipo t, Plano p) { if (!t.key.equals("vila")) return p; Plano q = new Plano(); q.x = p.x; q.z = p.z; q.y = p.y; q.raio = Vilas.raio(Vilas.tamanho(g, p.x, p.z)); return q; }
     void acomodar(int x, int z, Gerador.Col c) { acomodar(planos(x >> 4, z >> 4), x, z, c); }
-    void acomodar(List<Plano> l, int x, int z, Gerador.Col c) { for (Plano p : l) { float d = Mth.sqrt(Mth.sq(x - p.x) + Mth.sq(z - p.z)), k = Mth.smooth(p.raio + 34, p.raio, d); if (k <= 0) continue; float alvo = p.y + 0.5f + Mth.clamp((c.alt - p.y) * 0.1f, -1.4f, 1.6f); c.alt = Mth.lerp(c.alt, alvo, k); c.amp *= 1 - k; if (k > 0.4f) c.mesa = 0; } }
+    void acomodar(List<Plano> l, int x, int z, Gerador.Col c) { for (Plano p : l) { float d = Mth.sqrt(Mth.sq(x - p.x) + Mth.sq(z - p.z)), k = Mth.smooth(p.raio + 34, p.raio, d); if (k <= 0) continue; float alvo = p.y + 0.5f + (p.exato ? 0 : Mth.clamp((c.alt - p.y) * 0.1f, -1.4f, 1.6f)); c.alt = Mth.lerp(c.alt, alvo, k); c.amp *= 1 - k; if (k > 0.4f) c.mesa = 0; if (p.exato && k > 0.25f) { c.bioma = com.triolevelup.sementerra.world.Biome.PLANICIE; c.tempe = 0.5f; c.rio = 0; c.firme = k > 0.6f; } } }
     /** Regiões aplainadas que tocam um retângulo de chunks. */
     List<Plano> planosNaArea(int cx0, int cz0, int cx1, int cz1) {
         List<Plano> l = new ArrayList<Plano>(); for (Tipo t : tipos) { if (t.plano <= 0) continue; int R = (t.plano + 40 >> 4) + 1; for (int gz = cel(cz0 - R, t.espaco); gz <= cel(cz1 + R, t.espaco); gz++) for (int gx = cel(cx0 - R, t.espaco); gx <= cel(cx1 + R, t.espaco); gx++) { Plano p = lugar(t, gx, gz); if (p != null && (p.x >> 4) >= cx0 - R && (p.x >> 4) <= cx1 + R && (p.z >> 4) >= cz0 - R && (p.z >> 4) <= cz1 + R) l.add(raioReal(t, p)); } } return l;
