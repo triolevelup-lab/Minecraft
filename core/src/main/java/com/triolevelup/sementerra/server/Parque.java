@@ -143,8 +143,9 @@ public final class Parque {
     private static void robos(Canteiro q) {
         q.b(-10, 0, -7, "doca_drone"); q.b(-10, 0, -8, "acumulador_criativo"); q.poe(-10, 0, -7, "bau", 12); q.poe(-10, 0, -7, "maca", 30); q.caixa(-7, 0, -10, -5, 3, -8, "bloco_aco"); q.b(-6, 4, -9, "doca_drone"); q.be(-6, 4, -9).acao(null, 1, 0, null); q.b(-3, 0, -7, "estacao_robo", 3); q.b(-3, 0, -8, "acumulador_criativo");
         // fosso dos zumbis: a torreta atira de cima
-        q.caixa(3, 0, -10, 3, 2, -10, "bloco_aco"); q.b(3, 3, -10, "torreta"); q.b(3, 2, -10, "acumulador_criativo"); q.poe(3, 3, -10, "flecha", 64); q.caixa(4, -1, -9, 10, -1, -3, "concreto_amarelo"); q.caixa(5, -4, -8, 9, -4, -4, "pedra_tijolos"); q.caixa(5, -3, -8, 9, 0, -4, "ar"); for (int h = -3; h <= -2; h++) for (int a = 4; a <= 10; a++) for (int c = -9; c <= -3; c++) if (a == 4 || a == 10 || c == -9 || c == -3) q.b(a, h, c, "pedra_tijolos"); q.b(7, -4, -6, "lampada_vermelho");
-        q.b(12, 0, -8, "campo_forca"); q.b(12, 0, -9, "acumulador_criativo"); q.b(12, 0, -1, "controlador_clima"); q.b(-13, 0, -2, "teleportador"); q.b(-13, 0, -3, "acumulador_criativo");
+        q.caixa(4, -1, -9, 10, -1, -3, "concreto_amarelo"); q.caixa(5, -4, -8, 9, -4, -4, "pedra_tijolos"); q.caixa(5, -3, -8, 9, 0, -4, "ar"); for (int h = -3; h <= -2; h++) for (int a = 4; a <= 10; a++) for (int c = -9; c <= -3; c++) if (a == 4 || a == 10 || c == -9 || c == -3) q.b(a, h, c, "pedra_tijolos"); q.b(7, -4, -6, "lampada_vermelho");
+        q.caixa(4, 0, -9, 4, 1, -9, "bloco_aco"); q.b(4, 2, -9, "acumulador_criativo"); q.b(4, 3, -9, "torreta"); q.poe(4, 3, -9, "flecha", 64); // na quina da borda: daqui não há canto escondido
+        q.b(12, 0, -8, "campo_forca"); q.b(12, 0, -9, "acumulador_criativo"); for (int i = 0; i < 5 && q.maq(12, 0, -8).alcance() > 7; i++) q.be(12, 0, -8).acao(null, 1, 0, null); /* bolha de 4: para no meio do fosso e barra a múmia */ q.b(12, 0, -1, "controlador_clima"); q.b(-13, 0, -2, "teleportador"); q.b(-13, 0, -3, "acumulador_criativo");
         for (int i = 0; i < 3; i++) { Robo b = new Robo(); b.pos(q.x - 3.5 + i * 2, q.y, q.z - 3.5); q.w.nascer(b); }
     }
 
@@ -169,7 +170,7 @@ public final class Parque {
                 // ida (separa), descanso e volta: os extratores se revezam para a central nunca parar
                 int f = (int) (s.tempo / 80 & 3); passagem(q, -10, 1, -8, f < 2); for (int k = 0; k < 4; k++) passagem(q, -6 + k * 5, 0, -6, f == 3); break; }
             case 9: if (q.bl(0, 0, -6).key.equals("piscina_mana")) { Maq.MaqBE e = q.maq(0, 0, -6); if (e.en < 60000) e.en = 80000; } if (q.bl(2, 0, -5).key.equals("pedestal")) { Inv v = q.be(2, 0, -5).inv(); if (v != null && v.get(0) != null && v.get(0).item.key.equals("espada_diamante") && v.get(0).gasto < 20) v.get(0).gasto = 300; } break;
-            case 11: rep(q, 3, 3, -10, "torreta", "flecha", 64); { BlockEntity a = q.be(-10, 0, -7), b = q.be(-6, 4, -9); if (a != null && b != null && a.inv() != null && b.inv() != null && conta(a.inv(), "maca") == 0 && s.tempo % 400 < 90) { b.inv().limpar(); b.marcar(); q.poe(-10, 0, -7, "maca", 30); q.poe(-10, 0, -7, "bau", 12); } }
+            case 11: rep(q, 4, 3, -9, "torreta", "flecha", 64); { BlockEntity a = q.be(-10, 0, -7), b = q.be(-6, 4, -9); if (a != null && b != null && a.inv() != null && b.inv() != null && conta(a.inv(), "maca") == 0 && s.tempo % 400 < 90) { b.inv().limpar(); b.marcar(); q.poe(-10, 0, -7, "maca", 30); q.poe(-10, 0, -7, "bau", 12); } }
                 if (s.dificuldade > 0 && s.tempo % 240 < 80 && q.bl(7, -4, -6).key.equals("lampada_vermelho")) { boolean ha = false; for (Entity e : q.w.naCaixa(q.x + 4, q.y - 4, q.z - 9, q.x + 11, q.y + 1, q.z - 2, null)) if (e instanceof Mob && !e.morta) ha = true; if (!ha) { Mob m = new Mob(Species.get("mumia")); m.pos(q.x + 7.5, q.y - 3, q.z - 5.5); m.persistente = true; q.w.nascer(m); q.w.fx(Fxs.PORTAL, m.x, m.y + 1, m.z, 24, 0.5f, 0.1f, 0); } } break;
             default: }
     }

@@ -231,7 +231,7 @@ public final class Eletrica {
         int raio = 6; CampoBE() { enMax = 100000; } @Override public float alcance() { return raio + 3; }
         @Override public void tick() {
             super.tick(); boolean on = en >= 40 && w.sinalEm(x, y, z) == 0; ligar(on); if (!on || !ligada()) return; en -= 8 + raio * 4; double X = x + 0.5, Y = y + 0.5, Z = z + 0.5, r = raio + 0.5; for (Entity e : w.naCaixa(X - r - 1, Y - r - 1, Z - r - 1, X + r + 1, Y + r + 1, Z + r + 1, null)) {
-                if (e instanceof Projetil && !(((Projetil) e).autor instanceof Player) && !((Projetil) e).preso) { e.morta = true; w.fx(Fxs.RAIO, e.x, e.y, e.z, 6, 0.2f, 0.05f, 0); continue; } if (!(e instanceof Mob) || ((Mob) e).manso || ((Mob) e).indole != Species.HOSTIL) continue; double a = e.x - X, c = e.z - Z, k = Math.max(0.2, Math.sqrt(a * a + c * c)); e.vx += a / k * 0.35; e.vz += c / k * 0.35; e.vy = Math.max(e.vy, 0.1); if (w.tempo % 10 == 0) { e.ferir(1, null, "raio"); w.fx(Fxs.RAIO, e.x, e.y + 0.5, e.z, 4, 0.3f, 0.05f, 0); }
+                if (e instanceof Projetil && !((Projetil) e).preso && ((Projetil) e).autor instanceof Mob && !((Mob) ((Projetil) e).autor).manso) { e.morta = true; w.fx(Fxs.RAIO, e.x, e.y, e.z, 6, 0.2f, 0.05f, 0); continue; } if (!(e instanceof Mob) || ((Mob) e).manso || ((Mob) e).indole != Species.HOSTIL) continue; double a = e.x - X, c = e.z - Z, k = Math.max(0.2, Math.sqrt(a * a + c * c)); e.vx += a / k * 0.35; e.vz += c / k * 0.35; if (w.tempo % 10 == 0) { e.ferir(1, null, "raio"); w.fx(Fxs.RAIO, e.x, e.y + 0.5, e.z, 4, 0.3f, 0.05f, 0); }
             } if (w.tempo % 80 == 0) w.som(Som.MAQUINA, X, Y, Z, 0.4f, 1.6f);
         }
         @Override public boolean desenha() { return ligada(); }
