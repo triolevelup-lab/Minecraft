@@ -16,6 +16,7 @@ public final class Mth {
     public static float smooth(float a, float b, float v) { float t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
     public static float sin(float v) { return (float) Math.sin(v); }
     public static float cos(float v) { return (float) Math.cos(v); }
+    public static float atan2(float y, float x) { return (float) Math.atan2(y, x); }
     public static float sqrt(float v) { return (float) Math.sqrt(v); }
     public static float sq(float v) { return v * v; }
     public static double sq(double v) { return v * v; }
