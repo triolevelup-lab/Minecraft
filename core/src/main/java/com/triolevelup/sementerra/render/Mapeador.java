@@ -27,16 +27,17 @@ public final class Mapeador {
     /** Pasta onde os mapas ficam guardados (null = só na memória). */
     public File pasta; private ClientWorld w; private long seed; private int giro; private final LongMap<Regiao> regs = new LongMap<Regiao>(); private final LongMap<Long> visto = new LongMap<Long>();
 
-    private void trocar(Cliente c) { fechar(); w = c.w; seed = c.seed; ler(); }
+    private void trocar(Cliente c) { fechar(); w = c.w; seed = c.seed; giro = 0; ler(); }
     public void fechar() { gravar(); for (Regiao r : regs.values()) if (r.tex != 0) Gdx.gl20.glDeleteTexture(r.tex); regs.clear(); visto.clear(); w = null; }
 
     /** Um passo: olha algumas colunas em volta do jogador, das mais perto às mais longe. */
     public void tick(Cliente c) {
-        if (c.w != w) trocar(c); if (w == null) return; int px = c.eu.bx() >> 4, pz = c.eu.bz() >> 4; for (int k = 0; k < 4; k++) { int n = giro++ % 441, ray = 0, resto = n; while (resto >= (ray == 0 ? 1 : ray * 8)) { resto -= ray == 0 ? 1 : ray * 8; ray++; } int dx = 0, dz = 0; if (ray > 0) { int lado = resto / (ray * 2), o = resto % (ray * 2); dx = lado == 0 ? -ray + o : lado == 1 ? ray : lado == 2 ? ray - o : -ray; dz = lado == 0 ? -ray : lado == 1 ? -ray + o : lado == 2 ? ray : ray - o; } coluna(px + dx, pz + dz, ray < 2 ? 40 : 400); }
+        if (c.w != w) trocar(c); if (w == null) return; int px = c.eu.bx() >> 4, pz = c.eu.bz() >> 4; for (int k = 0, f = 0; k < 90 && f < 4; k++) { int n = giro++ % 441, ray = 0, resto = n; while (resto >= (ray == 0 ? 1 : ray * 8)) { resto -= ray == 0 ? 1 : ray * 8; ray++; } int dx = 0, dz = 0; if (ray > 0) { int lado = resto / (ray * 2), o = resto % (ray * 2); dx = lado == 0 ? -ray + o : lado == 1 ? ray : lado == 2 ? ray - o : -ray; dz = lado == 0 ? -ray : lado == 1 ? -ray + o : lado == 2 ? ray : ray - o; } if (coluna(px + dx, pz + dz, ray < 2 ? 40 : 400)) f++; }
     }
-    private void coluna(int cx, int cz, int cada) {
-        Chunk ch = w.chunk(cx, cz); if (ch == null || w.chunk(cx, cz - 1) == null) return; long k = Mth.chunkKey(cx, cz); Long v = visto.get(k); if (v != null && w.tempo - v < cada) return; visto.put(k, w.tempo); int rx = cx * 16 >> 7, rz = cz * 16 >> 7; long rk = Mth.chunkKey(rx, rz); Regiao r = regs.get(rk); if (r == null) regs.put(rk, r = new Regiao(rx, rz)); boolean m = false;
-        for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { int X = cx * 16 + x, Z = cz * 16 + z, c = cor(X, Z), i = (Z & 127) * R + (X & 127); if (r.cor[i] != c) { r.cor[i] = c; m = true; } } if (m) { r.muda = true; r.grava = true; }
+    /** Desenha uma coluna; falso se ela não chegou ou foi vista há pouco. */
+    private boolean coluna(int cx, int cz, int cada) {
+        Chunk ch = w.chunk(cx, cz); if (ch == null || w.chunk(cx, cz - 1) == null) return false; long k = Mth.chunkKey(cx, cz); Long v = visto.get(k); if (v != null && w.tempo - v < cada) return false; visto.put(k, w.tempo); int rx = cx * 16 >> 7, rz = cz * 16 >> 7; long rk = Mth.chunkKey(rx, rz); Regiao r = regs.get(rk); if (r == null) regs.put(rk, r = new Regiao(rx, rz)); boolean m = false;
+        for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { int X = cx * 16 + x, Z = cz * 16 + z, c = cor(X, Z), i = (Z & 127) * R + (X & 127); if (r.cor[i] != c) { r.cor[i] = c; m = true; } } if (m) { r.muda = true; r.grava = true; } return true;
     }
     private int cor(int x, int z) {
         int y = w.dim.temCeu ? w.topo(x, z) : teto(x, z), id = 0; Block b = null; while (y > 0) { id = w.id(x, y, z); b = Blocks.ALL[id]; if (id != 0 && b.tex[1] != 0 && !Itens3D.plano(b)) break; y--; } if (b == null || y <= 0) return 0xFF000000 | 0x101018;

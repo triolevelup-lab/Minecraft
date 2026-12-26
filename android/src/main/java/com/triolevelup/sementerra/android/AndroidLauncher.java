@@ -18,7 +18,7 @@ import java.io.File;
 public class AndroidLauncher extends AndroidApplication implements Plataforma {
     private WifiManager.MulticastLock trava;
     @Override protected void onCreate(Bundle estado) {
-        super.onCreate(estado); AndroidApplicationConfiguration c = new AndroidApplicationConfiguration(); c.useImmersiveMode = true; c.useAccelerometer = false; c.useCompass = false; c.useGyroscope = false; c.depth = 24; c.r = c.g = c.b = 8; c.a = 0; c.useWakelock = true;
+        super.onCreate(estado); AndroidApplicationConfiguration c = new AndroidApplicationConfiguration(); c.useImmersiveMode = true; c.useAccelerometer = false; c.useCompass = false; c.useGyroscope = false; Video.escolher(c); c.useWakelock = true;
         recorte(); initialize(new Jogo(this), c);
     }
     /** Ocupa também a faixa da câmera (o campo só existe do Android 9 em diante, por isso a reflexão). */
