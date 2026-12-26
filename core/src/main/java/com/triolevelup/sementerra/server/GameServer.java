@@ -147,12 +147,14 @@ public final class GameServer implements Runnable {
         return new int[]{nx, -1, nz, 0};
     }
     private static boolean livre(World w, int x, int y, int z) { Block a = w.bloco(x, y, z), b = w.bloco(x, y + 1, z); return !a.solido && !b.solido && a != Blocks.LAVA && b != Blocks.LAVA && !b.liquido; }
+    /** Já tem jogador bem ali? Assim quem chega nasce ao lado, e não dentro do amigo. */
+    private boolean gente(World w, double x, double y, double z) { for (ServerPlayer p : jogadores) if (p.w == w && p.vida > 0 && !p.espectador() && Math.abs(p.x - x) < 1.6 && Math.abs(p.z - z) < 1.6 && Math.abs(p.y - y) < 3) return true; return false; }
     /** Um ponto seguro perto do pedido (y < 0 = na superfície). */
     double[] lugarSeguro(WorldS w, int x, int y, int z) {
         if (y >= 0) for (int k = 0; k < 6; k++) if (livre(w, x, y + k, z) && w.bloco(x, y + k - 1, z).solido) return new double[]{x + 0.5, y + k, z + 0.5};
         for (int r = 0; r <= 14; r++) for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b += Math.abs(a) == r ? 1 : Math.max(1, 2 * r)) {
             int X = x + a, Z = z + b; if (!w.carregado(X, Z)) continue;
-            if (w.dim.temCeu) { int t = w.topo(X, Z); if (t <= 0 || t > 250) continue; Block f = w.bloco(X, t - 1, Z); if (f.liquido || f.dano > 0 || !f.solido || f.vento == Block.V_FOLHA && r < 10 || !livre(w, X, t, Z)) continue; return new double[]{X + 0.5, t, Z + 0.5}; }
+            if (w.dim.temCeu) { int t = w.topo(X, Z); if (t <= 0 || t > 250) continue; Block f = w.bloco(X, t - 1, Z); if (f.liquido || f.dano > 0 || !f.solido || f.vento == Block.V_FOLHA && r < 10 || !livre(w, X, t, Z) || r < 10 && gente(w, X + 0.5, t, Z + 0.5)) continue; return new double[]{X + 0.5, t, Z + 0.5}; }
             for (int Y = 112; Y > 8; Y--) if (livre(w, X, Y, Z) && w.bloco(X, Y - 1, Z).solido && w.bloco(X, Y - 1, Z).cheio && w.bloco(X, Y - 1, Z) != Blocks.ROCHA_MAE) return new double[]{X + 0.5, Y, Z + 0.5};
         }
         int t = Math.max(w.dim.temCeu ? 74 : 44, y); for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { w.por(x + a, t - 1, z + b, Blocks.id(w.dim.pedra), 0); for (int k = 0; k < 3; k++) if (w.id(x + a, t + k, z + b) != 0) w.por(x + a, t + k, z + b, 0, 0); } return new double[]{x + 0.5, t, z + 0.5};

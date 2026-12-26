@@ -51,10 +51,13 @@ public final class Toque {
     /** Passa o estado dos dedos para o jogador. */
     public void aplicar(Controles c, float dt) {
         Eu eu = j.cli.eu; c.frente = c.lado = 0; if (alavanca >= 0) { float r = 26, dx = (bx - ax) / r, dy = (by - ay) / r, n = Mth.sqrt(dx * dx + dy * dy); if (n > 0.18f) { float m = Math.min(1, n); c.lado = dx / n * m; c.frente = -dy / n * m; if (c.frente > 0.75f && n > 1.45f) correndo = true; if (c.frente < 0.4f) correndo = false; } if (n > 1.9f) { ax = bx - dx / n * r * 1.9f; ay = by - dy / n * r * 1.9f; } }
-        c.pulo = pulo >= 0; if (voando()) agachado = false; c.agachar = agachado || desceP >= 0; c.correr = correndo; c.atacar = bate >= 0; c.usar = usa >= 0; if (olhar >= 0 && !moveu && !longo && j.relogio - iniOlhar > 0.24) { longo = true; cavaX = ox; cavaY = oy; ItemStack s = eu.naMao(); usaLongo = s != null && usoLongo(s.item); if (j.op.vibrar) j.plat.vibrar(12); if (!usaLongo) c.cliqueAtaque++; else c.cliqueUso++; }
+        c.pulo = pulo >= 0; if (voando()) agachado = false; c.agachar = agachado || desceP >= 0; c.correr = correndo; c.atacar = bate >= 0; c.usar = usa >= 0; if (olhar >= 0 && !moveu && !longo && j.relogio - iniOlhar > 0.24) { longo = true; cavaX = ox; cavaY = oy; ItemStack s = eu.naMao(); usaLongo = s != null && usoLongo(s.item) && !(cheio(eu, s) && noBloco(eu)); if (j.op.vibrar) j.plat.vibrar(12); if (!usaLongo) c.cliqueAtaque++; else c.cliqueUso++; }
         if (longo) { if (usaLongo) c.usar = true; else c.atacar = true; if (!j.op.toqueMira && !usaLongo) { mirar(cavaX, cavaY); c.raioLivre = true; c.rx = raio[0]; c.ry = raio[1]; c.rz = raio[2]; } } else if (raioPor > 0 && !j.op.toqueMira) { if (c.cliqueUso == 0 && c.cliqueAtaque == 0) raioPor--; c.raioLivre = true; c.rx = raio[0]; c.ry = raio[1]; c.rz = raio[2]; }
         if (barra >= 0 && j.relogio - iniBarra > 0.7) { barra = -1; j.cli.largarItem(true); if (j.op.vibrar) j.plat.vibrar(25); }
     }
+    /** De barriga cheia, segurar o dedo num bloco cava mesmo com comida na mão. */
+    private boolean cheio(Eu eu, ItemStack s) { return s.item.fome > 0 && !s.item.sempreCome && s.item.vestir < 0 && (eu.fome >= 20 || eu.criativo()); }
+    private boolean noBloco(Eu eu) { if (!j.op.toqueMira) { mirar(cavaX, cavaY); Controles c = eu.ct; c.raioLivre = true; c.rx = raio[0]; c.ry = raio[1]; c.rz = raio[2]; eu.mirar(); } return eu.mira != null && eu.mira.ent == null; }
     private boolean usaLongo; private static boolean usoLongo(Item i) { return i.duracao > 0 || i.aoSoltar || i.escudo || i.fome > 0; }
 
     // ------------------------------------------------------------------ desenho

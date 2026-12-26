@@ -27,7 +27,7 @@ public final class Filma extends Jogo {
     Filma(Plataforma p) { super(p); }
     public static void main(String[] q) throws Exception {
         a = q; L = Integer.parseInt(q[0].split("x")[0]); A = Integer.parseInt(q[0].split("x")[1]); final boolean cel = q[1].equals("celular"); final File f = new File(q[2]); f.mkdirs();
-        Plataforma p = new Plataforma() { public File pasta() { return f; } public boolean celular() { return cel; } public void ouvirRede(boolean v) {} public void teclado(boolean v) {} public void vibrar(int ms) {} public String aparelho() { return "Tester"; } };
+        Plataforma p = new Plataforma() { public File pasta() { return f; } public boolean celular() { return cel; } public void ouvirRede(boolean v) {} public void teclado(boolean v) {} public void vibrar(int ms) {} public String aparelho() { return System.getProperty("nome", "Tester"); } };
         Lwjgl3ApplicationConfiguration c = new Lwjgl3ApplicationConfiguration(); c.setTitle("filma"); c.setWindowedMode(L, A); c.setBackBufferConfig(8, 8, 8, 8, 24, 0, 0); c.useVsync(false); c.setForegroundFPS(0); if (System.getProperty("som") == null) c.disableAudio(true); new Lwjgl3Application(new Filma(p), c); System.exit(0);
     }
     @Override public void create() {
@@ -50,6 +50,8 @@ public final class Filma extends Jogo {
         else if (q[0].equals("toca")) { if (fase == 1) aperta((int) (Double.parseDouble(v[1]) * L), (int) (Double.parseDouble(v[2]) * A)); else if (fase == (v.length > 3 ? Integer.parseInt(v[3]) : 4)) solta(); else if (!botao && fase > 6) proximo(); }
         else if (q[0].equals("mouse")) { mx = (int) (Double.parseDouble(v[1]) * L); my = (int) (Double.parseDouble(v[2]) * A); proximo(); }
         else if (q[0].equals("arrasta")) { double f = Math.min(1, fase / 12.0); int X = (int) ((Double.parseDouble(v[1]) + (Double.parseDouble(v[3]) - Double.parseDouble(v[1])) * f) * L), Y = (int) ((Double.parseDouble(v[2]) + (Double.parseDouble(v[4]) - Double.parseDouble(v[2])) * f) * A); if (fase == 1) aperta(X, Y); else { mx = X; my = Y; touchDragged(X, Y, 0); } if (fase == 12 && v.length < 6) solta(); if (fase > 15) proximo(); }
+        else if (q[0].equals("gente")) { int n = 0; if (cli != null && cli.w != null) for (com.triolevelup.sementerra.entity.Entity e : cli.w.entidades) if (e instanceof com.triolevelup.sementerra.entity.Player) n++; if (n >= Integer.parseInt(arg)) { System.out.println("gente em " + (System.nanoTime() - t0) / 1000000 + " ms"); proximo(); } }
+        else if (q[0].equals("visto")) { op.visto = true; op.fundoVivo = false; proximo(); }
         else if (q[0].equals("solta")) { solta(); proximo(); }
         else if (q[0].equals("tecla")) { keyDown(tecla(arg)); keyUp(tecla(arg)); proximo(); }
         else if (q[0].equals("segura")) { int k = tecla(v[1]); if (fase == 1) { teclas.add(k); keyDown(k); } if (t >= Double.parseDouble(v[2])) { teclas.remove(k); keyUp(k); proximo(); } }

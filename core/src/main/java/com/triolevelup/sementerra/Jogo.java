@@ -119,11 +119,13 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     public boolean segurando(int acao) { int k = op.tecla[acao]; return k < 0 ? Gdx.input.isButtonPressed(k == -1 ? Input.Buttons.LEFT : k == -2 ? Input.Buttons.RIGHT : k == -3 ? Input.Buttons.MIDDLE : -k - 1) : k > 0 && Gdx.input.isKeyPressed(k); }
     private void controles() {
         Controles c = cli.eu.ct; if (tela() != null) { c.frente = c.lado = 0; c.pulo = c.agachar = c.correr = c.atacar = c.usar = false; return; } c.autoPulo = op.autoPulo; c.raioLivre = false; boolean tq = ui.toque && toque.usado;
-        if (tq) toque.aplicar(c, dt); else { c.frente = (segurando(Opcoes.FRENTE) ? 1 : 0) - (segurando(Opcoes.TRAS) ? 1 : 0); c.lado = (segurando(Opcoes.DIR) ? 1 : 0) - (segurando(Opcoes.ESQ) ? 1 : 0); c.pulo = segurando(Opcoes.PULO); c.agachar = segurando(Opcoes.AGACHA); c.correr = segurando(Opcoes.CORRE); c.atacar = segurando(Opcoes.ATACA); c.usar = segurando(Opcoes.USA); }
+        if (tq) { toque.aplicar(c, dt); if (plat.celular()) teclasNoCelular(c); } else { c.frente = (segurando(Opcoes.FRENTE) ? 1 : 0) - (segurando(Opcoes.TRAS) ? 1 : 0); c.lado = (segurando(Opcoes.DIR) ? 1 : 0) - (segurando(Opcoes.ESQ) ? 1 : 0); c.pulo = segurando(Opcoes.PULO); c.agachar = segurando(Opcoes.AGACHA); c.correr = segurando(Opcoes.CORRE); c.atacar = segurando(Opcoes.ATACA); c.usar = segurando(Opcoes.USA); }
         if (presa) { float s = 0.13f * op.sens * (cena.zoomAlvo < 1 ? 0.35f : 1); int dx = Gdx.input.getDeltaX(), dy = Gdx.input.getDeltaY(); if (descartaMouse > 0) descartaMouse--; else virar(dx * s, dy * s); }
     }
     /** Gira a cabeça. */
     public void virar(float dx, float dy) { com.triolevelup.sementerra.client.Eu e = cli.eu; if (e.dormindo > 0) return; e.yaw += dx; e.pyaw += dx; e.pitch = Mth.clamp(e.pitch + (op.inverter ? -dy : dy), -90, 90); e.ppitch = e.pitch; }
+    /** Teclado físico ligado ao celular (ou emulador no computador) funciona junto com o toque. */
+    private void teclasNoCelular(Controles c) { float f = (segurando(Opcoes.FRENTE) ? 1 : 0) - (segurando(Opcoes.TRAS) ? 1 : 0), l = (segurando(Opcoes.DIR) ? 1 : 0) - (segurando(Opcoes.ESQ) ? 1 : 0); if (f != 0 || l != 0) { c.frente = f; c.lado = l; } c.pulo |= segurando(Opcoes.PULO); c.agachar |= segurando(Opcoes.AGACHA); c.correr |= segurando(Opcoes.CORRE); }
     private void prender() { boolean v = !plat.celular() && jogando() && tela() == null && !(ui.toque && toque.usado); if (v != presa) { presa = v; Gdx.input.setCursorCatched(v); if (!v) Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2); descartaMouse = 3; } }
 
     private void apertou(int k) {

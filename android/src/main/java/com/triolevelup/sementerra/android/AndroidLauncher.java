@@ -17,8 +17,10 @@ public class AndroidLauncher extends AndroidApplication implements Plataforma {
     private WifiManager.MulticastLock trava;
     @Override protected void onCreate(Bundle estado) {
         super.onCreate(estado); AndroidApplicationConfiguration c = new AndroidApplicationConfiguration(); c.useImmersiveMode = true; c.useAccelerometer = false; c.useCompass = false; c.useGyroscope = false; c.depth = 24; c.r = c.g = c.b = 8; c.a = 0; c.useWakelock = true;
-        if (Build.VERSION.SDK_INT >= 28) { WindowManager.LayoutParams p = getWindow().getAttributes(); p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES; getWindow().setAttributes(p); } initialize(new Jogo(this), c);
+        recorte(); initialize(new Jogo(this), c);
     }
+    /** Ocupa também a faixa da câmera (o campo só existe do Android 9 em diante, por isso a reflexão). */
+    private void recorte() { if (Build.VERSION.SDK_INT >= 28) try { WindowManager.LayoutParams p = getWindow().getAttributes(); WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(p, 1); getWindow().setAttributes(p); } catch (ReflectiveOperationException e) { android.util.Log.w("sementerra", "sem recorte", e); } }
     @Override public File pasta() { File f = getExternalFilesDir(null); return f != null && (f.exists() || f.mkdirs()) ? f : getFilesDir(); }
     @Override public boolean celular() { return true; }
     /** Sem esta trava, muitos aparelhos descartam os avisos da rede para poupar bateria. */
