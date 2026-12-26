@@ -46,6 +46,8 @@ public final class Cena {
     public String sombra() { return semSombras ? "esta placa não faz sombras do sol" : sol.numeros(); }
     public void dispose() { atlas.dispose(); terreno.dispose(); horizonte.dispose(); ceu.dispose(); lote.dispose(); spOpaco.dispose(); spRecorte.dispose(); spAgua.dispose(); spLiso.dispose(); spTextura.dispose(); spRecorteLote.dispose(); spPele.dispose(); criaturas.dispose(); sombras = 0; trocarSombras(); }
     public int pendentes() { return terreno.naoFeitas; }
+    /** Quanto do terreno em volta do jogador já dá para ver, de 0 a 1. */
+    public float pronto(Cliente c, int r) { return c.w == null || w != c.w ? 0 : terreno.perto(c.eu.bx() >> 4, c.eu.bz() >> 4, r); }
     public int secoes() { return terreno.secoes; }
     /** Situação do horizonte distante para a tela de números. */
     public String longe() { return !horizonte.ativo() ? "horizonte desligado" : "horizonte " + horizonte.alcance + " blocos · " + horizonte.ladrilhos + " ladrilhos" + (horizonte.faltando > 0 ? " · faltam " + horizonte.faltando : "") + String.format(java.util.Locale.ROOT, " · %.2f ms", horizonte.ms); }
@@ -72,7 +74,7 @@ public final class Cena {
         Block cab = w.bloco(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)); mergulho = null; if (cab.liquido && (w.meta(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)) != 0 || cy - Math.floor(cy) < 0.88 || w.bloco(Mth.floor(cx), Mth.floor(cy) + 1, Mth.floor(cz)).liquido) || cab.submerso) { mergulho = cab.submerso ? Blocks.AGUA : cab; submergir(eu); } if (eu.tem(Fx.CEGUEIRA) || eu.dormindo > 60) { nevIni = 0; nevFim = eu.dormindo > 60 ? 12 : 5; ceu.nevoa[0] = ceu.nevoa[1] = ceu.nevoa[2] = 0; System.arraycopy(ceu.nevoa, 0, ceu.clarao, 0, 3); System.arraycopy(ceu.nevoa, 0, ceu.zenite, 0, 3); }
         hor &= mergulho == null && nevFim > 40; if (hor) { projL.setToProjection(6, horizonte.alcance * 1.5f + 300, f, larg / (float) alt); vpL.set(projL).mul(vista); planos(vpL, planosL); horizonte.atualizar(cx, cy, cz, dist, planosL, terreno, naEspera); } int nuv = hor ? Math.max(raioNuvens, Math.min(84, horizonte.alcance / 12)) : raioNuvens; float divisa = hor ? 0.75f : 1, corte = hor ? Math.max(48, dist * 16 - 8) : 0;
         float[] vv = vista.val; dirX[0] = vv[0]; dirX[1] = vv[4]; dirX[2] = vv[8]; cimaX[0] = vv[1]; cimaX[1] = vv[5]; cimaX[2] = vv[9]; trasX[0] = vv[2]; trasX[1] = vv[6]; trasX[2] = vv[10];
-        terreno.atualizar(cx, cy, cz, naEspera ? 12000000L : 3500000L); terreno.ver(cx, cy, cz, dist, planos);
+        terreno.atualizar(cx, cy, cz, naEspera ? 14000000L : (long) (Mth.clamp(dt * 0.15f, 0.0035f, 0.025f) * 1e9f)); if (naEspera) return; terreno.ver(cx, cy, cz, dist, planos);
         if (sombras != sombrasAgora) trocarSombras(); sombreando = sol.calcular(ceu, w); if (sombreando) sol.projetar(this, c, alfa); aoSol += ((sombreando && sol.alcanca(w, cx, cy, cz) ? 1 : 0) - aoSol) * Math.min(1, dt * 9); ShaderProgram pOpaco = sombreando ? sOpaco : spOpaco, pRecorte = sombreando ? sRecorte : spRecorte, pAgua = sombreando ? sAgua : spAgua;
 
         gl.glViewport(0, 0, larg, alt); gl.glClearColor(ceu.nevoa[0], ceu.nevoa[1], ceu.nevoa[2], 1); gl.glDepthMask(true); gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); gl.glEnable(GL20.GL_DEPTH_TEST); gl.glDepthFunc(GL20.GL_LEQUAL); gl.glDisable(GL20.GL_BLEND); gl.glEnable(GL20.GL_CULL_FACE); gl.glCullFace(GL20.GL_BACK); gl.glActiveTexture(GL20.GL_TEXTURE0); atlas.tex.bind(); gl.glDepthRangef(0, divisa);
@@ -129,7 +131,7 @@ public final class Cena {
     /** Esquece o mundo (ao sair dele). */
     public void sair() { w = null; terreno.trocarMundo(null); particulas.limpar(); particulas.w = null; mapa.fechar(); }
     /** Monta malhas sem mostrar nada (tela de carregamento). */
-    public void preparando(Cliente c, float dt) { desenhar(c, 0, dt, 32, 18); }
+    public void preparando(Cliente c, float dt) { naEspera = true; desenhar(c, 0, dt, 32, 18); naEspera = false; }
     /** Raio da câmera passando por um ponto da tela (0..1, y para baixo). */
     public void raio(float px, float py, float aspecto, float[] o) { float k = (float) Math.tan(campoAgora * Mth.RAD / 2), a = (px * 2 - 1) * k * aspecto, b = (1 - py * 2) * k; float n = 0; for (int i = 0; i < 3; i++) { o[i] = -trasX[i] + dirX[i] * a + cimaX[i] * b; n += o[i] * o[i]; } n = Mth.sqrt(n); for (int i = 0; i < 3; i++) o[i] /= n; }
     public final Mapeador mapa = new Mapeador();

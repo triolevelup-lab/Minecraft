@@ -35,10 +35,14 @@ public class MenuInv extends Menu {
 
     /** Preenche a grade com uma receita (toque na lista). */
     public void preencher(Recipe r) {
-        for (int i = 0; i < grade.size(); i++) if (grade.it[i] != null) { p.dar(grade.it[i]); grade.it[i] = null; }
+        devolver();
         ItemStack[] m = r.montar(p.inv, lado); if (m != null) for (int i = 0; i < m.length; i++) grade.it[i] = m[i];
         recalcular();
     }
 
-    @Override public void fechou() { for (int i = 0; i < grade.size(); i++) if (grade.it[i] != null) { p.dar(grade.it[i]); grade.it[i] = null; } saida.it[0] = null; }
+    /** Tudo o que está na grade volta para a mochila. */
+    public void devolver() { for (int i = 0; i < grade.size(); i++) if (grade.it[i] != null) { ItemStack g = grade.it[i]; grade.it[i] = null; p.dar(g); } recalcular(); }
+
+    @Override public void fechou() { devolver(); saida.it[0] = null; }
+    @Override public Inv[] soltos() { return new Inv[]{grade}; }
 }

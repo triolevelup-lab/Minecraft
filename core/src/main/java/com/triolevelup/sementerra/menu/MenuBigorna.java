@@ -30,5 +30,6 @@ public final class MenuBigorna extends Menu {
         sai.it[0] = custo == 0 ? null : r;
     }
     public void em(int X, int Y, int Z) { ancora(X, Y, Z); }
+    @Override public Inv[] soltos() { return new Inv[]{in}; }
     @Override public void fechou() { for (int i = 0; i < 2; i++) if (in.get(i) != null) { p.dar(in.get(i)); in.it[i] = null; } }
 }

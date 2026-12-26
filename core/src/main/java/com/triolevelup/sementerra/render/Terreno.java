@@ -31,7 +31,7 @@ final class Terreno {
     static final int PASSO = 20;
 
     Terreno() {
-        int n = Mth.clamp(Runtime.getRuntime().availableProcessors() - 2, 1, 4); ts = new Thread[n]; for (int i = 0; i < n * 4; i++) livres.add(new Trab());
+        int n = Mth.clamp(Runtime.getRuntime().availableProcessors() - 2, 1, 4); ts = new Thread[n]; for (int i = 0; i < n * 6; i++) livres.add(new Trab());
         for (int i = 0; i < n; i++) { ts[i] = new Thread("malha-" + i) { @Override public void run() { while (vivo) { Trab t; try { t = aFazer.take(); } catch (InterruptedException e) { return; } if (t.s == null) return; try { t.m.gerar(); t.vis = conexoes(t.m); } catch (Throwable e) { e.printStackTrace(); t.m.limpar(); t.vis = -1; } feitos.add(t); } } }; ts[i].setDaemon(true); ts[i].setPriority(Thread.NORM_PRIORITY - 1); ts[i].start(); }
     }
 
@@ -41,6 +41,9 @@ final class Terreno {
     void refazerTudo() { if (w != null) for (LongMap.Entry<Sec[]> e : cols.entries()) w.sujas.put(e.key, new int[]{0xFFFF}); }
     void dispose() { vivo = false; for (Thread t : ts) t.interrupt(); for (Sec[] c : cols.values()) apagar(c); cols.clear(); }
     boolean temMalha(int cx, int cz) { Sec[] c = cols.get(Mth.chunkKey(cx, cz)); if (c == null) return false; for (Sec s : c) if (s != null && s.feita < 0) return false; return true; }
+
+    /** Quanto das malhas em volta (círculo de r colunas) já está pronto, de 0 a 1. */
+    float perto(int cx, int cz, int r) { int n = 0, t = 0; for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) if (a * a + b * b <= r * r && w != null && w.pronta(cx + a, cz + b)) { t++; if (temMalha(cx + a, cz + b)) n++; } return t == 0 ? 0 : n / (float) t; }
 
     // ------------------------------------------------------------------ refazer malhas
     void atualizar(double x, double y, double z, long limiteNs) {

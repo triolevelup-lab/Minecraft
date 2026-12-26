@@ -20,7 +20,7 @@ import java.util.HashSet;
 
 /**
  * Joga sozinho seguindo um roteiro e fotografa as telas. Uso: Filma LxA pc|celular pasta passos...
- * titulo | mundo | espera:s | clica:texto | toca:x:y | arrasta:x0:y0:x1:y1 | tecla:E | segura:W:s | olha:dx:dy | digita:texto | cmd:/... | foto:arq | lista | fim
+ * titulo | mundo | espera:s | clica:texto | relampago:texto (aperta e solta no mesmo quadro) | toca:x:y | arrasta:x0:y0:x1:y1 | tecla:E | segura:W:s | olha:dx:dy | digita:texto | cmd:/... | foto:arq | lista | minimiza (vai para o segundo plano e volta) | fim
  */
 public final class Filma extends Jogo {
     static String[] a; static int L, A; int i = 3; double fimPasso = -1; long t0 = System.nanoTime(); final HashSet<Integer> teclas = new HashSet<Integer>(); int mx = 100, my = 100, ddx, ddy; boolean botao; int fase; double passoIni, esperaTela; long med0, medN, medD, medT;
@@ -50,7 +50,7 @@ public final class Filma extends Jogo {
         else if (q[0].equals("novo")) { op.visto = true; op.fundoVivo = false; int m = Integer.parseInt(v[1]); try { abrirMundo(com.triolevelup.sementerra.server.GameServer.criar(mundos(), "Teste", Long.parseLong(v[2]), m == 1 ? 1 : m == 3 ? 2 : 0, m == 2, m == 4, 2, true), v.length > 3); } catch (Exception e) { e.printStackTrace(); System.exit(1); } proximo(); }
         else if (q[0].equals("pronto")) { if (cli != null && cli.w != null && cli.carregado(Integer.parseInt(arg)) >= 1 && cena.pendentes() < 3 && t > 0.6) proximo(); }
         else if (q[0].equals("espera")) { if (t >= Double.parseDouble(arg)) proximo(); }
-        else if (q[0].equals("clica")) { if (fase == 1) { Object[] o = null; for (Object[] z : ui.registro) if (((String) z[0]).replaceAll("§.", "").startsWith(arg)) { o = z; break; } if (o == null) { System.out.println("não achei " + arg); lista(); System.exit(3); } aperta((int) ((Float) o[1] * p.E), (int) ((Float) o[2] * p.E)); } else if (fase == 4) solta(); else if (fase == 7) proximo(); }
+        else if (q[0].equals("clica") || q[0].equals("relampago")) { if (fase == 1) { Object[] o = null; for (Object[] z : ui.registro) if (((String) z[0]).replaceAll("§.", "").startsWith(arg)) { o = z; break; } if (o == null) { System.out.println("não achei " + arg); lista(); System.exit(3); } aperta((int) ((Float) o[1] * p.E), (int) ((Float) o[2] * p.E)); if (q[0].equals("relampago")) solta(); } else if (fase == 4 && botao) solta(); else if (fase == 7) proximo(); }
         else if (q[0].equals("toca")) { if (fase == 1) aperta((int) (Double.parseDouble(v[1]) * L), (int) (Double.parseDouble(v[2]) * A)); else if (fase == (v.length > 3 ? Integer.parseInt(v[3]) : 4)) solta(); else if (!botao && fase > 6) proximo(); }
         else if (q[0].equals("mouse")) { mx = (int) (Double.parseDouble(v[1]) * L); my = (int) (Double.parseDouble(v[2]) * A); proximo(); }
         else if (q[0].equals("arrasta")) { double f = Math.min(1, fase / 12.0); int X = (int) ((Double.parseDouble(v[1]) + (Double.parseDouble(v[3]) - Double.parseDouble(v[1])) * f) * L), Y = (int) ((Double.parseDouble(v[2]) + (Double.parseDouble(v[4]) - Double.parseDouble(v[2])) * f) * A); if (fase == 1) aperta(X, Y); else { mx = X; my = Y; touchDragged(X, Y, 0); } if (fase == 12 && v.length < 6) solta(); if (fase > 15) proximo(); }
@@ -70,6 +70,7 @@ public final class Filma extends Jogo {
         else if (q[0].equals("olha")) { cli.eu.yaw = cli.eu.pyaw = Float.parseFloat(v[1]); cli.eu.pitch = cli.eu.ppitch = Float.parseFloat(v[2]); proximo(); }
         else if (q[0].equals("digita")) { for (char c : arg.toCharArray()) keyTyped(c); proximo(); }
         else if (q[0].equals("cmd")) { cli.falar(arg); proximo(); }
+        else if (q[0].equals("minimiza")) { long a = System.nanoTime(); pause(); System.out.println("foi para o segundo plano e guardou em " + (System.nanoTime() - a) / 1000000 + " ms"); resume(); proximo(); }
         else if (q[0].equals("horizonte")) { op.horizonte = Integer.parseInt(arg); aplicar(); proximo(); }
         else if (q[0].equals("sombras")) { op.sombras = Integer.parseInt(arg); aplicar(); proximo(); }
         else if (q[0].equals("dist")) { op.dist = Integer.parseInt(arg); aplicar(); proximo(); }

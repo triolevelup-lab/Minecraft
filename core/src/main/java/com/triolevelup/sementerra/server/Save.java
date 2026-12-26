@@ -49,9 +49,11 @@ public final class Save {
         byte[] p = pendente.get(nome); if (p != null) return p; return lerArquivo(new File(pasta, nome));
     }
     private static byte[] lerArquivo(File f) {
-        if (!f.isFile()) return null;
+        if (!f.isFile()) { f = new File(f.getPath() + ".tmp"); if (!f.isFile()) return null; } // desligou bem na troca: o novo já estava inteiro
         try { FileInputStream i = new FileInputStream(f); try { byte[] a = new byte[(int) f.length()]; int n = 0; while (n < a.length) { int k = i.read(a, n, a.length - n); if (k < 0) break; n += k; } return CodChunk.expandir(a, 0, n); } finally { i.close(); } } catch (IOException e) { return null; }
     }
+    /** Roda r quando tudo o que já foi pedido estiver no disco. */
+    void depois(Runnable r) { try { disco.execute(r); } catch (java.util.concurrent.RejectedExecutionException e) { r.run(); } }
     /** Espera tudo chegar ao disco. */
     public void fechar() { disco.shutdown(); try { disco.awaitTermination(60, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
 

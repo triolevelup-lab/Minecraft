@@ -43,9 +43,11 @@ public final class Recipe {
     public boolean cabe(int lado) { if (cel != null) return w <= lado && h <= lado; int t = 0; for (Ingred i : in) t += i.n; return t <= lado * lado; }
 
     /** Quantas vezes dá para fazer com o inventário (limitado a 64). Itens podem servir a mais de um ingrediente; a conta é conservadora. */
-    public int quantas(Inv inv) {
+    public int quantas(Inv inv) { return quantas(inv, null); }
+    /** O mesmo, contando também o que já está na grade de montar. */
+    public int quantas(Inv inv, Inv grade) {
         int m = 64;
-        for (Ingred i : in) { m = Math.min(m, inv.conta(i) / i.n); if (m == 0) return 0; }
+        for (Ingred i : in) { m = Math.min(m, (inv.conta(i) + (grade == null ? 0 : grade.conta(i))) / i.n); if (m == 0) return 0; }
         return m;
     }
 

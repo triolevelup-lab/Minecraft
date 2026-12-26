@@ -25,5 +25,6 @@ public final class MenuEncantar extends Menu {
         ItemStack s = in.get(0); if (s.item.key.equals("livro")) { s = ItemStack.of("livro_encantado"); } for (Object[] o : l) s.enc(((Enc) o[0]).key, (Integer) o[1]); in.set(0, s); sem = p.sementeEnc = p.w.rng.nextLong(); p.w.som(Som.ENCANTAR, p.x, p.y + 1, p.z, 1, 1); p.w.fx(Fxs.MAGIA, x + 0.5, y + 1.2, z + 0.5, 30, 0.5f, 0.1f, 0xC080FF); p.feito("encantador");
     }
     private double x, y, z; public void em(int X, int Y, int Z) { x = X; y = Y; z = Z; ancora(X, Y, Z); }
+    @Override public Inv[] soltos() { return new Inv[]{in}; }
     @Override public void fechou() { for (int i = 0; i < 2; i++) if (in.get(i) != null) { p.dar(in.get(i)); in.set(i, null); } }
 }

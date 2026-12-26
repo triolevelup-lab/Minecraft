@@ -211,7 +211,7 @@ public final class ServerPlayer extends Player {
 
     private void craftar(int id, int q) {
         if (menu == null || menu.estacao == null || id < 0 || id >= Recipes.ALL.size()) return; Recipe r = Recipes.ALL.get(id); if (!(r.est.equals(menu.estacao) || r.est.equals("mao") && menu.estacao.equals("bancada"))) return;
-        if (q <= 0 && menu instanceof MenuInv) { ((MenuInv) menu).preencher(r); return; }
+        if (menu instanceof MenuInv) { if (q <= 0) { ((MenuInv) menu).preencher(r); return; } ((MenuInv) menu).devolver(); }
         int feitos = 0; for (int i = 0; i < Math.min(64, Math.max(1, q)); i++) { List<ItemStack> dv = new ArrayList<ItemStack>(); if (!criativo() && !r.pagar(inv, dv)) break; for (ItemStack d : dv) dar(d); ItemStack o = r.sai.copy(); dar(o); if (r.extra != null && w.rng.chance(r.chance)) dar(r.extra.copy()); feitos++; if (criativo()) break; }
         if (feitos > 0) { w.som(menu.estacao.equals("forja") || menu.estacao.equals("ferreiro") ? Som.BIGORNA : menu.estacao.equals("altar") ? Som.ENCANTAR : Som.CLIQUE, x, y + 1, z, 0.5f, 1.2f); if (r.xp > 0) w.xp(x, y + 0.5, z, Math.max(1, (int) (r.xp * feitos))); } else somSo(Som.ERRO, 0.5f, 1);
     }
@@ -237,8 +237,11 @@ public final class ServerPlayer extends Player {
 
     private static String junta(java.util.Collection<String> c) { StringBuilder b = new StringBuilder(); for (String q : c) b.append(q).append(' '); return b.toString(); }
     private static void separa(String t, java.util.Collection<String> c) { for (String q : t.split(" ")) if (!q.isEmpty()) c.add(q); }
-    @Override public void salvar(Data d) { super.salvar(d); d.put("dim", w == null ? 0 : w.dim.id).put("cq", quebrou).put("cc", colocou).put("chefes", junta(chefes)).put("espadas", junta(espadas)).put("biomas", junta(biomas)); if (cursor != null) d.put("cur", cursor.salvar()); }
-    @Override public void carregar(Data d) { super.carregar(d); quebrou = d.i("cq"); colocou = d.i("cc"); separa(d.s("chefes"), chefes); separa(d.s("espadas"), espadas); separa(d.s("biomas"), biomas); if (d.data("cur") != null) { ItemStack q = ItemStack.ler(d.data("cur")); if (q != null) inv.add(q); } }
+    @Override public void salvar(Data d) { super.salvar(d); d.put("dim", w == null ? 0 : w.dim.id).put("cq", quebrou).put("cc", colocou).put("chefes", junta(chefes)).put("espadas", junta(espadas)).put("biomas", junta(biomas)); ArrayList<Data> l = new ArrayList<Data>(voltam.size()); for (ItemStack q : voltam) l.add(q.salvar()); if (cursor != null) l.add(cursor.salvar()); if (menu != null) for (Inv i : menu.soltos()) for (ItemStack q : i.it) if (q != null) l.add(q.salvar()); if (!l.isEmpty()) d.put("soltos", l); }
+    @Override public void carregar(Data d) { super.carregar(d); quebrou = d.i("cq"); colocou = d.i("cc"); separa(d.s("chefes"), chefes); separa(d.s("espadas"), espadas); separa(d.s("biomas"), biomas); for (Data x : d.list("soltos")) { ItemStack q = ItemStack.ler(x); if (q != null) voltam.add(q); } if (d.data("cur") != null) { ItemStack q = ItemStack.ler(d.data("cur")); if (q != null) voltam.add(q); } }
+    /** O que estava na mão ou na grade quando o jogo foi salvo: volta para a mochila assim que o jogador entra no mundo. */
+    private final ArrayList<ItemStack> voltam = new ArrayList<ItemStack>();
+    void devolverSoltos() { for (ItemStack q : voltam) dar(q); voltam.clear(); }
 
     private String ultEst = "";
     /** Avisa o nome da construção em que o jogador entrou. */

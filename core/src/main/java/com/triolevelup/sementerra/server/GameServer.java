@@ -82,7 +82,7 @@ public final class GameServer implements Runnable {
     public synchronized void fecharRede() { if (rede != null) { rede.fechar(); rede = null; } }
     public synchronized int porta() { return rede == null ? 0 : rede.porta; }
     public String nomeModo() { return hardcore ? "Hardcore" : caos ? "Caos" : Player.MODOS[Math.max(0, Math.min(2, modo))]; }
-    void pausar(ServerPlayer p, boolean v) { pausado = v && jogadores.size() == 1 && p.c.local() && porta() == 0; }
+    void pausar(ServerPlayer p, boolean v) { pausado = v && jogadores.size() == 1 && p.c.local() && porta() == 0; if (pausado) { salvarJogador(p); salvarInfo(); } }
     public boolean pausado() { return pausado; }
 
     // ------------------------------------------------------------------ laço
@@ -116,7 +116,7 @@ public final class GameServer implements Runnable {
         jogadores.add(p); quantos = jogadores.size(); p.entrou = tempo;
         Buf o = Conn.msg(Msg.BEMVINDO).vi(p.eid).l(seed).str(nome).str(nick).b(p.modo).b((hardcore ? 1 : 0) | (caos ? 2 : 0) | (trapacas ? 4 : 0)).b(dificuldade).i(nx).i(ny).i(nz).vi(p.feitos.size()); for (String q : p.feitos) o.str(q); o.vi(p.bestiario.size()); for (String q : p.bestiario) o.str(q); c.manda(o);
         WorldS w = mundo(dim); if (pos == null) { double[] q = {nx + 0.5, ny, nz + 0.5}; for (int a = -1; a <= 1; a++) for (int e = -1; e <= 1; e++) w.agora((nx >> 4) + a, (nz >> 4) + e); pos = lugarSeguro(w, nx, -1, nz); if (pos == null) pos = q; } else if (p.vida <= 0) p.vida = p.vidaMax;
-        p.entrarEm(w, pos[0], pos[1], pos[2]); falar(nick + " entrou no mundo"); pausado = false; listaJogadores();
+        p.entrarEm(w, pos[0], pos[1], pos[2]); p.devolverSoltos(); falar(nick + " entrou no mundo"); pausado = false; listaJogadores();
     }
     private boolean ocupado(String n) { for (ServerPlayer p : jogadores) if (p.nick.equalsIgnoreCase(n)) return true; return false; }
     private void sair(ServerPlayer p) { p.fechar(); if (p.montaria != null) p.desmontar(); salvarJogador(p); jogadores.remove(p); quantos = jogadores.size(); if (p.w != null) { p.ws().jogs.remove(p); p.w.entidades.remove(p); p.ws().rastros.remove(p.eid); for (ServerPlayer q : p.ws().jogs) if (q.segue.remove(p.eid) != null) q.manda(Conn.msg(Msg.SOME).vi(1).vi(p.eid)); } falar(p.nick + " saiu do mundo"); listaJogadores(); }
@@ -131,7 +131,7 @@ public final class GameServer implements Runnable {
         for (WorldS w : new ArrayList<WorldS>(mundos.values())) { w.tempo = tempo; w.hora = hora; w.chuva = w.dim.id == 0 ? chuva : 0; w.trovao = w.dim.id == 0 ? trovao : 0; w.tick(); }
         viagens.tick(); caosM.tick(); dormir(); for (ServerPlayer p : jogadores) p.tickColunas(); for (WorldS w : mundos.values()) w.contar(); for (int i = 0; i < jogadores.size(); i++) jogadores.get(i).sincronizar();
         if (tempo % 20 == 0) for (ServerPlayer p : jogadores) p.horaPara();
-        if (tempo % 40 == 0) for (WorldS w : mundos.values()) if (tempo / 40 % 15 == Math.abs(w.dim.id) % 15) w.salvarAlguns(400); if (tempo % 1200 == 0) { for (ServerPlayer p : jogadores) salvarJogador(p); salvarInfo(); if (save.erro != null) { falar(save.erro); save.erro = null; } }
+        if (tempo % 40 == 0) for (WorldS w : mundos.values()) if (tempo / 40 % 15 == Math.abs(w.dim.id) % 15) w.salvarAlguns(400); if (tempo % 200 == 0) for (ServerPlayer p : jogadores) salvarJogador(p); if (tempo % 1200 == 0) { salvarInfo(); if (save.erro != null) { falar(save.erro); save.erro = null; } }
         if (tempo % 600 == 0) for (java.util.Iterator<WorldS> it = mundos.values().iterator(); it.hasNext(); ) { WorldS w = it.next(); if (w.dim.id >= Dimension.SEMENTE && w.jogs.isEmpty() && w.chunks.size == 0) it.remove(); }
     }
     private void clima() {
@@ -165,6 +165,12 @@ public final class GameServer implements Runnable {
     void chefeCaiu(WorldS w, Mob m, Player p) { falar(m.nome() + (p == null ? " foi derrotado!" : " foi derrotado por " + p.nome() + "!")); }
 
     // ------------------------------------------------------------------ salvar
+    /** Salva tudo agora, sem fechar o mundo, e espera até ms (o app foi para o segundo plano ou o sistema está desligando). */
+    public void salvarJa(long ms) {
+        if (descartavel || terminou || !rodando) return; final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
+        tarefas.add(new Runnable() { @Override public void run() { try { for (ServerPlayer p : jogadores) salvarJogador(p); for (WorldS w : mundos.values()) w.salvarTudo(); salvarInfo(); } finally { save.depois(new Runnable() { @Override public void run() { l.countDown(); } }); } } });
+        try { l.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
     private void salvarJogador(ServerPlayer p) { if (p.w == null || descartavel) return; Data d = new Data(); p.salvar(d); if (p.vida <= 0) { int[] n = nascimento(p); d.put("vida", p.vidaMax).put("fome", 20).put("dim", n[3]).put("x", n[0] + 0.5).put("y", (double) (n[1] < 0 ? ny : n[1])).put("z", n[2] + 0.5); if (hardcore) d.put("modo", Player.ESPECTADOR); } save.gravarDados("jogadores/" + Save.limpo(p.nick) + ".dat", d); }
     private void salvarInfo() {
         info.put("nome", nome).put("seed", seed).put("modo", modo).put("hardcore", hardcore).put("caos", caos).put("dif", dificuldade).put("cmd", trapacas).put("tempo", tempo).put("hora", hora).put("clima", clima).put("tClima", tClima).put("rItens", manterItens).put("rFogo", fogoEspalha).put("rExp", explosoesQuebram).put("rPvp", pvp).put("rMon", monstros).put("eQ", quebras).put("eC", colocados).put("eM", mortes).put("jogado", System.currentTimeMillis()).put("teles", new ArrayList<Data>(teles)); save.gravarDados("mundo.dat", info);

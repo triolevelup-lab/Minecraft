@@ -40,6 +40,9 @@ public class Menu {
     /** Servidor: atualiza val. */
     public void tick() {}
     public void fechou() {}
+    private static final Inv[] NADA = {};
+    /** Espaços que só existem enquanto a tela está aberta (grade, bigorna, mesa de encantar): são salvos junto com o jogador. */
+    public Inv[] soltos() { return NADA; }
     /** Botão apertado. */
     public void acao(int a, int v, String t) { if (be != null) be.acao(p, a, v, t); }
     private double ancX, ancY = -999, ancZ;

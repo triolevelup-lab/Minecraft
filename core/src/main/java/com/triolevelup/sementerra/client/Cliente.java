@@ -66,7 +66,7 @@ public final class Cliente {
     // ------------------------------------------------------------------ mensagens
     /** Uma mensagem que não deu para entender nunca derruba o jogo. */
     public int tropecos;
-    private void receber() {
+    public void receber() {
         Object o; int n = 0, col = 0; while (n++ < 3000 && (o = c.recebe()) != null) { if (o instanceof Chunk) { if (w != null) w.instalar((Chunk) o); if (++col >= 14) break; } else try { mensagem((Buf) o); } catch (RuntimeException e) { if (tropecos++ < 8) e.printStackTrace(); } }
         if (!c.aberta() && !c.pendente() && fim == null) fim = c.motivo.isEmpty() ? "Ligação encerrada" : c.motivo;
     }
@@ -132,5 +132,5 @@ public final class Cliente {
     public void pausar(boolean v) { manda(Conn.msg(Msg.PAUSA).bool(v)); }
     public void sair() { c.fechar("saiu"); }
     /** Fração do terreno em volta que já chegou (0..1), para a tela de espera. */
-    public float carregado(int r) { if (w == null) return 0; int cx = eu.bx() >> 4, cz = eu.bz() >> 4, n = 0, t = 0; for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) { t++; if (w.chunk(cx + a, cz + b) != null) n++; } return n / (float) t; }
+    public float carregado(int r) { if (w == null) return 0; int cx = eu.bx() >> 4, cz = eu.bz() >> 4, n = 0, t = 0; for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) { if (a * a + b * b > (r + 0.7f) * (r + 0.7f)) continue; t++; if (w.chunk(cx + a, cz + b) != null) n++; } return n / (float) t; }
 }

@@ -147,11 +147,13 @@ public final class Tubulacao {
     }
 
     // ------------------------------------------------------------------ água no campo, leite, despejo
+    /** Rega um quadrado de 11 por 11. Passa por todas as colunas em ordem embaralhada: nenhuma fica seca nem pegando fogo por azar. */
     static final class AspersorBE extends MaqBE {
+        private int volta;
         AspersorBE() { fMax = 4000; } @Override protected boolean aceitaF(int f) { return f == Fluidos.AGUA; }
         @Override public void tick() {
             super.tick(); boolean on = fq >= 4 && w.sinalEm(x, y, z) == 0; if (on != (rpm != 0)) { rpm = on ? 40 : 0; sincronizar(); } if (!on || w.tempo % 5 != 0) return; tira(4); w.fx(Fxs.RESPINGO, x + 0.5, y + 1, z + 0.5, 10, 1.6f, 0.16f, 0); if (w.tempo % 40 == 0) w.som(Som.NADAR, x + 0.5, y + 0.8, z + 0.5, 0.2f, 1.6f);
-            for (int i = 0; i < 5; i++) { int X = x + w.rng.nextInt(11) - 5, Z = z + w.rng.nextInt(11) - 5; for (int Y = Math.min(254, y + 2); Y > Math.max(1, y - 5); Y--) { Block b = w.bloco(X, Y, Z); if (b.ar()) continue; if (b == Blocks.FOGO) { w.por(X, Y, Z, 0, 0, true); w.som(Som.GELO, X, Y, Z, 0.5f, 1.5f); } else if (b instanceof Nature.Cultivo && w.rng.nextInt(5) == 0) b.adubar(w, X, Y, Z, w.meta(X, Y, Z), w.rng); Block a = w.bloco(X, Y - (b == Blocks.TERRA_ARADA ? 0 : 1), Z); if (a == Blocks.TERRA_ARADA) w.porMeta(X, Y - (b == a ? 0 : 1), Z, 7); break; } }
+            for (int i = 0; i < 5; i++) { int k = volta * 37 % 121, X = x + k % 11 - 5, Z = z + k / 11 - 5; volta = (volta + 1) % 121; for (int Y = Math.min(254, y + 2); Y > Math.max(1, y - 5); Y--) { Block b = w.bloco(X, Y, Z); if (b.ar()) continue; if (b == Blocks.FOGO) { w.por(X, Y, Z, 0, 0, true); w.som(Som.GELO, X, Y, Z, 0.5f, 1.5f); } else if (b instanceof Nature.Cultivo && w.rng.nextInt(5) == 0) b.adubar(w, X, Y, Z, w.meta(X, Y, Z), w.rng); Block a = w.bloco(X, Y - (b == Blocks.TERRA_ARADA ? 0 : 1), Z); if (a == Blocks.TERRA_ARADA) w.porMeta(X, Y - (b == a ? 0 : 1), Z, 7); break; } }
             for (Entity e : w.perto(x + 0.5, y, z + 0.5, 5, null)) e.fogo = 0;
         }
     }

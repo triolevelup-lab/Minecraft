@@ -27,7 +27,7 @@ public class DesktopLauncher {
         if (DesktopLauncher.class.getResource("/icone/icone128.png") != null) c.setWindowIcon(Files.FileType.Classpath, "icone/icone128.png", "icone/icone64.png", "icone/icone32.png", "icone/icone16.png"); if (System.getProperty("os.name", "").toLowerCase().contains("mac")) c.useGlfwAsync(); return c;
     }
     public static void main(String[] args) {
-        Pc p = new Pc(); try { new Lwjgl3Application(new Jogo(p), config()); } catch (Throwable e) {
+        Pc p = new Pc(); final Jogo j = new Jogo(p); Runtime.getRuntime().addShutdownHook(new Thread("guardar ao desligar") { @Override public void run() { j.salvarJa(8000); } }); try { new Lwjgl3Application(j, config()); } catch (Throwable e) {
             e.printStackTrace(); try { PrintStream s = new PrintStream(new FileOutputStream(new File(p.pasta(), "erro.txt"))); e.printStackTrace(s); s.close(); } catch (Exception q) { System.err.println(q); }
             try { javax.swing.JOptionPane.showMessageDialog(null, "O Sementerra não conseguiu abrir.\n\n" + e + "\n\nDetalhes em " + new File(p.pasta(), "erro.txt") + "\nAtualize o driver de vídeo e tente de novo.", "Sementerra", javax.swing.JOptionPane.ERROR_MESSAGE); } catch (Throwable q) { System.err.println(q); } System.exit(1);
         }

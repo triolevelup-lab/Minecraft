@@ -22,7 +22,7 @@ public class TelaMenu extends Tela {
     public static TelaMenu para(Menu m, Eu eu) { if (m instanceof MenuTroca) return new TelaTroca((MenuTroca) m); if (m instanceof MenuInv && eu.criativo() && "mao".equals(m.estacao)) return new TelaCriativo(m); return new TelaMenu(m); }
     public TelaMenu(Menu m) { this.m = m; }
     @Override public float alturaMin() { return m.alt + 8; } @Override public float larguraMin() { return m.estacao != null && !(this instanceof TelaCriativo) ? Math.max(316, m.larg + 136) : Math.max(300, m.larg + 8); }
-    @Override public void abriu() { if (m.estacao != null) { rec = new PainelReceitas(j, m.estacao, m instanceof MenuInv); if (rec.vazio()) rec = null; } }
+    @Override public void abriu() { if (m.estacao != null) { rec = new PainelReceitas(j, m.estacao, m instanceof MenuInv ? ((MenuInv) m).grade : null); if (rec.vazio()) rec = null; } }
     @Override public void voltar() { j.cli.fecharMenu(); j.fechar(this); }
     @Override public void tick() { if (j.cli.eu.menu != m) j.fechar(this); }
 
