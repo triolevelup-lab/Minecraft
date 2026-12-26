@@ -75,6 +75,7 @@ final class Coisas {
             case Entity.BOIA: { M.mover(M.ident(t), x, y + 0.1f, z); M.escala(t, 1 / 16f); s(t, 0, 0.8f, 0, 2.6f, 1.6f, 2.6f, 0xE03028, false); s(t, 0, -0.8f, 0, 2.4f, 1.6f, 2.4f, 0xF4F2EA, false); s(t, 0, 2, 0, 0.5f, 1.4f, 0.5f, 0x2A2C34, false); Entity d = c.cli.ents.get(((BoiaPesca) e).donoId); if (d != null) { float[] m = ponta(d); float ax = x, ay = y + 0.2f, az = z; for (int i = 1; i <= 10; i++) { float k = i / 10f, nx = Mth.lerp(x, m[0], k), ny = Mth.lerp(y + 0.2f, m[1], k * k * 0.5f + k * 0.5f), nz = Mth.lerp(z, m[2], k); fita(ax, ay, az, nx, ny, nz, 0.008f, Sprites.BRANCO, 0x20242C, 220, false); ax = nx; ay = ny; az = nz; } } return; }
             case Entity.RAIO: raio((RaioEnt) e, x, y, z); return;
             case Entity.BARCO: barco((Barco) e, x, y, z); return;
+            case Entity.VEICULO: veiculo((com.triolevelup.sementerra.entity.Veiculo) e, x, y, z); return;
             case Entity.CARRINHO: carrinho((Carrinho) e, x, y, z); return;
             case Entity.FEITICO: feitico((Feitico) e, x, y, z); return;
             default: if (e instanceof Desenhavel) ((Desenhavel) e).desenhar(c, x, y, z, a);
@@ -125,6 +126,14 @@ final class Coisas {
     }
     private void disco(float x, float y, float z, float r, int cor, int alfa) { int n = 20; for (int i = 0; i < n; i++) { float a = i * Mth.TAU / n, b = (i + 1) * Mth.TAU / n; quad(x, y, z, x, y, z, x + Mth.cos(a) * r, y, z + Mth.sin(a) * r, x + Mth.cos(b) * r, y, z + Mth.sin(b) * r, Sprites.BRANCO, 4, 4, 8, 8, cor, alfa, true); } }
     private void anel(float x, float y, float z, float r, float larg, float alt, int cor, int alfa) { int n = 28; for (int i = 0; i < n; i++) { float a = i * Mth.TAU / n, b = (i + 1) * Mth.TAU / n, r0 = Math.max(0, r - larg), ca = Mth.cos(a), sa = Mth.sin(a), cb = Mth.cos(b), sb = Mth.sin(b); quad(x + ca * r0, y, z + sa * r0, x + cb * r0, y, z + sb * r0, x + cb * r, y + alt, z + sb * r, x + ca * r, y + alt, z + sa * r, Sprites.BRANCO, 4, 4, 8, 8, cor, alfa, true); if (alt > 0.1f) quad(x + ca * r, y + alt, z + sa * r, x + cb * r, y + alt, z + sb * r, x + cb * (r + larg * 0.4f), y, z + sb * (r + larg * 0.4f), x + ca * (r + larg * 0.4f), y, z + sa * (r + larg * 0.4f), Sprites.BRANCO, 4, 4, 8, 8, Mth.mix(cor, 0xFFFFFF, 0.4f), alfa, true); } }
+
+    // ------------------------------------------------------------------ veículos construídos
+    /** Construção que anda: malha única, rodas que giram e viram, hélices e inclinação da carroceria. */
+    private void veiculo(com.triolevelup.sementerra.entity.Veiculo v, float x, float y, float z) {
+        float a = c.alfa, yw = v.pyaw + Mth.wrap(v.yaw - v.pyaw) * a, in = Mth.lerp(v.pIncl, v.incl, a), ro = Mth.lerp(v.pRol, v.rol, a), ds = Mth.lerp(v.pDesn, v.desn, a), rod = Mth.lerp(v.pRodado, v.rodado, a), vi = Mth.lerp(v.pVira, v.vira, a) * 28, he = Mth.lerp(v.pHelice, v.helice, a);
+        for (com.triolevelup.sementerra.auto.Montagem.Peca p : v.rodas) { p.g = -rod / ((com.triolevelup.sementerra.auto.Veiculos.Roda) p.b).raio * Mth.DEG; p.vira = p.z < v.meioZ - 0.01f ? vi : 0; } for (com.triolevelup.sementerra.auto.Montagem.Peca p : v.helices) p.g = he;
+        M.mover(M.ident(t), x, y + v.base + ds, z); M.ry(t, -yw); M.rx(t, in); M.rz(t, ro); c.cena().moveis.solta(v.q, t, v.ligado && v.comPiloto ? 96 : 0, x, y + v.base + ds, z);
+    }
 
     // ------------------------------------------------------------------ barcos e carrinhos
     private void barco(Barco b, float x, float y, float z) {

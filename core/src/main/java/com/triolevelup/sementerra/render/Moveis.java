@@ -36,7 +36,7 @@ final class Moveis implements Desenho {
     private float[] base;
     @Override public float[] matriz() { return base != null ? M.copia(base, m) : M.mover(M.ident(m), x, y, z); }
     @Override public void montagem(com.triolevelup.sementerra.auto.Montagem q, float rpm) {
-        if (q.malha == null) q.malha = cr.itens.montagem(q); cr.item((Itens3D.Malha) q.malha, m, 255); float[] g = M.copia(m, new float[12]), ant = base; for (com.triolevelup.sementerra.auto.Montagem.Peca p : q.moveis()) { base = M.mover(M.copia(g, new float[12]), p.x, p.y, p.z); ((com.triolevelup.sementerra.auto.Montagem.Movel) p.b).girar(this, p.meta, p.g != 0 && rpm == 0 ? p.g : rpm, null); } base = ant;
+        if (q.malha == null) q.malha = cr.itens.montagem(q); cr.item((Itens3D.Malha) q.malha, m, 255); float[] g = M.copia(m, new float[12]), ant = base; for (com.triolevelup.sementerra.auto.Montagem.Peca p : q.moveis()) { base = M.mover(M.copia(g, new float[12]), p.x, p.y, p.z); if (p.vira != 0) M.ry(base, -p.vira); ((com.triolevelup.sementerra.auto.Montagem.Movel) p.b).girar(this, p.meta, p.b instanceof com.triolevelup.sementerra.auto.Montagem.Solto ? p.g : rpm, null); } base = ant;
     }
     /** Montagem fora da grade (veículos): x, y, z relativos à câmera. */
     void solta(com.triolevelup.sementerra.auto.Montagem q, float[] t, float rpm, float X, float Y, float Z) { x = X; y = Y; z = Z; dist = 0; M.copia(t, m); montagem(q, rpm); }

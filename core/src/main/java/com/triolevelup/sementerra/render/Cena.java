@@ -18,7 +18,7 @@ import com.triolevelup.sementerra.world.World;
 public final class Cena {
     public final Atlas atlas; final Terreno terreno = new Terreno(); final Ceu ceu = new Ceu(); final Lote lote = new Lote();
     private final ShaderProgram spOpaco, spRecorte, spAgua; final ShaderProgram spLiso, spTextura, spRecorteLote, spPele;
-    public final Criaturas criaturas; public final Particulas particulas = new Particulas(); private final Clima clima = new Clima(particulas); private final Mao mao; private final Moveis moveis;
+    public final Criaturas criaturas; public final Particulas particulas = new Particulas(); private final Clima clima = new Clima(particulas); private final Mao mao; final Moveis moveis;
     /** Eixos da câmera no mundo: direita, cima e para trás. */
     public final float[] dirX = new float[3], cimaX = new float[3], trasX = new float[3]; public boolean semMao;
     /** Câmera: posição do olho e direção. */
@@ -41,8 +41,8 @@ public final class Cena {
 
     // ------------------------------------------------------------------ câmera
     private void camera(Cliente c, float alfa, float dt) {
-        Eu eu = c.eu; double x = eu.px + (eu.x - eu.px) * alfa, y = eu.py + (eu.y - eu.py) * alfa, z = eu.pz + (eu.z - eu.pz) * alfa; float ol = eu.olhos(); olho += (ol - olho) * Math.min(1, dt * 14); y += olho - Mth.lerp(eu.pDegrau, eu.degrau, alfa); yaw = eu.yaw; pitch = eu.pitch; float balF = Mth.lerp(eu.pBalancoF, eu.balancoF, alfa), bal = Mth.lerp(eu.pBalanco, eu.balanco, alfa);
-        cx = x; cy = y; cz = z; if (visao != 0) { float s = visao == 2 ? -1 : 1, cp = Mth.cos(pitch * Mth.RAD); double dx = -Mth.sin(yaw * Mth.RAD) * cp * s, dy = Mth.sin(pitch * Mth.RAD) * s, dz = Mth.cos(yaw * Mth.RAD) * cp * s; float md = eu.montaria != null ? 6 + eu.montaria.larg : 4; double d = md; for (int i = 0; i < 8; i++) { double a = ((i & 1) * 2 - 1) * 0.1, b = ((i >> 1 & 1) * 2 - 1) * 0.1, e = ((i >> 2 & 1) * 2 - 1) * 0.1; World.Raio r = c.w.raio(x + a, y + b, z + e, dx, dy, dz, d, false); if (r != null && c.w.bloco(r.x, r.y, r.z).solido) d = Math.min(d, r.dist - 0.1); } d = Math.max(0.2, d); cx += dx * d; cy += dy * d; cz += dz * d; if (visao == 2) { yaw += 180; pitch = -pitch; } }
+        Eu eu = c.eu; double x = eu.px + (eu.x - eu.px) * alfa, y = eu.py + (eu.y - eu.py) * alfa, z = eu.pz + (eu.z - eu.pz) * alfa; float ol = eu.olhos(); olho += (ol - olho) * Math.min(1, dt * 14); y += olho - Mth.lerp(eu.pDegrau, eu.degrau, alfa); yaw = eu.yaw - eu.giroMont * (1 - alfa); pitch = eu.pitch; float balF = Mth.lerp(eu.pBalancoF, eu.balancoF, alfa), bal = Mth.lerp(eu.pBalanco, eu.balanco, alfa);
+        cx = x; cy = y; cz = z; if (visao != 0) { float s = visao == 2 ? -1 : 1, cp = Mth.cos(pitch * Mth.RAD); double dx = -Mth.sin(yaw * Mth.RAD) * cp * s, dy = Mth.sin(pitch * Mth.RAD) * s, dz = Mth.cos(yaw * Mth.RAD) * cp * s; float md = eu.montaria == null ? 4 : eu.montaria.porPartes() ? 4.5f + eu.montaria.larg * 0.72f : 6 + eu.montaria.larg; double d = md; for (int i = 0; i < 8; i++) { double a = ((i & 1) * 2 - 1) * 0.1, b = ((i >> 1 & 1) * 2 - 1) * 0.1, e = ((i >> 2 & 1) * 2 - 1) * 0.1; World.Raio r = c.w.raio(x + a, y + b, z + e, dx, dy, dz, d, false); if (r != null && c.w.bloco(r.x, r.y, r.z).solido) d = Math.min(d, r.dist - 0.1); } d = Math.max(0.2, d); cx += dx * d; cy += dy * d; cz += dz * d; if (visao == 2) { yaw += 180; pitch = -pitch; } }
         vista.idt(); float dor = eu.ferido > 0 ? (eu.ferido - alfa) / 10f : 0; if (dor > 0) vista.mul(tmp.setToRotation(0, 0, 1, Mth.sin(dor * dor * dor * Mth.PI) * 6)); if (tremor > 0.01f) { vista.mul(tmp.setToRotation(0, 0, 1, Mth.sin(tempo * 47) * tremor * 2.4f)); vista.mul(tmp.setToRotation(1, 0, 0, Mth.sin(tempo * 61 + 1) * tremor * 1.8f)); tremor *= Math.max(0, 1 - dt * 5); }
         if (visao == 0 && balanco && eu.montaria == null && !eu.voando) { vista.mul(tmp.setToTranslation(Mth.sin(balF * Mth.PI) * bal * 0.45f, -Math.abs(Mth.cos(balF * Mth.PI) * bal) * 0.8f, 0)); vista.mul(tmp.setToRotation(0, 0, 1, Mth.sin(balF * Mth.PI) * bal * 2.4f)); vista.mul(tmp.setToRotation(1, 0, 0, Math.abs(Mth.cos(balF * Mth.PI - 0.2f) * bal) * 4)); }
         if (eu.tem(Fx.ATORDOADO) || c.veu > 0.05f) { float q = Math.max(c.veu, eu.tem(Fx.ATORDOADO) ? 0.6f : 0); vista.mul(tmp.setToRotation(0.3f, 1, 0.5f, Mth.sin(tempo * 2) * 7 * q)); }
@@ -55,7 +55,7 @@ public final class Cena {
     // ------------------------------------------------------------------ quadro
     public void desenhar(Cliente c, float alfa, float dt, int larg, int alt) {
         if (c.w == null) return; if (w != c.w) { w = c.w; terreno.trocarMundo(w); particulas.limpar(); particulas.w = w; } this.alfa = alfa; tempo += dt; if (tempo > 36000) tempo = 0; GL20 gl = Gdx.gl20; Eu eu = c.eu; camera(c, alfa, dt); relampago = Math.max(0, relampago - dt * 3); Gfx.desenhos = Gfx.triangulos = 0;
-        float alvo = zoomAlvo * (eu.correndo && !eu.agachado ? 1.08f : 1) * (eu.planando ? 1.12f : 1) * (eu.usando > 0 && eu.naMao() != null && eu.naMao().item instanceof com.triolevelup.sementerra.item.Tools.Arco ? 1 - Math.min(1, eu.usando / 20f) * 0.15f : 1); zoom += (alvo - zoom) * Math.min(1, dt * 9); float f = campoAgora = Mth.clamp(campo * zoom, 8, 130), longe = Math.max(dist * 16 * 1.6f, raioNuvens * 12 + 120); proj.setToProjection(0.05f, longe, f, larg / (float) alt); vp.set(proj).mul(vista); inv.set(vp).inv(); planos();
+        float alvo = zoomAlvo * (eu.correndo && !eu.agachado ? 1.08f : 1) * (eu.planando ? 1.12f : 1) * (eu.usando > 0 && eu.naMao() != null && eu.naMao().item instanceof com.triolevelup.sementerra.item.Tools.Arco ? 1 - Math.min(1, eu.usando / 20f) * 0.15f : 1); zoom += (alvo - zoom) * Math.min(1, dt * 9); float f = campoAgora = Mth.clamp(campo * zoom, 8, 130), longe = Math.max(dist * 16 * 1.6f, raioNuvens * 12 + 120); proj.setToProjection(0.05f, longe, f, larg / (float) alt); vp.set(proj).mul(vista); inv.set(vp).inv(); planos(); lampadas(eu);
         ceu.calcular(w, alfa, cx, cz, dt, relampago); atlas.atualizar(tempo); float ne = w.dim.neblina; nevFim = (dist * 16 - 10) / Math.max(1, ne * 0.8f + 0.2f); nevIni = nevFim * (ne > 1 ? 0.25f : 0.62f); if (w.chuva > 0) nevIni *= 1 - w.chuva * 0.35f;
         Block cab = w.bloco(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)); mergulho = null; if (cab.liquido && (w.meta(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)) != 0 || cy - Math.floor(cy) < 0.88 || w.bloco(Mth.floor(cx), Mth.floor(cy) + 1, Mth.floor(cz)).liquido) || cab.submerso) { mergulho = cab.submerso ? Blocks.AGUA : cab; submergir(eu); } if (eu.tem(Fx.CEGUEIRA) || eu.dormindo > 60) { nevIni = 0; nevFim = eu.dormindo > 60 ? 12 : 5; ceu.nevoa[0] = ceu.nevoa[1] = ceu.nevoa[2] = 0; System.arraycopy(ceu.nevoa, 0, ceu.clarao, 0, 3); System.arraycopy(ceu.nevoa, 0, ceu.zenite, 0, 3); }
         float[] vv = vista.val; dirX[0] = vv[0]; dirX[1] = vv[4]; dirX[2] = vv[8]; cimaX[0] = vv[1]; cimaX[1] = vv[5]; cimaX[2] = vv[9]; trasX[0] = vv[2]; trasX[1] = vv[6]; trasX[2] = vv[10];
@@ -83,7 +83,27 @@ public final class Cena {
     void preparar(ShaderProgram s, Eu eu) {
         s.bind(); s.setUniformMatrix("u_vp", vp); s.setUniformi("u_tex", 0); ceu.nevoa(s, nevIni, nevFim); luzes(s, eu); s.setUniformf("u_cam", (float) (cx - Math.floor(cx / 512) * 512), (float) cy, (float) (cz - Math.floor(cz / 512) * 512)); s.setUniformf("u_tempo", tempo); s.setUniformf("u_vento", vento ? 1 + w.chuva * 0.8f : 0); s.setUniformf("u_dirigida", ceu.dirigida);
     }
+    /** Luzes que andam: tochas na mão, faróis, coisas em chamas. As quatro mais fortes por perto. */
+    private final float[] lamp = new float[16], lampCor = new float[12], lampP = new float[4];
+    private static final float[] APAGADAS = new float[16];
+    private void lampada(double x, double y, double z, float raio, float r, float g, float b) {
+        float X = (float) (x - cx), Y = (float) (y - cy), Z = (float) (z - cz), p = raio * 2 - Mth.sqrt(X * X + Y * Y + Z * Z), m = p; int k = -1; for (int i = 0; i < 4; i++) if (lampP[i] < m) { m = lampP[i]; k = i; } if (k < 0) return;
+        lampP[k] = p; lamp[k * 4] = X; lamp[k * 4 + 1] = Y; lamp[k * 4 + 2] = Z; lamp[k * 4 + 3] = 1 / raio; lampCor[k * 3] = r; lampCor[k * 3 + 1] = g; lampCor[k * 3 + 2] = b;
+    }
+    private void lampada(double x, double y, double z, com.triolevelup.sementerra.item.ItemStack s) { if (s == null || s.item.bloco == null) return; int l = s.item.bloco.luz(s.item.bloco.metaVitrine()), r = l >> 8 & 15, g = l >> 4 & 15, b = l & 15, m = Math.max(r, Math.max(g, b)); if (m > 3) lampada(x, y, z, m + 1, r / 11.5f, g / 11.5f, b / 11.5f); }
+    private void lampadas(Eu eu) {
+        for (int i = 0; i < 4; i++) { lampP[i] = -40; lamp[i * 4] = 0; lamp[i * 4 + 1] = -9999; lamp[i * 4 + 2] = 0; lamp[i * 4 + 3] = 1; lampCor[i * 3] = lampCor[i * 3 + 1] = lampCor[i * 3 + 2] = 0; }
+        for (int i = 0; i < w.entidades.size(); i++) {
+            com.triolevelup.sementerra.entity.Entity e = w.entidades.get(i); if (e.morta) continue; double x = e.px + (e.x - e.px) * alfa, y = e.py + (e.y - e.py) * alfa, z = e.pz + (e.z - e.pz) * alfa; if (Mth.sq(x - cx) + Mth.sq(y - cy) + Mth.sq(z - cz) > 2300) continue;
+            if (e instanceof com.triolevelup.sementerra.entity.Player) { com.triolevelup.sementerra.entity.Player p = (com.triolevelup.sementerra.entity.Player) e; if (p.espectador()) continue; lampada(x, y + 1.1, z, p.naMao()); lampada(x, y + 1.1, z, p.segunda.get(0)); }
+            else if (e instanceof com.triolevelup.sementerra.entity.ItemEnt) lampada(x, y + 0.3, z, ((com.triolevelup.sementerra.entity.ItemEnt) e).st);
+            else if (e instanceof com.triolevelup.sementerra.entity.Veiculo) { com.triolevelup.sementerra.entity.Veiculo v = (com.triolevelup.sementerra.entity.Veiculo) e; if (!v.farois.isEmpty() && v.comPiloto) { float a = (v.pyaw + Mth.wrap(v.yaw - v.pyaw) * alfa) * Mth.RAD, d = -v.farois.get(0).z + 4.5f; double X = x + Mth.sin(a) * d, Z = z - Mth.cos(a) * d; lampada(X, y + 1.2, Z, 12, 1.7f, 1.6f, 1.3f); lampada(X + Mth.sin(a) * 9, y + 1.4, Z - Mth.cos(a) * 9, 13, 1.4f, 1.32f, 1.06f); } }
+            else if (e instanceof com.triolevelup.sementerra.entity.Projetil) { int q = ((com.triolevelup.sementerra.entity.Projetil) e).qual; if (q == com.triolevelup.sementerra.entity.Projetil.FOGO || q == com.triolevelup.sementerra.entity.Projetil.BOLA_FOGO) lampada(x, y, z, 10, 0.9f, 0.6f, 0.25f); else if (q == com.triolevelup.sementerra.entity.Projetil.LASER) lampada(x, y, z, 7, 0.5f, 0.2f, 0.2f); }
+            if (e.fogo > 0) lampada(x, y + e.alt / 2, z, 9, 0.85f, 0.55f, 0.22f);
+        }
+    }
     void luzes(ShaderProgram s, Eu eu) {
+        s.setUniform4fv("u_lamp", lamp, 0, 16); s.setUniform3fv("u_lampCor", lampCor, 0, 12);
         float tr = 0.95f + 0.05f * Mth.sin(tempo * 7.3f) * Mth.sin(tempo * 3.1f), v = eu.tem(Fx.VISAO) ? 0.75f : 0; s.setUniformf("u_sol", ceu.luz[0], ceu.luz[1], ceu.luz[2]); s.setUniformf("u_amb", Math.max(v, ceu.amb[0] + gama * 0.05f), Math.max(v, ceu.amb[1] + gama * 0.05f), Math.max(v * 1.05f, ceu.amb[2] + gama * 0.055f)); s.setUniformf("u_tocha", 1.12f * tr, 1.06f * tr, 1.0f * tr); s.setUniformf("u_gama", gama);
     }
 
@@ -135,7 +155,7 @@ public final class Cena {
         o.vert(x0, y0, z0, 0, 0, a, b, l); o.vert(x0, y0, z1, 0, 0, a, b, l); o.vert(x0, y1, z1, 0, 0, a, b, l); o.vert(x0, y1, z0, 0, 0, a, b, l); o.vert(x1, y0, z1, 0, 0, a, b, l); o.vert(x1, y0, z0, 0, 0, a, b, l); o.vert(x1, y1, z0, 0, 0, a, b, l); o.vert(x1, y1, z1, 0, 0, a, b, l);
     }
     /** Para telas 2D: luz cheia, sem névoa. */
-    void solto(final ShaderProgram s, int tex, Matrix4 m) { lote.comecar(s, tex, m); lote.antes = new Runnable() { @Override public void run() { s.setUniformf("u_nevoa", 0, 0, 0); s.setUniformf("u_clarao", 0, 0, 0); s.setUniformf("u_solDir", 0, 1, 0); s.setUniformf("u_dist", 1e6f, 0.001f); s.setUniformf("u_sol", 1, 1, 1); s.setUniformf("u_amb", 0.2f, 0.2f, 0.2f); s.setUniformf("u_tocha", 1, 1, 1); s.setUniformf("u_gama", 0); } }; }
+    void solto(final ShaderProgram s, int tex, Matrix4 m) { lote.comecar(s, tex, m); lote.antes = new Runnable() { @Override public void run() { s.setUniform3fv("u_lampCor", APAGADAS, 0, 12); s.setUniformf("u_nevoa", 0, 0, 0); s.setUniformf("u_clarao", 0, 0, 0); s.setUniformf("u_solDir", 0, 1, 0); s.setUniformf("u_dist", 1e6f, 0.001f); s.setUniformf("u_sol", 1, 1, 1); s.setUniformf("u_amb", 0.2f, 0.2f, 0.2f); s.setUniformf("u_tocha", 1, 1, 1); s.setUniformf("u_gama", 0); } }; }
     public Lote lote() { return lote; }
     /** Liga o desenho de interface: atlas, transparência e luz cheia. */
     public void solto2D(Matrix4 m) { solto(spTextura, atlas.tex.getTextureObjectHandle(), m); }

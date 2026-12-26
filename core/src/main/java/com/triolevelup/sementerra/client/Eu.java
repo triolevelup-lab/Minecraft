@@ -20,6 +20,8 @@ public final class Eu extends Player {
     private final Cliente cli; public final Controles ct = new Controles();
     /** Número da última posição imposta pelo servidor. */
     int tp;
+    /** Quanto o veículo (em que se está ou se pisa) girou neste tick: a câmera suaviza. */
+    public float giroMont; private int duploSai; private boolean agachava;
     public boolean jato; private int esperaPulo, esperaUso, esperaCava, duploPulo, duploFrente, impulso; private boolean pulava, andava;
     /** Mineração em andamento: bloco e fração 0..1. */
     public int dX, dY = -1, dZ; public float dProg; private int dFace;
@@ -32,12 +34,12 @@ public final class Eu extends Player {
 
     // ------------------------------------------------------------------ um passo
     @Override public void tick() {
-        super.tick(); pDegrau = degrau; pBalanco = balanco; pBalancoF = balancoF; degrau *= 0.6f; if (recarga < 200) recarga++; if (!w.carregado(bx(), bz()) || vida <= 0) { vx = vy = vz = 0; passar(); return; }
+        super.tick(); giroMont = 0; pDegrau = degrau; pBalanco = balanco; pBalancoF = balancoF; degrau *= 0.6f; if (recarga < 200) recarga++; if (!w.carregado(bx(), bz()) || vida <= 0) { vx = vy = vz = 0; passar(); return; }
         controle(); double ox = x, oy = y, oz = z;
-        if (montaria != null) { voando = planando = jato = false; naAgua = false; if (agachado && idade % 4 == 0) cli.manda(Conn.msg(Msg.DESMONTA)); }
+        if (montaria != null) { voando = planando = jato = false; naAgua = false; if (duploSai > 0) duploSai--; if (!(montaria instanceof com.triolevelup.sementerra.entity.Veiculo)) { if (agachado && idade % 4 == 0) cli.manda(Conn.msg(Msg.DESMONTA)); } else if (agachado && !agachava) { if (duploSai > 0 || ((com.triolevelup.sementerra.entity.Veiculo) montaria).podeSair(this)) cli.manda(Conn.msg(Msg.DESMONTA)); duploSai = 8; } }
         else if (espectador() || voando) voar(); else if (planando) planar(); else { andarNormal(); }
         double dx = x - ox, dz = z - oz; float v = noChao ? (float) Math.min(0.14, Math.sqrt(dx * dx + dz * dz) * 0.62) : 0; balanco += (v - balanco) * 0.4f; balancoF += (float) Math.sqrt(dx * dx + dz * dz) * 0.6f; if (noChao && y - oy > 0.01 && y - oy <= 0.7 && montaria == null) { degrau += (float) (y - oy); pDegrau += (float) (y - oy); }
-        mirar(); acoes(); passar();
+        agachava = agachado; mirar(); acoes(); passar();
     }
 
     private void controle() {
@@ -75,7 +77,7 @@ public final class Eu extends Player {
     public double[] direcao() { if (ct.raioLivre) return new double[]{ct.rx, ct.ry, ct.rz}; float c = Mth.cos(pitch * Mth.RAD); return new double[]{Mth.sin(yaw * Mth.RAD) * c, -Mth.sin(pitch * Mth.RAD), -Mth.cos(yaw * Mth.RAD) * c}; }
     public void mirar() {
         double[] d = direcao(); double ex = x, ey = y + olhos(), ez = z; World.Raio m = w.raio(ex, ey, ez, d[0], d[1], d[2], alcance(), false); double max = m == null ? alcance() : m.dist, lim = alcanceGolpe(); Entity a = null; double md = 1e9; World.Raio mr = null; double[] v = new double[6];
-        for (int i = 0; i < w.entidades.size(); i++) { Entity e = w.entidades.get(i); if (e == this || e == montaria || e.montaria == this || !e.clicavel() || e.morta || e.dist2(this) > 900 || e instanceof Player && ((Player) e).espectador()) continue; double r = e.larg / 2 + 0.08; v[0] = -r; v[1] = -0.05; v[2] = -r; v[3] = r; v[4] = e.alt + 0.08; v[5] = r; World.Raio q = World.caixa(ex, ey, ez, d[0], d[1], d[2], v, 0, e.x, e.y, e.z); if (q == null || q.dist > max || q.dist > Math.max(lim, 4.4) || q.dist >= md) continue; md = q.dist; a = e; mr = q; }
+        for (int i = 0; i < w.entidades.size(); i++) { Entity e = w.entidades.get(i); if (e.porPartes() && !e.morta) { World.Raio q = e.acerta(ex, ey, ez, d[0], d[1], d[2]); if (q != null && q.dist <= max && q.dist <= Math.max(lim, 4.4) && q.dist < md) { md = q.dist; a = e; mr = q; } continue; } if (e == this || e == montaria || e.montaria == this || !e.clicavel() || e.morta || e.dist2(this) > 900 || e instanceof Player && ((Player) e).espectador()) continue; double r = e.larg / 2 + 0.08; v[0] = -r; v[1] = -0.05; v[2] = -r; v[3] = r; v[4] = e.alt + 0.08; v[5] = r; World.Raio q = World.caixa(ex, ey, ez, d[0], d[1], d[2], v, 0, e.x, e.y, e.z); if (q == null || q.dist > max || q.dist > Math.max(lim, 4.4) || q.dist >= md) continue; md = q.dist; a = e; mr = q; }
         if (a != null) { mr.ent = a; m = mr; } mira = m;
     }
 
@@ -106,7 +108,7 @@ public final class Eu extends Player {
 
     private void usar() {
         ItemStack st = naMao(), o = segunda.get(0); World.Raio m = mira; esperaUso = 4; desistir();
-        if (m != null && m.ent != null) { cli.manda(Conn.msg(Msg.INTERAGE).vi(m.ent.eid).b(0)); golpear(); preverUso(st, o); return; }
+        if (m != null && m.ent != null) { cli.manda(Conn.msg(Msg.INTERAGE).vi(m.ent.eid).vi(m.ent.porPartes() ? m.x : 0)); golpear(); preverUso(st, o); return; }
         if (m == null) { usarNoAr(st, o); return; }
         float hx = Mth.clamp((float) (m.px - m.x), 0, 1), hy = Mth.clamp((float) (m.py - m.y), 0, 1), hz = Mth.clamp((float) (m.pz - m.z), 0, 1); Block b = w.bloco(m.x, m.y, m.z);
         // itens que miram água (balde, barco, garrafa) usam o próprio raio

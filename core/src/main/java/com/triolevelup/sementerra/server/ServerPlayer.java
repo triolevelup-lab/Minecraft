@@ -116,7 +116,7 @@ public final class ServerPlayer extends Player {
             case Msg.USA_AR: yaw = b.f(); pitch = b.f(); usarAr(); return;
             case Msg.PARA: parar(true); return;
             case Msg.GOLPE: { Entity e = alvo(b.vi(), alcanceGolpe() + 1.6f); golpear(); if (espectador()) return; if (e == null) { recarga = 0; return; } dormindo = 0; Combate.golpe(this, e); return; }
-            case Msg.INTERAGE: { Entity e = alvo(b.vi(), alcance() + 1.6f); if (e == null || espectador()) return; if (e instanceof Mob) registrar((Mob) e); if (e.interagir(this)) golpear(); else usarAr(); return; }
+            case Msg.INTERAGE: { Entity e = alvo(b.vi(), alcance() + 1.6f); pecaAlvo = b.vi(); if (e == null || espectador()) return; if (e instanceof Mob) registrar((Mob) e); if (e.interagir(this)) golpear(); else usarAr(); return; }
             case Msg.MAO: { int m = b.b(); if (m >= 0 && m < 9 && m != mao) { mao = m; usando = 0; bloqueando = false; recarga = 0; } return; }
             case Msg.CLIQUE: { int id = b.vi(), sl = b.s(), bt = b.b(), md = b.b(); if (menu == null || menu.id != id) return; if (md == Menu.BARRA && (bt < 0 || bt > 8 && bt != 40)) return; try { menu.clique(sl, bt, md); } catch (RuntimeException e) { s.erro("clique", e); } sincronizar(); return; }
             case Msg.FECHA: if (menu != null) fechar(); return;
@@ -219,7 +219,7 @@ public final class ServerPlayer extends Player {
     // ------------------------------------------------------------------ regras a cada tick
     @Override public void tick() {
         super.tick(); if (vida <= 0) { tempoMorte++; return; } if (semSaida()) return;
-        if (montaria == null) { boolean f = !espectador(); if (f) { double ox = vx, oz = vz; tocarBlocos(); vx = ox; vz = oz; } else naAgua = naLava = false; if (noChao && f) { int Y = Mth.floor(y - 0.2), id = w.id(bx(), Y, bz()); if (id != 0) { double vv = vy; Blocks.ALL[id].pisar(w, bx(), Y, bz(), w.meta(bx(), Y, bz()), this); if (vy != vv) velMudou = true; } } } else if (agachado) desmontar();
+        if (montaria == null) { boolean f = !espectador(); if (f) { double ox = vx, oz = vz; tocarBlocos(); vx = ox; vz = oz; } else naAgua = naLava = false; if (noChao && f) { int Y = Mth.floor(y - 0.2), id = w.id(bx(), Y, bz()); if (id != 0) { double vv = vy; Blocks.ALL[id].pisar(w, bx(), Y, bz(), w.meta(bx(), Y, bz()), this); if (vy != vv) velMudou = true; } } } else if (agachado && !(montaria instanceof com.triolevelup.sementerra.entity.Veiculo)) desmontar();
         if (modo == SOBREVIVENCIA) { tickVida(); fomeTick(); efeitosVestidos(); } else { tickEfeitos(); if (invuln > 0) invuln--; fogo = 0; ar = 300; fome = 20; if (y < -60) ferir(1000, null, "vazio"); }
         if (vida <= 0) return; if (teleChegou != 0 && idade % 4 == 0 && w.carregado(bx(), bz()) && Mth.key(bx(), Mth.floor(y), bz()) != teleChegou) teleChegou = 0; if (recarga < 200) recarga++; if (mana < manaMax && idade % 10 == 0) mana = Math.min(manaMax, mana + 0.25f + manaMax * 0.004f); tickUso(); if (noVeu > 0) noVeu--;
         if (cavando && idade % 4 == 0) { Block b = w.bloco(cX, cY, cZ); if (b.ar()) cavando = false; else racha(Mth.clamp((int) ((s.tempo - cIni) * quebraMax(b) * 10), 0, 9)); }

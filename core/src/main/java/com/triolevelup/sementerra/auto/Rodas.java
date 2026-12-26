@@ -65,8 +65,8 @@ public final class Rodas {
     static void aro(List<float[]> l, int n, float r0, float r1, float y0, float y1, int mat) { dentes(l, n, r0, r1, 2 * r1 * (float) Math.tan(Math.PI / n), y0, y1, 180f / n, mat); }
     /** n barras que passam pelo centro. */
     static void raios(List<float[]> l, int n, float r, float larg, float y0, float y1, int mat) { for (int i = 0; i < n; i++) l.add(cx(i * 180f / n, 8 - r, y0 + i * 0.03f, 8 - larg / 2, 8 + r, y1 - i * 0.03f, 8 + larg / 2, mat)); }
-    private interface Faz { void faz(List<float[]> l); }
-    private static Solido s(Faz f) { List<float[]> l = new ArrayList<float[]>(); f.faz(l); return new Solido(l); }
+    interface Faz { void faz(List<float[]> l); }
+    static Solido s(Faz f) { List<float[]> l = new ArrayList<float[]>(); f.faz(l); return new Solido(l); }
 
     public static final Solido EIXO = new Solido(cx(0, 6, 0, 6, 10, 16, 10, ACO)), MEIO = new Solido(cx(0, 6, 8, 6, 10, 16, 10, ACO)), PONTA = new Solido(cx(0, 6, 15.5f, 6, 10, 16.02f, 10, ACO)), BARRA = new Solido(cx(0, 6.5f, -2, 6.5f, 9.5f, 18, 9.5f, ACO));
     public static final Solido PEQUENA = s(l -> { l.add(cx(0, 6, 0, 6, 10, 16, 10, ACO)); l.add(cx(0, 2.4f, 6, 2.4f, 13.6f, 10, 13.6f, MADEIRA)); l.add(cx(45, 2.4f, 6.04f, 2.4f, 13.6f, 9.96f, 13.6f, MADEIRA)); dentes(l, 8, 6.4f, 9.3f, 3f, 6.3f, 9.7f, 0, MADEIRA); l.add(cx(0, 5, 5.2f, 5, 11, 10.8f, 11, FERRO)); });

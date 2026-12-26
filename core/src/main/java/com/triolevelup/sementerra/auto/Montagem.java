@@ -19,8 +19,10 @@ import java.util.List;
 public final class Montagem implements BlockView {
     /** Bloco com peças que se movem mesmo quando está preso a uma montagem. */
     public interface Movel { void girar(Desenho d, int meta, float rpm, Maq.MaqBE e); }
+    /** Peça que gira solta (roda, hélice): num veículo recebe o ângulo já acumulado, em graus, no lugar da rotação. */
+    public interface Solto extends Movel {}
     public static final int MAX = 700;
-    public static final class Peca { public int x, y, z, meta; public Block b; public Data be; /** Uso livre da lógica (rotação da roda, trabalho da broca). */ public float g; public BlockEntity viva; }
+    public static final class Peca { public int x, y, z, meta; public Block b; public Data be; /** Uso livre da lógica (rotação da roda, trabalho da broca). */ public float g; /** Quanto está virada para o lado (roda da frente). */ public float vira; public BlockEntity viva; }
     public final ArrayList<Peca> l = new ArrayList<Peca>(); private final HashMap<Integer, Peca> onde = new HashMap<Integer, Peca>();
     public int x0, y0, z0, x1, y1, z1; public float massa;
     /** Malha pronta (só no cliente) e peças que giram. */
@@ -35,13 +37,15 @@ public final class Montagem implements BlockView {
     }
     public void tirar(Peca p) { if (l.remove(p)) { onde.remove(ch(p.x, p.y, p.z)); massa -= peso(p.b); malha = null; moveis = null; } }
     /** Peso aproximado de um bloco (1 = madeira). */
-    public static float peso(Block b) { if (b.key.startsWith("balao")) return 0.1f; if (b.key.startsWith("la_") || b.key.contains("folha") || b.key.startsWith("pano_") || !b.solido) return 0.25f; return b.som == com.triolevelup.sementerra.block.Mat.METAL ? 1.8f : b.som == com.triolevelup.sementerra.block.Mat.PEDRA ? 2f : b.som == com.triolevelup.sementerra.block.Mat.VIDRO ? 0.8f : 1f; }
+    public static float peso(Block b) { float v = Veiculos.massa(b); if (v >= 0) return v; if (b.key.startsWith("balao")) return 0.1f; if (b.key.startsWith("la_") || b.key.contains("folha") || b.key.startsWith("pano_") || !b.solido) return 0.25f; return b.som == com.triolevelup.sementerra.block.Mat.METAL ? 1.8f : b.som == com.triolevelup.sementerra.block.Mat.PEDRA ? 2f : b.som == com.triolevelup.sementerra.block.Mat.VIDRO ? 0.8f : 1f; }
 
     /** Pode ser levado numa montagem? */
     public static boolean serve(World w, int x, int y, int z) { Block b = w.bloco(x, y, z); return !b.ar() && !b.liquido && !b.submerso && !b.substituivel && b.dureza >= 0 && b.dureza < 60 && !b.key.endsWith("_portal"); }
     /** Bloco natural: a cola não se espalha por ele. */
     public static boolean natural(Block b) { return b.varia != 0 || b.planta || b.gravidade || b.key.endsWith("_tronco") || b.key.endsWith("_folhas") || b.key.startsWith("minerio"); }
 
+    /** Cópia dos blocos sem tirá-los do mundo. */
+    public static Montagem espiar(World w, Collection<Long> c, int ox, int oy, int oz) { Montagem m = new Montagem(); for (long k : c) { int x = Mth.keyX(k), y = Mth.keyY(k), z = Mth.keyZ(k); Block b = w.bloco(x, y, z); if (!b.ar()) m.add(x - ox, y - oy, z - oz, b, w.meta(x, y, z), null); } return m; }
     /** Recolhe blocos do mundo (chaves Mth.key), com origem em ox,oy,oz. */
     public static Montagem recolher(World w, Collection<Long> c, int ox, int oy, int oz) {
         Montagem m = new Montagem(); List<int[]> v = new ArrayList<int[]>(); for (long k : c) { int x = Mth.keyX(k), y = Mth.keyY(k), z = Mth.keyZ(k); Block b = w.bloco(x, y, z); if (b.ar()) continue; BlockEntity e = w.be(x, y, z); Data d = null; if (e != null) { d = new Data(); e.salvar(d); if (d.m.isEmpty()) d = null; } m.add(x - ox, y - oy, z - oz, b, w.meta(x, y, z), d); v.add(new int[]{x, y, z}); }

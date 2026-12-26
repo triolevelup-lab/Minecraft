@@ -49,7 +49,7 @@ public final class Projetil extends Entity {
             if (e == autor && idade < 6 || e == autor && qual != PEROLA || e instanceof ItemEnt || e instanceof XpEnt || e instanceof Projetil && !(((Projetil) e).qual == MISSIL) || e instanceof Feitico || e instanceof BoiaPesca || autor != null && e == autor.montaria || autor != null && autor.passageiros.contains(e)) continue;
             if (e instanceof Player && ((Player) e).espectador()) continue;
             if (autor instanceof Mob && e instanceof Mob && ((Mob) autor).alvo != e && ((Mob) e).indole == Species.HOSTIL && ((Mob) autor).indole == Species.HOSTIL) continue;
-            double r = e.larg / 2; cx[0] = -r - inc; cx[1] = -inc; cx[2] = -r - inc; cx[3] = r + inc; cx[4] = e.alt + inc; cx[5] = r + inc; World.Raio c = World.caixa(x, y, z, vx / v, vy / v, vz / v, cx, 0, e.x, e.y, e.z); if (c != null && c.dist <= md) { md = c.dist; m = e; }
+            if (e.porPartes()) { World.Raio c = autor != null && e == autor.montaria ? null : e.acerta(x, y, z, vx / v, vy / v, vz / v); if (c != null && c.dist <= md) { md = c.dist; m = e; } continue; } double r = e.larg / 2; cx[0] = -r - inc; cx[1] = -inc; cx[2] = -r - inc; cx[3] = r + inc; cx[4] = e.alt + inc; cx[5] = r + inc; World.Raio c = World.caixa(x, y, z, vx / v, vy / v, vz / v, cx, 0, e.x, e.y, e.z); if (c != null && c.dist <= md) { md = c.dist; m = e; }
         }
         if (m != null) { x += vx / v * md; y += vy / v * md; z += vz / v * md; acertou(m); if (morta) return; }
         else if (q != null) { x = q.px - vx / v * 0.05; y = q.py - vy / v * 0.05; z = q.pz - vz / v * 0.05; bateu(q); return; }

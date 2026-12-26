@@ -64,7 +64,7 @@ public final class Viagens {
         mover(v.e, w, x, y, z); long[] t = veu.get(v.e.eid); if (t == null) veu.put(v.e.eid, t = new long[3]); t[1] = s.tempo; t[2] = s.tempo + 40;
     }
     private void mover(Entity e, WorldS w, double x, double y, double z) {
-        if (e instanceof ServerPlayer) { ((ServerPlayer) e).entrarEm(w, x, y, z); return; } if (w == e.w) { w.teleportar(e, x, y, z); return; }
+        if (e instanceof ServerPlayer) { ((ServerPlayer) e).entrarEm(w, x, y, z); ((ServerPlayer) e).noVeu = Math.min(((ServerPlayer) e).noVeu, 6); return; } if (w == e.w) { w.teleportar(e, x, y, z); return; }
         Entity n = Entidades.deDados(Entidades.paraDados(e)); e.morta = true; if (n == null) return; n.pos(x, y, z); w.nascer(n);
     }
 

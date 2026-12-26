@@ -51,10 +51,10 @@ public final class Cliente {
     // ------------------------------------------------------------------ passo
     public void tick() {
         receber(); if (w == null) return; w.tempo++; w.hora++; veuAnt = veu; veu = Mth.clamp(veu + (noVeu ? 0.025f : -0.05f), 0, 1);
-        eu.tick(); eu.animar();
+        w.listarVeiculos(); eu.tick(); eu.animar();
         for (int i = 0; i < w.entidades.size(); i++) { Entity e = w.entidades.get(i); if (e == eu) continue; e.tickCliente(); if (e instanceof Living) { Living l = (Living) e; l.animar(); passos(l); } if (e.morta) { tirar(e); i--; } }
         for (int i = 0; i < w.entidades.size(); i++) { Entity e = w.entidades.get(i); if (!e.passageiros.isEmpty()) e.posicionarPassageiros(); }
-        passos(eu); if (w.tempo % 60 == 0) { pingT = System.nanoTime(); manda(Conn.msg(Msg.PING).l(pingT)); }
+        if (eu.montaria instanceof com.triolevelup.sementerra.entity.Veiculo) { float g = Mth.wrap(eu.montaria.yaw - eu.montaria.pyaw); eu.yaw += g; eu.giroMont = g; } passos(eu); if (w.tempo % 60 == 0) { pingT = System.nanoTime(); manda(Conn.msg(Msg.PING).l(pingT)); }
     }
 
     /** Som dos passos de quem anda por perto. */
@@ -94,7 +94,7 @@ public final class Cliente {
             case Msg.AVISO: palco.aviso(b.str()); return; case Msg.FALA: { String q = b.str(); conversa.add(new Linha(q)); while (conversa.size() > 120) conversa.remove(0); return; }
             case Msg.VELOCIDADE: eu.vx = b.f(); eu.vy = b.f(); eu.vz = b.f(); if (eu.vy > 0) eu.noChao = false; return;
             case Msg.TELEPORTE: { int id = b.vi(); eu.impor(id, b.d(), b.d(), b.d(), b.f(), b.f()); return; }
-            case Msg.MONTA: { int id = b.vi(); Entity m = id == 0 ? null : ents.get(id); if (eu.montaria != null && eu.montaria != m) eu.desmontar(); if (m != null && eu.montaria != m) eu.montar(m); return; }
+            case Msg.MONTA: { int id = b.vi(); Entity m = id == 0 ? null : ents.get(id); if (eu.montaria != null && eu.montaria != m) eu.desmontar(); if (m != null && eu.montaria != m) { eu.montar(m); if (m.porPartes()) { eu.yaw = eu.pyaw = Mth.wrap(m.yaw); eu.pitch = eu.ppitch = 6; } } return; }
             case Msg.MORTE: motivoMorte = b.str(); morto = true; eu.vida = 0; eu.menu = null; eu.cursor = null; eu.usando = 0; return;
             case Msg.RACHA: { int id = b.vi(), x = b.i(), y = b.ub(), z = b.i(), e = b.b(); if (e < 0) rachas.remove(id); else rachas.put(id, new int[]{x, y, z, e}); return; }
             case Msg.CONQUISTA: { String k = b.str(); eu.feitos.add(k); palco.conquista(k); return; } case Msg.BICHO: eu.bestiario.add(b.str()); return;
@@ -122,6 +122,7 @@ public final class Cliente {
     public void abrirInventario() { manda(Conn.msg(Msg.INVENTARIO)); }
     public void falar(String t) { manda(Conn.msg(Msg.CHAT).str(t)); }
     public void renascer() { manda(Conn.msg(Msg.RENASCE)); }
+    public void desmontar() { manda(Conn.msg(Msg.DESMONTA)); }
     public void largarItem(boolean tudo) { if (eu.naMao() == null) return; manda(Conn.msg(Msg.SOLTA).bool(tudo)); eu.golpear(); }
     public void criar(int slot, ItemStack s) { Buf b = Conn.msg(Msg.CRIA).s(slot); ItemStack.write(b, s); manda(b); if (slot == -1) eu.cursor = s; else if (slot >= 0 && slot < 36) eu.inv.it[slot] = s; }
     public void trocarMaos() { manda(Conn.msg(Msg.TROCA_MAO)); }

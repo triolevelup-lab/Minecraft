@@ -16,6 +16,7 @@ public final class Entidades {
             case Entity.TNT: return new TntEnt();
             case Entity.XP: return new XpEnt();
             case Entity.BARCO: return new Barco();
+            case Entity.VEICULO: return new Veiculo();
             case Entity.CARRINHO: return new Carrinho();
             case Entity.ROBO: return new Robo();
             case Entity.RAIO: return new RaioEnt();

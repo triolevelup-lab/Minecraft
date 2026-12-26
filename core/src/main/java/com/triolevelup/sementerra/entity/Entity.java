@@ -68,7 +68,7 @@ public abstract class Entity {
     }
 
     // ------------------------------------------------------------------ movimento com colisão
-    private static double eixo(BoxList l, int a, double d, double x0, double y0, double z0, double x1, double y1, double z1) {
+    static double eixo(BoxList l, int a, double d, double x0, double y0, double z0, double x1, double y1, double z1) {
         for (int i = 0; i < l.n && d != 0; i++) {
             double[] v = l.v; int k = i * 6;
             double bx0 = v[k], by0 = v[k + 1], bz0 = v[k + 2], bx1 = v[k + 3], by1 = v[k + 4], bz1 = v[k + 5];
@@ -179,10 +179,16 @@ public abstract class Entity {
     }
     public void desmontar() {
         if (montaria == null) return;
-        Entity m = montaria; m.passageiros.remove(this); montaria = null;
+        Entity m = montaria; m.passageiros.remove(this); montaria = null; double[] s = w == null || m.w.cliente ? null : m.saida(this); if (s != null) { pos(s[0], s[1], s[2]); queda = 0; return; }
         if (!m.w.cliente || this instanceof Player) { double yy = m.y + m.alt; if (w != null && w.livre(m.x - larg / 2, yy, m.z - larg / 2, m.x + larg / 2, yy + alt, m.z + larg / 2)) pos(m.x, yy, m.z); }
         queda = 0;
     }
+    /** Onde quem desmonta vai parar (null = em cima). */
+    public double[] saida(Entity e) { return null; }
+    /** Mira precisa, peça por peça (null na classe comum: usa a caixa inteira). */
+    public World.Raio acerta(double ox, double oy, double oz, double dx, double dy, double dz) { return null; }
+    /** Usa acerta() em vez da caixa? */
+    public boolean porPartes() { return false; }
     /** Altura do assento em relação à base. */
     public double assento(int i) { return alt * 0.75; }
     public void posicionarPassageiros() { for (int i = 0; i < passageiros.size(); i++) { Entity e = passageiros.get(i); e.x = x; e.y = y + assento(i); e.z = z; e.vx = e.vy = e.vz = 0; e.queda = 0; } }

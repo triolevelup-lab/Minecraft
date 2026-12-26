@@ -32,7 +32,7 @@ public final class Items {
     public static String nomeGrupo(String g) { String n = GNOME.get(g); return n == null ? g : n; }
     static void grupo(String g, String nome, String... ks) { List<Item> l = GRUPO.get(g); if (l == null) { GRUPO.put(g, l = new ArrayList<Item>()); GNOME.put(g, nome); } for (String k : ks) { Item i = get(k); if (!l.contains(i)) l.add(i); } }
 
-    static final int F = 7, C = 10, M = 11; // abas: ferramentas, comidas, materiais
+    public static final int F = 7, C = 10, M = 11; // abas: ferramentas, comidas, materiais
     static int ic(String k, Painter p) { return Tiles.def("i_" + k, p); }
     static Item m(String k, String n, Painter p) { return reg(new Item(k, n)).icone(ic(k, p)).aba(M); }
 

@@ -131,7 +131,7 @@ public final class WorldS extends World {
     @Override public boolean orcamentoRota() { return rotas-- > 0; }
 
     public void tick() {
-        rotas = 14; receberProntos(); tickAgenda(); sorteios();
+        rotas = 14; listarVeiculos(); receberProntos(); tickAgenda(); sorteios();
         for (int i = 0; i < ativos.size(); i++) { BlockEntity b = ativos.get(i); if (b.removida) { int u = ativos.size() - 1; ativos.set(i--, ativos.get(u)); ativos.remove(u); continue; } try { b.tick(); } catch (RuntimeException e) { s.erro("máquina " + b.bloco.key, e); } }
         for (Object o : new ArrayList<Object>(sistemas.values())) if (o instanceof Sistema) try { ((Sistema) o).tick(this); } catch (RuntimeException e) { s.erro("sistema", e); }
         explosoes(); entidades(); spawner.tick(); if (tempo % 20 == 0) descarregarLonge();

@@ -115,6 +115,8 @@ public class Player extends Living {
     public void deitar(int x, int y, int z, boolean sonho) {}
     /** Conquista alcançada. */
     public void feito(String k) {}
+    /** Peça do veículo em que o jogador clicou. */
+    public int pecaAlvo;
     /** Colocou um bloco (servidor). */
     public void colocou(Block b, int x, int y, int z) {}
     public void msg(String t) {}

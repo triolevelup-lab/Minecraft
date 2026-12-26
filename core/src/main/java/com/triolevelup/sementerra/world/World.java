@@ -180,6 +180,9 @@ public abstract class World implements BlockView {
 
     // ------------------------------------------------------------------ colisão
     private final BoxList tmp = new BoxList();
+    /** Veículos deste mundo (refeita a cada tick): também são sólidos. */
+    public final List<com.triolevelup.sementerra.entity.Veiculo> veiculos = new ArrayList<com.triolevelup.sementerra.entity.Veiculo>(); public com.triolevelup.sementerra.entity.Veiculo ignora;
+    public void listarVeiculos() { veiculos.clear(); for (int i = 0; i < entidades.size(); i++) { Entity e = entidades.get(i); if (e.tipo() == Entity.VEICULO && !e.morta) veiculos.add((com.triolevelup.sementerra.entity.Veiculo) e); } }
 
     /** Junta as caixas sólidas que tocam a região. */
     public void colisoes(double x0, double y0, double z0, double x1, double y1, double z1, BoxList out) {
@@ -198,6 +201,7 @@ public abstract class World implements BlockView {
                 for (int i = 0; i < tmp.n; i++) { double[] v = tmp.v; int k = i * 6; out.add(v[k] + x, v[k + 1] + y, v[k + 2] + z, v[k + 3] + x, v[k + 4] + y, v[k + 5] + z); }
             }
         }
+        for (int i = 0; i < veiculos.size(); i++) { com.triolevelup.sementerra.entity.Veiculo v = veiculos.get(i); if (v != ignora && !v.morta) v.caixas(x0, y0, z0, x1, y1, z1, out); }
     }
 
     /** O ponto está dentro de um bloco cheio? */

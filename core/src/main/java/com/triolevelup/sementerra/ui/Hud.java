@@ -41,7 +41,7 @@ public final class Hud {
     public void desenhar(float alfa, boolean mira) {
         Pincel p = j.p; Cliente c = j.cli; Eu eu = c.eu; float W = p.W, H = p.H; boolean jog = !eu.espectador(), sobrev = jog && !eu.criativo();
         bordas(p, c, eu, alfa); nomes(p, c, alfa); if (mira) { if (!j.ui.toque || j.op.toqueMira || !j.toque.usado) mira(p, eu, W, H); }
-        if (jog) { barra(p, eu, W, H); if (sobrev) estado(p, eu, W, H); } chefes(p, W); avisos(p, eu, W, H, sobrev); if (!(j.tela() instanceof Telas.Fala)) conversa(p, c, H, sobrev); if (j.op.dicas && mira) alvo(p, c, eu, W); float ty = canto(p, c, eu, W); efeitos(p, eu, W, ty); titulos(p, W, H); conquistas(p, W); if (j.op.coordenadas) numeros(p, c, eu); if (mira && j.segurando(Opcoes.JOGADORES)) colegas(p, c, W);
+        if (jog) { barra(p, eu, W, H); if (sobrev) estado(p, eu, W, H); } chefes(p, W); avisos(p, eu, W, H, sobrev); if (!(j.tela() instanceof Telas.Fala)) conversa(p, c, H, sobrev); if (eu.montaria instanceof com.triolevelup.sementerra.entity.Veiculo) painel(p, (com.triolevelup.sementerra.entity.Veiculo) eu.montaria, W); if (j.op.dicas && mira) alvo(p, c, eu, W); float ty = canto(p, c, eu, W); efeitos(p, eu, W, ty); titulos(p, W, H); conquistas(p, W); if (j.op.coordenadas) numeros(p, c, eu); if (mira && j.segurando(Opcoes.JOGADORES)) colegas(p, c, W);
     }
 
     // ------------------------------------------------------------------ bordas da tela
@@ -89,6 +89,12 @@ public final class Hud {
     // ------------------------------------------------------------------ alto da tela
     private void chefes(Pincel p, float W) { float y = 12; for (Mob m : chefes) { if (m.morta || m.vida <= 0) continue; float w = Math.min(200, W * 0.5f), x = W / 2 - w / 2, f = Mth.clamp(m.vida / Math.max(1, m.vidaMax), 0, 1); p.centro(m.nome(), W / 2, y - 9, 0xFFD8E8); p.ret(x - 1, y, w + 2, 7, 0x000000, 210); p.ret(x, y + 1, w, 5, 0x3A1020); p.ret(x, y + 1, w * f, 5, 0xD83A6A); p.ret(x, y + 1, w * f, 1, 0xFF8AB0); for (int i = 1; i < 10; i++) p.ret(x + w * i / 10, y + 1, 1, 5, 0x000000, 80); y += 20; } alvoY = y > 12 ? y - 6 : 3; }
     private float alvoY;
+    /** Velocidade, reservas e altura do veículo. */
+    private void painel(Pincel p, com.triolevelup.sementerra.entity.Veiculo v, float W) {
+        boolean co = v.combMax > 0, en = v.enMax > 0; String n = v.nome() + "  §f" + Math.round(Math.abs(v.velMedia) * 72) + " km/h" + (v.voa() ? "  §7" + Math.max(0, Math.round((float) v.y - v.w.topo(v.bx(), v.bz()))) + " m" : ""); float w = Math.max(110, Fonte.larg(n) + 8), x = (int) (W / 2 - w / 2), y = alvoY, h = 13 + (co ? 7 : 0) + (en ? 7 : 0); p.ret(x - 1, y - 1, w + 2, h + 2, Pincel.BORDA, 210); p.ret(x, y, w, h, 0x1C2230, 210); p.texto(n, x + 4, y + 3, 0x8AE0A0); y += 13;
+        if (co) { medidor(p, x + 4, y, w - 8, v.pComb, v.pComb < 12 && tick / 5 % 2 == 0 ? 0xFF4030 : 0xF09030); y += 7; } if (en) medidor(p, x + 4, y, w - 8, v.pEn, v.pEn < 12 && tick / 5 % 2 == 0 ? 0xFF4030 : 0x50C8F0); alvoY += h + 6;
+    }
+    private void medidor(Pincel p, float x, float y, float w, int v, int cor) { p.ret(x, y, w, 4, 0x000000, 200); p.ret(x + 1, y + 1, (w - 2) * Mth.clamp(v / 100f, 0, 1), 2, cor); }
     /** O que está na mira: nome do bloco ou da criatura, com vida. */
     private void alvo(Pincel p, Cliente c, Eu eu, float W) {
         World.Raio m = eu.mira; if (m == null || eu.dormindo > 0) return; String n, sub = ""; ItemStack ic = null; float f = -1; int cor = 0xFFFFFF, corSub = 0xFF9A7A;

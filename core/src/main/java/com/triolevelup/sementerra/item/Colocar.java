@@ -51,6 +51,7 @@ public final class Colocar {
     public static boolean ocupado(World w, Block b, int x, int y, int z, int meta) {
         BoxList l = new BoxList(); b.caixas(w, x, y, z, meta, l);
         for (int i = 0; i < l.n; i++) { int k = i * 6; double[] v = l.v; double e = 0.002; for (Entity q : w.naCaixa(x + v[k] + e, y + v[k + 1] + e, z + v[k + 2] + e, x + v[k + 3] - e, y + v[k + 4] - e, z + v[k + 5] - e, null)) if ((q instanceof Living || q.tipo() == Entity.BARCO || q.tipo() == Entity.CARRINHO) && !(q instanceof Player && ((Player) q).espectador())) return true; }
+        for (int i = 0; i < w.veiculos.size(); i++) if (w.veiculos.get(i).ocupa(x, y, z)) return true;
         return false;
     }
 }
