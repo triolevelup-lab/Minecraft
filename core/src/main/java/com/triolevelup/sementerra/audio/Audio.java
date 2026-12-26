@@ -71,11 +71,13 @@ public final class Audio {
 
     // ------------------------------------------------------------------ mistura (linha própria)
     private final float[][] pente = {new float[1187], new float[1433], new float[1601], new float[1867], new float[1249], new float[1481]}; private final int[] pi = new int[6]; private final float[] pf = new float[6]; private final float[][] passa = {new float[347], new float[113]}; private final int[] qi = new int[2]; private float gE, gD, hE, hD; private float mAgua, mMol;
+    /** Volume de fábrica; o limitador logo depois abaixa sozinho quando muita coisa toca junto. */
+    private static final float FORCA = 2.5f; private float nivel;
     private void mistura() {
         java.util.Arrays.fill(seco, 0); java.util.Arrays.fill(manda, 0); tocarMusica(); synchronized (vozes) { for (int i = vozes.size() - 1; i >= 0; i--) if (!voz(vozes.get(i))) vozes.remove(i); }
         float T = salaT, alvoM = molhado; for (int i = 0; i < B; i++) {
             mMol += (alvoM - mMol) * 0.0004f; mAgua += (agua - mAgua) * 0.0008f; float in = manda[i] * 0.32f, e = 0, d = 0; for (int k = 0; k < 6; k++) { float[] b = pente[k]; float y = b[pi[k]]; pf[k] += (y - pf[k]) * 0.42f; b[pi[k]] = in + pf[k] * ganho[k]; if (++pi[k] == b.length) pi[k] = 0; if ((k & 1) == 0) e += y; else d += y; } for (int k = 0; k < 2; k++) { float[] b = passa[k]; float y = b[qi[k]], x = k == 0 ? e : d; b[qi[k]] = x + y * 0.5f; float o = y - x * 0.5f; if (k == 0) e = o; else d = o; if (++qi[k] == b.length) qi[k] = 0; }
-            float l = (seco[i * 2] + e * mMol) * geral, s = (seco[i * 2 + 1] + d * mMol) * geral; if (mAgua > 0.01f) { float c = 1 - mAgua * 0.93f; gE += (l - gE) * c; gD += (s - gD) * c; hE += (gE - hE) * c; hD += (gD - hD) * c; l = hE; s = hD; } else { gE = hE = l; gD = hD = s; } saida[i * 2] = corta(l); saida[i * 2 + 1] = corta(s);
+            float l = (seco[i * 2] + e * mMol) * geral * FORCA, s = (seco[i * 2 + 1] + d * mMol) * geral * FORCA; if (mAgua > 0.01f) { float c = 1 - mAgua * 0.93f; gE += (l - gE) * c; gD += (s - gD) * c; hE += (gE - hE) * c; hD += (gD - hD) * c; l = hE; s = hD; } else { gE = hE = l; gD = hD = s; } float pico = Math.max(Math.abs(l), Math.abs(s)); nivel = pico > nivel ? nivel + (pico - nivel) * 0.2f : nivel * 0.99994f; if (nivel > 0.8f) { l *= 0.8f / nivel; s *= 0.8f / nivel; } saida[i * 2] = corta(l); saida[i * 2 + 1] = corta(s);
         } for (int k = 0; k < 6; k++) ganho[k] = (float) Math.pow(0.001, pente[k].length / (T * SR));
     }
     private final float[] ganho = {0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
