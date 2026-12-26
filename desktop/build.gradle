@@ -8,3 +8,81 @@ tasks.register('copiarLibs', Copy) {
     from configurations.runtimeClasspath
     into layout.buildDirectory.dir('libs-exec')
 }
+
+def PRINCIPAL = 'com.triolevelup.sementerra.desktop.DesktopLauncher'
+def pronto = layout.buildDirectory.dir('pronto')
+
+// Um arquivo só: abre com dois cliques em Windows, Linux ou Mac que tenha Java 8 ou mais novo.
+def juntar = { Jar j ->
+    j.group = 'jogo'
+    j.dependsOn ':core:jar'
+    j.duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    j.preserveFileTimestamps = false
+    j.reproducibleFileOrder = true
+    j.manifest { attributes('Main-Class': PRINCIPAL, 'Multi-Release': 'true', 'Implementation-Title': 'Sementerra', 'Implementation-Version': project.version.toString()) }
+    j.from sourceSets.main.output
+    j.from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    j.exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/maven/**', 'META-INF/INDEX.LIST', '**/module-info.class', '**/*.sha1', '**/*.git'
+}
+
+tasks.register('jarJogo', Jar) {
+    description = 'Junta o jogo inteiro em desktop/build/pronto/Sementerra.jar'
+    juntar(it)
+    archiveFileName = 'Sementerra.jar'
+    destinationDirectory = pronto
+}
+
+// ------------------------------------------------------------------ Windows com Java embutido
+// Precisa de: um JDK do Windows com a mesma versao do JDK daqui (-PjdkWindows=pasta), mingw-w64 e, para o instalador, NSIS.
+def pastaWin = layout.buildDirectory.dir('windows/Sementerra')
+
+tasks.register('jarWindows', Jar) {
+    juntar(it)
+    exclude '**/*.so', '**/*.dylib', 'linux/**', 'macos/**', 'windows/x86/**', 'windows/arm64/**', 'gdx.dll', 'com/badlogic/gdx/graphics/g3d/**/*.glsl.unused'
+    archiveFileName = 'Sementerra.jar'
+    destinationDirectory = pastaWin
+}
+
+tasks.register('javaWindows', Exec) {
+    def jdk = providers.gradleProperty('jdkWindows').getOrElse('')
+    def destino = pastaWin.get().dir('java').asFile
+    inputs.property 'jdk', jdk
+    outputs.dir destino
+    doFirst { if (jdk.isEmpty()) throw new GradleException('Diga onde esta o JDK do Windows: -PjdkWindows=/pasta/do/jdk'); project.delete(destino) }
+    commandLine "${System.getProperty('java.home')}/bin/jlink", '--module-path', "$jdk/jmods", '--add-modules', 'java.base,java.desktop,java.logging,java.management,jdk.unsupported', '--strip-debug', '--no-man-pages', '--no-header-files', '--compress', 'zip-9', '--output', destino
+}
+
+tasks.register('exeWindows', Exec) {
+    dependsOn 'processResources'
+    def obra = layout.buildDirectory.dir('windows/obra').get().asFile
+    def exe = pastaWin.get().file('Sementerra.exe').asFile
+    inputs.dir 'windows'
+    outputs.file exe
+    doFirst { obra.mkdirs(); exe.parentFile.mkdirs() }
+    workingDir 'windows'
+    commandLine 'bash', '-c', "x86_64-w64-mingw32-windres -I ../src/main/resources/icone lancador.rc -O coff -o '$obra/rc.o' && x86_64-w64-mingw32-gcc -O2 -s -municode -mwindows -static -Wall -Wl,--stack,8388608 -o '$exe' lancador.c '$obra/rc.o'"
+}
+
+tasks.register('pastaWindows') {
+    dependsOn 'jarWindows', 'javaWindows', 'exeWindows'
+    doLast { new File(pastaWin.get().asFile, 'LEIA-ME.txt').setText(file('windows/leia-me.txt').getText('UTF-8').replace('\r', '').replace('\n', '\r\n'), 'UTF-8') }
+}
+
+tasks.register('zipWindows', Zip) {
+    group = 'jogo'
+    description = 'Versao portatil do Windows: extrair e abrir Sementerra.exe'
+    dependsOn 'pastaWindows'
+    from(layout.buildDirectory.dir('windows')) { include 'Sementerra/**' }
+    archiveFileName = 'Sementerra-Windows.zip'
+    destinationDirectory = pronto
+}
+
+tasks.register('instaladorWindows', Exec) {
+    group = 'jogo'
+    description = 'Instalador do Windows em um arquivo so'
+    dependsOn 'pastaWindows'
+    def saida = pronto.get().file('Sementerra-Instalador.exe').asFile
+    doFirst { saida.parentFile.mkdirs() }
+    workingDir 'windows'
+    commandLine 'makensis', '-V2', '-INPUTCHARSET', 'UTF8', "-DPASTA=${pastaWin.get().asFile}", "-DSAIDA=$saida", "-DVERSAO=${project.version}", 'instalador.nsi'
+}

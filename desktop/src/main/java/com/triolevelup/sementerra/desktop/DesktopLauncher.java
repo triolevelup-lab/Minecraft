@@ -17,11 +17,11 @@ public class DesktopLauncher {
         if (so.contains("win")) { String a = System.getenv("APPDATA"); return new File(a != null ? a : casa, "Sementerra"); } if (so.contains("mac")) return new File(casa, "Library/Application Support/Sementerra"); String x = System.getenv("XDG_DATA_HOME"); return new File(x != null && !x.isEmpty() ? x : casa + "/.local/share", "sementerra");
     }
     static final class Pc implements Plataforma {
-        private final File f = pasta(); Pc() { f.mkdirs(); }
+        private final File f = DesktopLauncher.pasta(); Pc() { if (!f.isDirectory() && !f.mkdirs()) System.err.println("Sem acesso a " + f); }
         @Override public File pasta() { return f; } @Override public boolean celular() { return false; } @Override public void ouvirRede(boolean v) {} @Override public void teclado(boolean v) {} @Override public void vibrar(int ms) {} @Override public String aparelho() { return System.getProperty("user.name", ""); }
     }
     static Lwjgl3ApplicationConfiguration config() {
-        Lwjgl3ApplicationConfiguration c = new Lwjgl3ApplicationConfiguration(); c.setTitle("Sementerra"); c.setWindowedMode(1280, 720); c.setWindowSizeLimits(480, 300, -1, -1); c.setBackBufferConfig(8, 8, 8, 8, 24, 0, 0); c.useVsync(true); c.setForegroundFPS(0); c.setIdleFPS(30); c.setAudioConfig(8, 1024, 5);
+        Lwjgl3ApplicationConfiguration c = new Lwjgl3ApplicationConfiguration(); c.setTitle("Sementerra"); c.setWindowedMode(1280, 720); c.setMaximized(true); c.setWindowSizeLimits(480, 300, -1, -1); c.setBackBufferConfig(8, 8, 8, 8, 24, 0, 0); c.useVsync(true); c.setForegroundFPS(0); c.setIdleFPS(30); c.setAudioConfig(8, 1024, 5);
         if (DesktopLauncher.class.getResource("/icone/icone128.png") != null) c.setWindowIcon(Files.FileType.Classpath, "icone/icone128.png", "icone/icone64.png", "icone/icone32.png", "icone/icone16.png"); if (System.getProperty("os.name", "").toLowerCase().contains("mac")) c.useGlfwAsync(); return c;
     }
     public static void main(String[] args) {

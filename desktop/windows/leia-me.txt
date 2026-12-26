@@ -1,0 +1,16 @@
+SEMENTERRA
+==========
+
+Para jogar: abra Sementerra.exe. Não precisa instalar nada, o Java já vem junto.
+
+Jogar com amigos no mesmo Wi-Fi:
+  1. Todos precisam estar na mesma rede (cabo ou Wi-Fi do mesmo roteador).
+  2. Quem tem o mundo abre ele com "Aberto para a rede" ligado.
+     Dentro do jogo também dá: Esc > Abrir para a rede.
+  3. Os outros escolhem "Jogar em rede (Wi-Fi)" e tocam no mundo que aparecer.
+  4. Na primeira vez o Windows pergunta sobre o firewall: marque
+     "Redes privadas" e clique em "Permitir acesso".
+
+Computador e celular jogam juntos no mesmo mundo.
+
+Seus mundos ficam em %APPDATA%\Sementerra (dá para copiar e guardar).
