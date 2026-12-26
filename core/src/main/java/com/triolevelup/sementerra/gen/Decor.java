@@ -14,10 +14,10 @@ final class Decor {
     private final Gerador g; private final int brasalume = Blocks.id("brasalume");
     Decor(Gerador g) { this.g = g; }
 
-    private static String pesado(String[] l, Rng r) { int t = 0; for (int i = 1; i < l.length; i += 2) t += Integer.parseInt(l[i]); int k = r.nextInt(t); for (int i = 0; i < l.length; i += 2) if ((k -= Integer.parseInt(l[i + 1])) < 0) return l[i]; return l[0]; }
+    static String pesado(String[] l, Rng r) { int t = 0; for (int i = 1; i < l.length; i += 2) t += Integer.parseInt(l[i]); int k = r.nextInt(t); for (int i = 0; i < l.length; i += 2) if ((k -= Integer.parseInt(l[i + 1])) < 0) return l[i]; return l[0]; }
     /** y do espaço livre sobre o chão, ou -1. */
     private int chao(Bruto b, int x, int z, Rng r) { if (!g.teto) { int y = b.alt(x, z); return y < 1 ? -1 : y + 1; } int y = g.mar + 1 + r.nextInt(78); if (b.id(x, y, z) != 0) return -1; while (y > g.mar && b.id(x, y - 1, z) == 0) y--; return y <= g.mar || !Blocks.ALL[b.id(x, y - 1, z)].solido ? -1 : y; }
-    private static boolean terroso(Block b, Biome bi) { String f = b.key; return b == bi.topo || b == bi.meio || b == Blocks.GRAMA || b == Blocks.TERRA || b == Blocks.PODZOL || f.startsWith("areia") || b.gravidade || f.equals("lama") || f.equals("musgo"); }
+    static boolean terroso(Block b, Biome bi) { String f = b.key; return b == bi.topo || b == bi.meio || b == Blocks.GRAMA || b == Blocks.TERRA || b == Blocks.PODZOL || f.startsWith("areia") || b.gravidade || f.equals("lama") || f.equals("musgo"); }
 
     void grandes(Obra o, Bruto b, Rng r) {
         int bx = b.cx << 4, bz = b.cz << 4; if (!o.toca(bx - 9, bz - 9, bx + 24, bz + 24)) return;

@@ -24,17 +24,21 @@ public final class ClientWorld extends World {
     public final ArrayList<Long> largadas = new ArrayList<Long>();
     private final ArrayList<Player> jogs = new ArrayList<Player>();
 
+    /** Quem quer saber dos chunks que chegam e saem (o horizonte distante guarda a silhueta deles). */
+    public interface Ouvinte { void chunk(Chunk c, boolean saiu); }
+    public Ouvinte ouvinte;
+
     public ClientWorld(Dimension d, long seed, Cliente c) { super(d, seed, true); cli = c; }
 
     @Override public List<Player> jogadores() { jogs.clear(); for (Entity e : entidades) if (e instanceof Player) jogs.add((Player) e); return jogs; }
 
     // ------------------------------------------------------------------ colunas
     void instalar(Chunk c) {
-        long k = Mth.chunkKey(c.cx, c.cz); Chunk v = chunks.get(k); if (v != null) for (BlockEntity b : v.bes.values()) { b.sair(false); b.removida = true; } chunks.put(k, c); esquecerCache();
+        long k = Mth.chunkKey(c.cx, c.cz); Chunk v = chunks.get(k); if (v != null) for (BlockEntity b : v.bes.values()) { b.sair(false); b.removida = true; } chunks.put(k, c); esquecerCache(); if (ouvinte != null) ouvinte.chunk(c, false);
         for (Data d : c.beDados) { int x = d.i("x"), y = d.i("y"), z = d.i("z"); Block b = Blocks.ALL[c.id(x, y, z)]; BlockEntity e = b.novaEntidade(); if (e == null) continue; porBE(e, x, y, z, b); if (d.data("s") != null) e.lerSync(d.data("s")); } c.beDados.clear();
         for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (pronta(c.cx + a, c.cz + b)) sujar(c.cx + a, c.cz + b, 0xFFFF);
     }
-    void largar(int cx, int cz) { Chunk c = chunks.remove(Mth.chunkKey(cx, cz)); esquecerCache(); if (c == null) return; for (BlockEntity b : c.bes.values()) { b.sair(false); b.removida = true; } sujas.remove(Mth.chunkKey(cx, cz)); largadas.add(Mth.chunkKey(cx, cz)); }
+    void largar(int cx, int cz) { Chunk c = chunks.remove(Mth.chunkKey(cx, cz)); esquecerCache(); if (c == null) return; if (ouvinte != null) ouvinte.chunk(c, true); for (BlockEntity b : c.bes.values()) { b.sair(false); b.removida = true; } sujas.remove(Mth.chunkKey(cx, cz)); largadas.add(Mth.chunkKey(cx, cz)); }
     /** Tem os oito vizinhos? Só então a malha pode ser feita sem buracos. */
     public boolean pronta(int cx, int cz) { for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (chunk(cx + a, cz + b) == null) return false; return true; }
 

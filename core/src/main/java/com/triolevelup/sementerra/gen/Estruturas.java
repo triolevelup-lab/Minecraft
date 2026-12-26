@@ -54,6 +54,17 @@ public final class Estruturas {
     private Plano raioReal(Tipo t, Plano p) { if (!t.key.equals("vila")) return p; Plano q = new Plano(); q.x = p.x; q.z = p.z; q.y = p.y; q.raio = Vilas.raio(Vilas.tamanho(g, p.x, p.z)); return q; }
     void acomodar(int x, int z, Gerador.Col c) { acomodar(planos(x >> 4, z >> 4), x, z, c); }
     void acomodar(List<Plano> l, int x, int z, Gerador.Col c) { for (Plano p : l) { float d = Mth.sqrt(Mth.sq(x - p.x) + Mth.sq(z - p.z)), k = Mth.smooth(p.raio + 34, p.raio, d); if (k <= 0) continue; float alvo = p.y + 0.5f + Mth.clamp((c.alt - p.y) * 0.1f, -1.4f, 1.6f); c.alt = Mth.lerp(c.alt, alvo, k); c.amp *= 1 - k; if (k > 0.4f) c.mesa = 0; } }
+    /** Regiões aplainadas que tocam um retângulo de chunks. */
+    List<Plano> planosNaArea(int cx0, int cz0, int cx1, int cz1) {
+        List<Plano> l = new ArrayList<Plano>(); for (Tipo t : tipos) { if (t.plano <= 0) continue; int R = (t.plano + 40 >> 4) + 1; for (int gz = cel(cz0 - R, t.espaco); gz <= cel(cz1 + R, t.espaco); gz++) for (int gx = cel(cx0 - R, t.espaco); gx <= cel(cx1 + R, t.espaco); gx++) { Plano p = lugar(t, gx, gz); if (p != null && (p.x >> 4) >= cx0 - R && (p.x >> 4) <= cx1 + R && (p.z >> 4) >= cz0 - R && (p.z >> 4) <= cz1 + R) l.add(raioReal(t, p)); } } return l;
+    }
+    /** Lugar reservado para uma construção que ainda não foi montada. */
+    static final class Alvo { Tipo tipo; int gx, gz; Plano p; }
+    /** Construções (menos as dos tipos dados) com centro num retângulo de chunks. */
+    List<Alvo> alvos(int cx0, int cz0, int cx1, int cz1, java.util.Set<String> menos) {
+        List<Alvo> l = new ArrayList<Alvo>(); for (Tipo t : tipos) { if (menos.contains(t.key)) continue; for (int gz = cel(cz0, t.espaco); gz <= cel(cz1, t.espaco); gz++) for (int gx = cel(cx0, t.espaco); gx <= cel(cx1, t.espaco); gx++) { Plano p = lugar(t, gx, gz); if (p == null || (p.x >> 4) < cx0 || (p.x >> 4) > cx1 || (p.z >> 4) < cz0 || (p.z >> 4) > cz1) continue; Alvo a = new Alvo(); a.tipo = t; a.gx = gx; a.gz = gz; a.p = p; l.add(a); } } return l;
+    }
+    Estrutura montar(Alvo a) { return pega(a.tipo, a.gx, a.gz); }
     /** Árvores não nascem dentro de vilas e pátios. */
     boolean ocupado(int x, int z) { for (Plano p : planos(x >> 4, z >> 4)) if (Mth.sq(x - p.x) + Mth.sq(z - p.z) < Mth.sq(p.raio + 3)) return true; return false; }
     /** Há vila ou construção grande por perto? */

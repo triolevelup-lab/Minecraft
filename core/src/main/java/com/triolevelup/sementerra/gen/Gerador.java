@@ -21,7 +21,7 @@ public final class Gerador {
     public final Dimension dim; public final long seed;
     /** Tipos de relevo: 0 superfície, 1 abismo, 2 vazio, 3 crisália, 4 engrenária, 5 micélia, 6 oníria, 10+ semente. */
     final int tipo; final boolean ilhas, teto; final int mar; final int liq, rocha;
-    private final Noise nCont, nEros, nCris, nTemp, nUmid, nVar, nEsp, nRio, nMorro, nDet, a3, b3, c3, d3, nCav;
+    final Noise nCont, nEros, nCris, nTemp, nUmid, nVar, nEsp, nRio, nMorro, nDet, a3, b3, c3, d3, nCav;
     public final Estruturas est;
     private final Decor decor;
     private final int[] faixas = new int[64];
@@ -108,7 +108,9 @@ public final class Gerador {
     public Biome biomaDe(int id) { return id >= 200 && dim.biomas != null ? dim.biomas[Math.min(4, id - 200)] : Biome.ALL[id]; }
 
     // ------------------------------------------------------------------ etapa 1: terreno cru
-    private final LinkedHashMap<Long, Bruto> cache = new LinkedHashMap<Long, Bruto>(256, 0.75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<Long, Bruto> e) { return size() > 220; } };
+    private final LinkedHashMap<Long, Bruto> cache = new LinkedHashMap<Long, Bruto>(256, 0.75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<Long, Bruto> e) { return size() > guardados; } };
+    /** Quantos chunks crus ficam na memória. */
+    int guardados = 220;
     Bruto bruto(int cx, int cz) {
         long k = Mth.chunkKey(cx, cz); synchronized (cache) { Bruto b = cache.get(k); if (b != null) return b; }
         Bruto b = new Bruto(cx, cz); if (ilhas) ilhas(b); else if (teto) caverna(b); else relevo(b); topos(b); minerios(b); synchronized (cache) { cache.put(k, b); } return b;
@@ -151,7 +153,7 @@ public final class Gerador {
     }
 
     private final int ID_ARENITO = Blocks.id("arenito"), ID_ARENITO_V = Blocks.id("arenito_vermelho"), ID_BASALTO = Blocks.id("basalto"), ID_CASC = Blocks.CASCALHO.id;
-    private int superficieDe(Biome bi, Col c, int prof, int y, boolean sub, int X, int Z, int pedra) {
+    int superficieDe(Biome bi, Col c, int prof, int y, boolean sub, int X, int Z, int pedra) {
         if (sub) return prof == 0 || prof < 3 ? (bi.fundo.id == Blocks.GRAMA.id ? Blocks.TERRA.id : prof == 0 && nDet.get(X / 18.0, Z / 18.0) > 0.45f && tipo == 0 ? Blocks.ARGILA.id : bi.fundo.id) : pedra;
         if (tipo == 0) {
             if (c.alt > 128 && bi.id != Biome.PICOS && bi.id != Biome.MESA && nDet.get(X / 9.0, Z / 9.0) > -0.1f) return pedra; if (bi.id == Biome.PICOS) return prof < 3 ? (nDet.get(X / 13.0, Z / 13.0) > 0.42f ? pedra : Blocks.NEVE.id) : pedra;
@@ -196,17 +198,22 @@ public final class Gerador {
 
     /** Ilhas soltas no ar. */
     private void ilhas(Bruto b) {
-        int bx = b.cx << 4, bz = b.cz << 4; Col c = new Col(); boolean on = tipo == 6, vz = tipo == 2; int nuv = on ? Blocks.id("nuvem") : 0;
+        int bx = b.cx << 4, bz = b.cz << 4; Col c = new Col(); int nuv = tipo == 6 ? Blocks.id("nuvem") : 0; int[] fx = new int[8];
         for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
-            int X = bx + x, Z = bz + z; crua(X, Z, c); b.bioma[z << 4 | x] = (byte) c.bioma; Biome bi = biomaDe(c.bioma); double dist = Math.sqrt((double) X * X + (double) Z * Z); float det = nDet.get(X / 20.0, Z / 20.0), det2 = nDet.get(X / 8.0, Z / 8.0);
-            if (vz && dist < 420) { float q = 1 - (float) dist / (104 + nMorro.get(X / 40.0, Z / 40.0) * 18); if (q > 0) coluna(b, x, z, 40 - (int) (Mth.sqrt(q) * 34 + det * 5), 60 + (int) (Math.min(1, q * 3) * 3 + det), bi, 0); continue; }
-            if (on) { float cam = nEros.fbm(X / 70.0, Z / 70.0, 3); if (cam > -0.22f) { int h = 34 + (int) (cam * 13); for (int y = 28 - (int) (Math.max(0, cam) * 8); y <= h; y++) b.set(x, y, z, nuv); } }
-            for (int k = 0; k < 3; k++) {
-                Noise n = k == 0 ? nCont : k == 1 ? nEros : nEsp; double es = vz ? k == 0 ? 120 : 64 : k == 0 ? 150 : 80; float m = n.fbm(X / es + k * 97, Z / es, 3) * 1.5f - (vz ? k == 0 ? 0.12f : 0.34f : k == 0 ? -0.06f : 0.34f); if (vz) m = Math.min(m, (float) (dist - 560) / 200); if (m <= 0) continue; m = Math.min(1, m * 1.7f);
-                int base = (vz ? new int[]{62, 98, 38} : new int[]{78, 128, 52})[k] + (int) (nMorro.get(X / 240.0 + k * 9, Z / 240.0) * 10); int top = base + (int) (m * (k == 0 ? 13 : 7) + nMorro.fbm(X / 60.0, Z / 60.0, 2) * 7 * m + det * 1.2f), bot = base - 2 - (int) (Mth.sqrt(m) * m * (k == 0 ? 46 : 26) * (1 + det2 * 0.35f) + det * 3); coluna(b, x, z, bot, top, bi, k);
-            }
+            int X = bx + x, Z = bz + z; crua(X, Z, c); b.bioma[z << 4 | x] = (byte) c.bioma; Biome bi = biomaDe(c.bioma); ilha(X, Z, fx); for (int y = fx[6]; y <= fx[7]; y++) b.set(x, y, z, nuv); for (int k = 0; k < 3; k++) if (fx[k * 2 + 1] >= fx[k * 2]) coluna(b, x, z, fx[k * 2], fx[k * 2 + 1], bi, k);
         }
     }
+    /** Faixas ocupadas numa coluna das dimensões de ilhas: três andares de ilha e o mar de nuvens, cada um com {base, topo} (vazio = topo menor que a base). */
+    void ilha(int X, int Z, int[] fx) {
+        boolean on = tipo == 6, vz = tipo == 2; for (int k = 0; k < 4; k++) { fx[k * 2] = 0; fx[k * 2 + 1] = -1; } double dist = Math.sqrt((double) X * X + (double) Z * Z); float det = nDet.get(X / 20.0, Z / 20.0), det2 = nDet.get(X / 8.0, Z / 8.0);
+        if (vz && dist < 420) { float q = 1 - (float) dist / (104 + nMorro.get(X / 40.0, Z / 40.0) * 18); if (q > 0) { fx[0] = 40 - (int) (Mth.sqrt(q) * 34 + det * 5); fx[1] = 60 + (int) (Math.min(1, q * 3) * 3 + det); } return; }
+        if (on) { float cam = nEros.fbm(X / 70.0, Z / 70.0, 3); if (cam > -0.22f) { fx[6] = 28 - (int) (Math.max(0, cam) * 8); fx[7] = 34 + (int) (cam * 13); } }
+        for (int k = 0; k < 3; k++) {
+            Noise n = k == 0 ? nCont : k == 1 ? nEros : nEsp; double es = vz ? k == 0 ? 120 : 64 : k == 0 ? 150 : 80; float m = n.fbm(X / es + k * 97, Z / es, 3) * 1.5f - (vz ? k == 0 ? 0.12f : 0.34f : k == 0 ? -0.06f : 0.34f); if (vz) m = Math.min(m, (float) (dist - 560) / 200); if (m <= 0) continue; m = Math.min(1, m * 1.7f);
+            int base = (vz ? BASE_VAZIO : BASE_SONHO)[k] + (int) (nMorro.get(X / 240.0 + k * 9, Z / 240.0) * 10); fx[k * 2 + 1] = base + (int) (m * (k == 0 ? 13 : 7) + nMorro.fbm(X / 60.0, Z / 60.0, 2) * 7 * m + det * 1.2f); fx[k * 2] = base - 2 - (int) (Mth.sqrt(m) * m * (k == 0 ? 46 : 26) * (1 + det2 * 0.35f) + det * 3);
+        }
+    }
+    private static final int[] BASE_VAZIO = {62, 98, 38}, BASE_SONHO = {78, 128, 52};
     private void coluna(Bruto b, int x, int z, int y0, int y1, Biome bi, int k) { for (int y = Math.max(1, y0); y <= y1 && y < 250; y++) b.set(x, y, z, y == y1 ? bi.topo.id : y > y1 - 4 ? bi.meio.id : rocha); }
 
     private void topos(Bruto b) { for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { int y = teto ? 90 : 255; for (; y >= 0; y--) { short[] s = b.sec[y >> 4]; if (s == null) { y &= ~15; continue; } int id = s[(y & 15) << 8 | z << 4 | x]; if (id != 0 && Blocks.ALL[id].solido) break; } b.alt[z << 4 | x] = (short) y; } }

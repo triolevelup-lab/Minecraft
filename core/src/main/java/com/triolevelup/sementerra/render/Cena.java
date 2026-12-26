@@ -16,15 +16,15 @@ import com.triolevelup.sementerra.world.World;
 
 /** Desenha um quadro do mundo em 3D. */
 public final class Cena {
-    public final Atlas atlas; final Terreno terreno = new Terreno(); final Ceu ceu = new Ceu(); final Lote lote = new Lote();
+    public final Atlas atlas; final Terreno terreno = new Terreno(); final Ceu ceu = new Ceu(); final Lote lote = new Lote(); final Horizonte horizonte = new Horizonte();
     private final ShaderProgram spOpaco, spRecorte, spAgua; final ShaderProgram spLiso, spTextura, spRecorteLote, spPele;
     public final Criaturas criaturas; public final Particulas particulas = new Particulas(); private final Clima clima = new Clima(particulas); private final Mao mao; final Moveis moveis;
     /** Eixos da câmera no mundo: direita, cima e para trás. */
     public final float[] dirX = new float[3], cimaX = new float[3], trasX = new float[3]; public boolean semMao;
     /** Câmera: posição do olho e direção. */
-    public double cx, cy, cz; public float yaw, pitch, campo = 75; final Matrix4 proj = new Matrix4(), vista = new Matrix4(), vp = new Matrix4(), inv = new Matrix4(), tmp = new Matrix4(); final float[] planos = new float[24];
+    public double cx, cy, cz; public float yaw, pitch, campo = 75; final Matrix4 proj = new Matrix4(), vista = new Matrix4(), vp = new Matrix4(), inv = new Matrix4(), tmp = new Matrix4(); final float[] planos = new float[24]; private final Matrix4 projL = new Matrix4(), vpL = new Matrix4(); private final float[] planosL = new float[24];
     /** Opções de qualidade. */
-    public int dist = 8, raioNuvens = 26; public boolean nuvens = true, vento = true, balanco = true; public float gama = 0.15f;
+    public int dist = 8, raioNuvens = 26, alcance; public boolean nuvens = true, vento = true, balanco = true; public float gama = 0.15f;
     /** 0 primeira pessoa, 1 por trás, 2 de frente. */
     public int visao; public float tempo, campoAgora = 75; public float relampago, tremor;
     private ClientWorld w; float nevIni, nevFim; float alfa;
@@ -34,7 +34,7 @@ public final class Cena {
         spLiso = Gfx.sombreador("liso", Sombras.LOTE_V, Sombras.LOTE_F, "#define LISO\n"); spTextura = Gfx.sombreador("textura", Sombras.LOTE_V, Sombras.LOTE_F, ""); spRecorteLote = Gfx.sombreador("recorte solto", Sombras.LOTE_V, Sombras.LOTE_F, "#define RECORTE\n"); spPele = Gfx.sombreador("pele", Sombras.LOTE_V, Sombras.LOTE_F, "#define PELE\n");
         criaturas = new Criaturas(this); mao = new Mao(this); moveis = new Moveis(this);
     }
-    public void dispose() { atlas.dispose(); terreno.dispose(); ceu.dispose(); lote.dispose(); spOpaco.dispose(); spRecorte.dispose(); spAgua.dispose(); spLiso.dispose(); spTextura.dispose(); spRecorteLote.dispose(); spPele.dispose(); criaturas.dispose(); }
+    public void dispose() { atlas.dispose(); terreno.dispose(); horizonte.dispose(); ceu.dispose(); lote.dispose(); spOpaco.dispose(); spRecorte.dispose(); spAgua.dispose(); spLiso.dispose(); spTextura.dispose(); spRecorteLote.dispose(); spPele.dispose(); criaturas.dispose(); }
     public int pendentes() { return terreno.naoFeitas; }
     public int secoes() { return terreno.secoes; }
     public void refazer() { terreno.refazerTudo(); }
@@ -50,27 +50,28 @@ public final class Cena {
     }
     private float olho = 1.62f, zoom = 1; public float zoomAlvo = 1;
 
-    private void planos() { float[] m = vp.val; for (int i = 0; i < 6; i++) { int e = i >> 1; float s = (i & 1) == 0 ? 1 : -1; for (int k = 0; k < 4; k++) planos[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + e]; } }
+    private static void planos(Matrix4 v, float[] planos) { float[] m = v.val; for (int i = 0; i < 6; i++) { int e = i >> 1; float s = (i & 1) == 0 ? 1 : -1; for (int k = 0; k < 4; k++) planos[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + e]; } }
 
     // ------------------------------------------------------------------ quadro
     public void desenhar(Cliente c, float alfa, float dt, int larg, int alt) {
-        if (c.w == null) return; if (w != c.w) { w = c.w; terreno.trocarMundo(w); particulas.limpar(); particulas.w = w; } this.alfa = alfa; tempo += dt; if (tempo > 36000) tempo = 0; GL20 gl = Gdx.gl20; Eu eu = c.eu; camera(c, alfa, dt); relampago = Math.max(0, relampago - dt * 3); Gfx.desenhos = Gfx.triangulos = 0;
-        float alvo = zoomAlvo * (eu.correndo && !eu.agachado ? 1.08f : 1) * (eu.planando ? 1.12f : 1) * (eu.usando > 0 && eu.naMao() != null && eu.naMao().item instanceof com.triolevelup.sementerra.item.Tools.Arco ? 1 - Math.min(1, eu.usando / 20f) * 0.15f : 1); zoom += (alvo - zoom) * Math.min(1, dt * 9); float f = campoAgora = Mth.clamp(campo * zoom, 8, 130), longe = Math.max(dist * 16 * 1.6f, raioNuvens * 12 + 120); proj.setToProjection(0.05f, longe, f, larg / (float) alt); vp.set(proj).mul(vista); inv.set(vp).inv(); planos(); lampadas(eu);
-        ceu.calcular(w, alfa, cx, cz, dt, relampago); atlas.atualizar(tempo); float ne = w.dim.neblina; nevFim = (dist * 16 - 10) / Math.max(1, ne * 0.8f + 0.2f); nevIni = nevFim * (ne > 1 ? 0.25f : 0.62f); if (w.chuva > 0) nevIni *= 1 - w.chuva * 0.35f;
+        if (c.w == null) return; if (w != c.w) { w = c.w; terreno.trocarMundo(w); horizonte.trocarMundo(w, c.seed); particulas.limpar(); particulas.w = w; } this.alfa = alfa; tempo += dt; if (tempo > 36000) tempo = 0; GL20 gl = Gdx.gl20; Eu eu = c.eu; camera(c, alfa, dt); relampago = Math.max(0, relampago - dt * 3); Gfx.desenhos = Gfx.triangulos = 0;
+        float alvo = zoomAlvo * (eu.correndo && !eu.agachado ? 1.08f : 1) * (eu.planando ? 1.12f : 1) * (eu.usando > 0 && eu.naMao() != null && eu.naMao().item instanceof com.triolevelup.sementerra.item.Tools.Arco ? 1 - Math.min(1, eu.usando / 20f) * 0.15f : 1); zoom += (alvo - zoom) * Math.min(1, dt * 9); float f = campoAgora = Mth.clamp(campo * zoom, 8, 130), longe = Math.max(dist * 16 * 1.6f, raioNuvens * 12 + 120); proj.setToProjection(0.05f, longe, f, larg / (float) alt); vp.set(proj).mul(vista); inv.set(vp).inv(); planos(vp, planos); lampadas(eu);
+        ceu.calcular(w, alfa, cx, cz, dt, relampago); atlas.atualizar(tempo); float ne = w.dim.neblina; nevFim = (dist * 16 - 10) / Math.max(1, ne * 0.8f + 0.2f); nevIni = nevFim * (ne > 1 ? 0.25f : 0.62f); horizonte.alcance = alcance > dist * 16 + 48 ? alcance : 0; boolean hor = horizonte.ativo(); if (hor) { nevFim = horizonte.alcance * 0.985f / Math.max(1, ne * 0.8f + 0.2f) * (1 - w.chuva * 0.45f); nevIni = nevFim * (ne > 1 ? 0.03f : 0.09f); } if (w.chuva > 0) nevIni *= 1 - w.chuva * 0.35f;
         Block cab = w.bloco(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)); mergulho = null; if (cab.liquido && (w.meta(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz)) != 0 || cy - Math.floor(cy) < 0.88 || w.bloco(Mth.floor(cx), Mth.floor(cy) + 1, Mth.floor(cz)).liquido) || cab.submerso) { mergulho = cab.submerso ? Blocks.AGUA : cab; submergir(eu); } if (eu.tem(Fx.CEGUEIRA) || eu.dormindo > 60) { nevIni = 0; nevFim = eu.dormindo > 60 ? 12 : 5; ceu.nevoa[0] = ceu.nevoa[1] = ceu.nevoa[2] = 0; System.arraycopy(ceu.nevoa, 0, ceu.clarao, 0, 3); System.arraycopy(ceu.nevoa, 0, ceu.zenite, 0, 3); }
+        hor &= mergulho == null && nevFim > 40; if (hor) { projL.setToProjection(6, horizonte.alcance * 1.5f + 300, f, larg / (float) alt); vpL.set(projL).mul(vista); planos(vpL, planosL); horizonte.atualizar(cx, cy, cz, dist, planosL, terreno, naEspera); } int nuv = hor ? Math.max(raioNuvens, Math.min(84, horizonte.alcance / 12)) : raioNuvens; float divisa = hor ? 0.75f : 1, corte = hor ? Math.max(48, dist * 16 - 8) : 0;
         float[] vv = vista.val; dirX[0] = vv[0]; dirX[1] = vv[4]; dirX[2] = vv[8]; cimaX[0] = vv[1]; cimaX[1] = vv[5]; cimaX[2] = vv[9]; trasX[0] = vv[2]; trasX[1] = vv[6]; trasX[2] = vv[10];
         terreno.atualizar(cx, cy, cz, naEspera ? 12000000L : 3500000L); terreno.ver(cx, cy, cz, dist, planos);
 
-        gl.glViewport(0, 0, larg, alt); gl.glClearColor(ceu.nevoa[0], ceu.nevoa[1], ceu.nevoa[2], 1); gl.glDepthMask(true); gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); gl.glEnable(GL20.GL_DEPTH_TEST); gl.glDepthFunc(GL20.GL_LEQUAL); gl.glDisable(GL20.GL_BLEND); gl.glEnable(GL20.GL_CULL_FACE); gl.glCullFace(GL20.GL_BACK); gl.glActiveTexture(GL20.GL_TEXTURE0); atlas.tex.bind();
+        gl.glViewport(0, 0, larg, alt); gl.glClearColor(ceu.nevoa[0], ceu.nevoa[1], ceu.nevoa[2], 1); gl.glDepthMask(true); gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT); gl.glEnable(GL20.GL_DEPTH_TEST); gl.glDepthFunc(GL20.GL_LEQUAL); gl.glDisable(GL20.GL_BLEND); gl.glEnable(GL20.GL_CULL_FACE); gl.glCullFace(GL20.GL_BACK); gl.glActiveTexture(GL20.GL_TEXTURE0); atlas.tex.bind(); gl.glDepthRangef(0, divisa);
         preparar(spOpaco, eu); terreno.desenhar(Block.OPACO, spOpaco, cx, cy, cz); gl.glDisable(GL20.GL_CULL_FACE); preparar(spRecorte, eu); terreno.desenhar(Block.RECORTE, spRecorte, cx, cy, cz);
         criaturas.desenhar(c, alfa, dt); int antes = criaturas.fila.size(); comecar(spPele, criaturas.pele.getTextureObjectHandle(), eu); moveis.desenhar(w, dt); moveis.pacotes(w, c); lote.despejar(); comecar(spRecorteLote, atlas.tex.getTextureObjectHandle(), eu); for (int i = antes; i < criaturas.fila.size(); i++) { Criaturas.Peca3D p = criaturas.fila.get(i); Itens3D.desenhar(lote, p.m, p.t, p.luz, 0, p.claro, 255); } lote.despejar();
-        mira(eu); ceu.desenhar(inv, tempo, w.chuva);
-        gl.glEnable(GL20.GL_BLEND); gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); if (nuvens && mergulho == null) ceu.nuvens(vp, cx, cy, cz, tempo, raioNuvens, w.chuva);
+        mira(eu); if (hor) { gl.glDepthRangef(divisa, 1); horizonte.desenhar(this, vpL, eu); } ceu.desenhar(inv, tempo, w.chuva);
+        gl.glEnable(GL20.GL_BLEND); gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); if (nuvens && mergulho == null) { if (hor) { gl.glDepthRangef(0, divisa); ceu.nuvens(vp, cx, cy, cz, tempo, nuv, w.chuva, corte, 1); gl.glDepthRangef(divisa, 1); ceu.nuvens(vpL, cx, cy, cz, tempo, nuv, w.chuva, corte, -1); } else ceu.nuvens(vp, cx, cy, cz, tempo, nuv, w.chuva, 0, 0); } gl.glDepthRangef(0, divisa);
         gl.glDepthMask(true); rachaduras(c, eu); sombras(); criaturas.vidros(); comecar(spTextura, atlas.tex.getTextureObjectHandle(), eu); criaturas.coisas.despejar(lote); gl.glDepthMask(false); lote.despejar(); gl.glDepthMask(true);
         atlas.tex.bind(); preparar(spAgua, eu); spAgua.setUniformf("u_zenite", ceu.zenite[0], ceu.zenite[1], ceu.zenite[2]); spAgua.setUniformf("u_brilhoSol", ceu.brilhoSol); terreno.desenhar(Block.TRANSLUCIDO, spAgua, cx, cy, cz); lote.despejar();
         comecar(spTextura, atlas.tex.getTextureObjectHandle(), eu); gl.glDepthMask(false); particulas.desenhar(this, lote, alfa); clima.desenhar(this, w, lote, tempo, raioChuva); lote.despejar(); gl.glDepthMask(true);
         if (visao == 0 && !semMao && !eu.espectador() && eu.vida > 0 && eu.dormindo == 0) { gl.glDisable(GL20.GL_BLEND); gl.glClear(GL20.GL_DEPTH_BUFFER_BIT); mao.desenhar(eu, alfa, dt, larg / (float) alt); }
-        gl.glDisable(GL20.GL_BLEND); gl.glDisable(GL20.GL_DEPTH_TEST); gl.glBindBuffer(GL20.GL_ELEMENT_ARRAY_BUFFER, 0); gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
+        gl.glDepthRangef(0, 1); gl.glDisable(GL20.GL_BLEND); gl.glDisable(GL20.GL_DEPTH_TEST); gl.glBindBuffer(GL20.GL_ELEMENT_ARRAY_BUFFER, 0); gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
     }
     public Block mergulho; public boolean naEspera;
 
