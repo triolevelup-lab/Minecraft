@@ -12,7 +12,7 @@ final class Cozinha {
         for (String[] q : Items.CARNES) p("fornalha", q[0], q[0] + "_assado", 160, 0.35f); for (String[] q : Items.PEIXES) p("fornalha", q[0], q[0] + "_assado", 160, 0.35f);
         p("fornalha", "carne_semente", "carne_semente_assada", 160, 0.35f); p("fornalha", "batata", "batata_assada", 160, 0.35f); p("fornalha", "milho", "pipoca", 120, 0.1f); p("fornalha", "carne_podre", "couro", 300, 0.1f); p("fornalha", "massa", "pao", 160, 0.2f); p("fornalha", "alga", "alga_seca", 120, 0.1f);
         // moagem (moedor rende o dobro)
-        x("farinha", "trigo"); p("moedor", "trigo", "farinha 3", 60, 0); x("fuba", "milho 2"); p("moedor", "milho", "fuba 2", 60, 0); x("polvilho", "mandioca"); p("moedor", "mandioca", "polvilho 3", 60, 0); x("acucar", "cana"); p("moedor", "cana", "acucar 3", 60, 0); p("moedor", "sal", "sal", 60, 0);
+        x("farinha 2", "trigo 2"); p("moedor", "trigo", "farinha 3", 60, 0); x("fuba", "milho 2"); p("moedor", "milho", "fuba 2", 60, 0); x("polvilho", "mandioca"); p("moedor", "mandioca", "polvilho 3", 60, 0); x("acucar", "cana"); p("moedor", "cana", "acucar 3", 60, 0); p("moedor", "sal", "sal", 60, 0);
         x("massa 2", "farinha 3", "frasco_agua"); x("massa", "farinha 2", "ovo"); g("pao", "TTT", "T=trigo"); x("manteiga", "leite_frasco 2"); x("creme 2", "leite_frasco 2", "acucar"); p("prensa", "leite_frasco", "queijo", 120, 0.1f); e("fogao", "queijo 2", "leite_frasco 2", "sal"); x("leite_frasco 3", "balde_leite", "frasco 3"); x("mel_frasco", "favo 2", "frasco"); x("azeite", "coco 2", "frasco"); p("prensa", "soja", "azeite", 100, 0);
         g("maca_dourada", "OOO|OMO|OOO", "O=ouro_lingote", "M=maca");
         // fogão

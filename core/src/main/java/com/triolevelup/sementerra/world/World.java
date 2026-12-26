@@ -200,6 +200,10 @@ public abstract class World implements BlockView {
         }
     }
 
+    /** O ponto está dentro de um bloco cheio? */
+    public boolean preso(double x, double y, double z) { int Y = Mth.floor(y); if (Y < 0 || Y > 255) return false; Block b = Blocks.ALL[id(Mth.floor(x), Y, Mth.floor(z))]; return b.solido && b.cheio && !b.liquido; }
+    /** Sobe a entidade até caber (no máximo n blocos); não mexe se já cabe ou se não há lugar. */
+    public void assentar(Entity e, int n) { double r = e.larg / 2 - 0.01; for (int k = 0; k <= n; k++) { double Y = k == 0 ? e.y : Mth.floor(e.y) + k; if (livre(e.x - r, Y + 0.001, e.z - r, e.x + r, Y + e.alt, e.z + r)) { if (k > 0) e.pos(e.x, Y, e.z); return; } } }
     public boolean livre(double x0, double y0, double z0, double x1, double y1, double z1) {
         BoxList l = new BoxList(); colisoes(x0, y0, z0, x1, y1, z1, l);
         for (int i = 0; i < l.n; i++) { double[] v = l.v; int k = i * 6; if (v[k] < x1 && v[k + 3] > x0 && v[k + 1] < y1 && v[k + 4] > y0 && v[k + 2] < z1 && v[k + 5] > z0) return false; }

@@ -148,7 +148,7 @@ public final class Eletrica {
     // ------------------------------------------------------------------ perfuratriz a laser
     static class Interno implements Bordo {
         final MaqBE e; final Maquinas.Vizinhos v; Interno(MaqBE e) { this.e = e; v = new Maquinas.Vizinhos(e, -1); }
-        @Override public ItemStack guarda(ItemStack s) { s = v.guarda(s); return s == null ? null : e.inv.add(s, 0, e.inv.size()); } @Override public ItemStack semente() { return v.semente(); }
+        @Override public ItemStack guarda(ItemStack s) { s = v.guarda(s); return s == null ? null : e.inv.produz(s, 0, e.inv.size()); } @Override public ItemStack semente() { return v.semente(); }
         /** Passa o que está guardado para os baús encostados. */
         void descarrega() { for (int i = 0; i < e.inv.size(); i++) { ItemStack s = e.inv.get(i); if (s == null) continue; ItemStack r = v.guarda(s); if (r != s || r != null && r.n == 0) e.inv.set(i, r); else e.inv.set(i, r); if (r != null) return; } }
         boolean cheio() { for (int i = 0; i < e.inv.size(); i++) if (e.inv.get(i) == null) return false; return true; }

@@ -64,6 +64,8 @@ public final class GameServer implements Runnable {
     }
 
     public void iniciar() { Thread t = new Thread(null, this, "servidor", 4 << 20); t.setDaemon(true); th = t; t.start(); }
+    /** Passos a dar sem esperar o relógio (testes). */
+    public volatile int turbo;
     void acordar() { Thread t = th; if (t != null) LockSupport.unpark(t); }
     /** Pede para salvar e parar; espera até tudo estar no disco. */
     public void parar() { rodando = false; acordar(); Thread t = th; if (t != null && t != Thread.currentThread()) try { t.join(60000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
@@ -86,7 +88,7 @@ public final class GameServer implements Runnable {
         try { comecar(); } catch (Throwable e) { erro("abrir o mundo", e); }
         pronto = true; long prox = System.nanoTime(); int salvo = 0;
         while (rodando) {
-            receber(); for (Runnable r; (r = tarefas.poll()) != null; ) try { r.run(); } catch (Throwable e) { erro("tarefa", e); } long t = System.nanoTime(); if (t < prox) { LockSupport.parkNanos(Math.min(prox - t, 20000000L)); continue; }
+            receber(); for (Runnable r; (r = tarefas.poll()) != null; ) try { r.run(); } catch (Throwable e) { erro("tarefa", e); } long t = System.nanoTime(); if (turbo > 0) { turbo--; prox = t; } else if (t < prox) { LockSupport.parkNanos(Math.min(prox - t, 20000000L)); continue; }
             if (!pausado || jogadores.size() != 1) try { tick(); } catch (Throwable e) { erro("tick", e); } else if (salvo++ % 200 == 199) for (WorldS w : mundos.values()) w.salvarAlguns(20);
             float d = (System.nanoTime() - t) / 1e6f; ms += (d - ms) * 0.05f; prox += 50000000L; if (System.nanoTime() - prox > 1000000000L) prox = System.nanoTime();
         }

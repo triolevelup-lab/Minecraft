@@ -184,7 +184,7 @@ public final class WorldS extends World {
         Block a = bloco(x, y - 1, z); if (y <= 0 || !(a.ar() || a.substituivel || a.liquido || a == Blocks.FOGO)) return; int id = id(x, y, z), m = meta(x, y, z); if (id == 0) return; por(x, y, z, 0, 0, true); BlocoCaindo e = new BlocoCaindo(id, m); e.pos(x + 0.5, y, z + 0.5); nascer(e);
     }
     @Override public void soltar(ItemStack q, double x, double y, double z) { if (q == null || q.n <= 0) return; ItemEnt e = new ItemEnt(q.copy()); e.pos(x, y, z); e.vx = rng.gauss() * 0.05; e.vy = 0.18; e.vz = rng.gauss() * 0.05; nascer(e); }
-    @Override public void nascer(Entity e) { e.w = this; e.morta = false; if (e.eid == 0) e.eid = s.novoEid(); entidades.add(e); }
+    @Override public void nascer(Entity e) { e.w = this; e.morta = false; if (e instanceof com.triolevelup.sementerra.entity.Mob && !e.semColisao && carregado(e.bx(), e.bz())) assentar(e, 5); if (e.eid == 0) e.eid = s.novoEid(); entidades.add(e); }
     @Override public void xp(double x, double y, double z, int q) { while (q > 0) { int n = q > 40 ? 20 + rng.nextInt(20) : q > 8 ? 3 + rng.nextInt(5) : Math.min(q, 1 + rng.nextInt(3)); q -= n; XpEnt e = new XpEnt(n); e.pos(x, y, z); e.vx = rng.gauss() * 0.08; e.vy = 0.2; e.vz = rng.gauss() * 0.08; nascer(e); } }
     @Override public void teleportar(Entity e, double x, double y, double z) { fx(Fxs.PORTAL, e.x, e.y + e.alt / 2, e.z, 16, 0.5f, 0.1f, 0); if (e instanceof ServerPlayer) ((ServerPlayer) e).irPara(x, y, z); else { e.pos(x, y, z); e.vx = e.vy = e.vz = 0; e.queda = 0; } som(Som.TELEPORTE, x, y + 1, z, 0.8f, 1); }
     @Override public void velocidadeMudou(Entity e) { if (e instanceof ServerPlayer) ((ServerPlayer) e).velMudou = true; }

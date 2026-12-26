@@ -9,8 +9,8 @@ import com.triolevelup.sementerra.world.World;
 /** Ponto de entrada dos sistemas de automação. */
 public final class AutoBlocks {
     private AutoBlocks() {}
-    public static void registrar() { Rubrita.registrar(); Cinetica.registrar(); Maquinas.registrar(); Eletrica.registrar(); Tubulacao.registrar(); Logistica.registrar(); Maq.portas(); }
-    public static void receitas() {}
+    public static void registrar() { Rubrita.registrar(); Cinetica.registrar(); Maquinas.registrar(); Eletrica.registrar(); Tubulacao.registrar(); Logistica.registrar(); Arcana.registrar(); Otica.registrar(); Robotica.registrar(); Maq.portas(); }
+    public static void receitas() { ReceitasAuto.todas(); }
     /** Chave inglesa: gira a máquina; agachado, recolhe. */
     public static boolean chave(World w, Player p, int x, int y, int z, int f) {
         Block b = w.bloco(x, y, z); int m = w.meta(x, y, z); if (b.aba != Blocks.A_RUBRITA && b.aba != Blocks.A_MAQUINA) return false;

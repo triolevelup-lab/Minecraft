@@ -72,7 +72,7 @@ public final class Maquinas {
     private static final Rodas.Solido RAM = new Rodas.Solido(Rodas.cx(0, 3.6f, 8, 3.6f, 12.4f, 11, 12.4f, Rodas.FERRO), Rodas.cx(0, 6.5f, 11, 6.5f, 9.5f, 16, 9.5f, Rodas.ACO));
     static class OficinaBE extends Maq.ProcBE {
         private float dano; OficinaBE(int n) { super(n, 0); }
-        @Override protected void feito(Recipe r) { Oficina o = (Oficina) bloco; if (o.t == 3 && w.rng.chance(0.3f)) { ItemStack s = inv.add(r.sai.copy(), 1, 5); if (s != null) w.soltar(s, x + 0.5, y + 1.1, z + 0.5); } }
+        @Override protected void feito(Recipe r) { Oficina o = (Oficina) bloco; if (o.t == 3 && w.rng.chance(0.3f)) { ItemStack s = inv.produz(r.sai.copy(), 1, 5); if (s != null) w.soltar(s, x + 0.5, y + 1.1, z + 0.5); } }
         @Override public void tick() {
             super.tick(); Oficina o = (Oficina) bloco; if (rpm == 0) return; if (ligada() && w.tempo % 6 == 0) { ItemStack s = mostra(); if (s != null) w.fx(s.item.bloco != null ? Fxs.BLOCO : Fxs.POEIRA, x + 0.5, y + (o.t == 1 ? 0.5 : 0.75), z + 0.5, 2, 0.25f, 0.04f, s.item.bloco != null ? s.item.bloco.id : 0); }
             if (o.t == 3 && w.tempo % 10 == 0) for (Entity e : w.naCaixa(x + 0.1, y + 0.6, z + 0.1, x + 0.9, y + 1.3, z + 0.9, null)) { if (e instanceof Living) e.ferir(4, null, "espinho"); else if (e instanceof ItemEnt) { ItemEnt i = (ItemEnt) e; ItemStack r = inv.add(i.st, 0, 1); if (r == null) i.morta = true; else i.st = r; } }

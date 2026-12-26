@@ -24,14 +24,18 @@ public class Inv {
     /** Tenta guardar; devolve o que sobrou (ou null). */
     public ItemStack add(ItemStack s) { return add(s, 0, it.length); }
 
-    public ItemStack add(ItemStack s, int de, int ate) {
+    public ItemStack add(ItemStack s, int de, int ate) { return add(s, de, ate, false); }
+    /** Guarda sem perguntar se o espaço aceita: é a própria máquina pondo o que fabricou. */
+    public ItemStack produz(ItemStack s, int de, int ate) { return add(s, de, ate, true); }
+
+    private ItemStack add(ItemStack s, int de, int ate, boolean forca) {
         if (s == null || s.n <= 0) return null;
         s = s.copy();
         for (int i = de; i < ate && s.n > 0; i++) {
             ItemStack t = it[i];
-            if (t != null && t.igual(s) && aceita(i, s)) { int q = Math.min(s.n, Math.min(t.max(), limite()) - t.n); if (q > 0) { t.n += q; s.n -= q; } }
+            if (t != null && t.igual(s) && (forca || aceita(i, s))) { int q = Math.min(s.n, Math.min(t.max(), limite()) - t.n); if (q > 0) { t.n += q; s.n -= q; } }
         }
-        for (int i = de; i < ate && s.n > 0; i++) if (it[i] == null && aceita(i, s)) { int q = Math.min(s.n, Math.min(s.max(), limite())); it[i] = s.copy(q); s.n -= q; }
+        for (int i = de; i < ate && s.n > 0; i++) if (it[i] == null && (forca || aceita(i, s))) { int q = Math.min(s.n, Math.min(s.max(), limite())); it[i] = s.copy(q); s.n -= q; }
         if (mudou != null) mudou.run();
         return s.n > 0 ? s : null;
     }

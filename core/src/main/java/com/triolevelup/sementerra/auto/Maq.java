@@ -56,7 +56,7 @@ public final class Maq {
     private static final boolean[][] PORTA = new boolean[3][];
     public static boolean porta(Block b, int tipo) { return PORTA[tipo] != null && PORTA[tipo][b.id]; }
     static void portas() {
-        for (int i = 0; i < 3; i++) PORTA[i] = new boolean[Blocks.ALL.length]; HashSet<Block> v = new HashSet<Block>(); for (Block b : Blocks.ALL) { if (b == null || !v.add(b)) continue; BlockEntity e = b.novaEntidade(); if (e == null || b instanceof Tubo) continue; e.bloco = b; PORTA[0][b.id] = e instanceof Energia && ((Energia) e).energiaMax() > 0; PORTA[1][b.id] = e instanceof Tanque && ((Tanque) e).temTanque(); PORTA[2][b.id] = e.inv() != null; }
+        for (int i = 0; i < 3; i++) PORTA[i] = new boolean[Blocks.ALL.length]; HashSet<Block> v = new HashSet<Block>(); for (Block b : Blocks.ALL) { if (b == null || !v.add(b)) continue; BlockEntity e = b.novaEntidade(); if (e == null || b instanceof Tubo) continue; e.bloco = b; PORTA[0][b.id] = e instanceof Energia && ((Energia) e).energiaMax() > 0 && ((Energia) e).papel() >= 0; PORTA[1][b.id] = e instanceof Tanque && ((Tanque) e).temTanque(); PORTA[2][b.id] = e.inv() != null; }
     }
 
     /** Cabo, cano ou tubo: liga-se sozinho aos iguais e às máquinas. */
@@ -70,16 +70,22 @@ public final class Maq {
         /** Fechado (válvula) não deixa passar. */
         public boolean passa(World w, int x, int y, int z) { return true; }
     }
-    public static final class Ponta { final int x, y, z, lado, dist; Ponta(int x, int y, int z, int lado, int dist) { this.x = x; this.y = y; this.z = z; this.lado = lado; this.dist = dist; } }
+    public static final class Ponta {
+        final int x, y, z, lado, dist, lim; private int passou; private long quando = -1; Ponta(int x, int y, int z, int lado, int dist, int lim) { this.x = x; this.y = y; this.z = z; this.lado = lado; this.dist = dist; this.lim = lim; }
+        /** Quanto ainda cabe neste ramal neste tick. */
+        int cabe(World w) { if (quando != w.tempo) { quando = w.tempo; passou = 0; } return lim - passou; }
+    }
     /** Um conjunto de tubos ligados e as máquinas nas pontas. */
     public static final class Rede {
-        final ArrayList<Long> tubos = new ArrayList<Long>(); final ArrayList<Ponta> pontas = new ArrayList<Ponta>(); int limite = Integer.MAX_VALUE, passou, vez; long quando = -1;
+        final ArrayList<Long> tubos = new ArrayList<Long>(); final ArrayList<Ponta> pontas = new ArrayList<Ponta>(); int limite, passou, vez; long quando = -1;
         private int sobra(World w, int q) { if (quando != w.tempo) { quando = w.tempo; passou = 0; } return Math.min(q, limite - passou); }
+        /** Ramal por onde esta máquina conversa com a rede. */
+        private Ponta ramal(World w, BlockEntity e) { Ponta m = null; for (Ponta p : pontas) if (p.x == e.x && p.y == e.y && p.z == e.z && (m == null || p.cabe(w) > m.cabe(w))) m = p; return m; }
         int energia(World w, BlockEntity de, int q, boolean bateria) {
-            q = sobra(w, q); if (q <= 0) return 0; int foi = 0; for (int passe = 0; passe < (bateria ? 1 : 2) && foi < q; passe++) {
-                ArrayList<Energia> l = new ArrayList<Energia>(); for (Ponta p : pontas) { BlockEntity e = w.be(p.x, p.y, p.z); if (e == de || !(e instanceof Energia)) continue; Energia g = (Energia) e; if (g.papel() == (passe == 0 ? GASTA : GUARDA) && g.energia() < g.energiaMax() && !l.contains(g)) l.add(g); }
-                int n = l.size(); vez++; for (int i = 0; i < n && foi < q; i++) foi += l.get((i + vez) % n).recebe((q - foi + n - i - 1) / (n - i)); if (foi < q) for (int i = 0; i < n && foi < q; i++) foi += l.get(i).recebe(q - foi);
-            } passou += foi; return foi;
+            q = sobra(w, q); Ponta sai = ramal(w, de); if (sai != null) q = Math.min(q, sai.cabe(w)); if (q <= 0) return 0; int foi = 0; for (int passe = 0; passe < (bateria ? 1 : 2) && foi < q; passe++) {
+                ArrayList<Energia> l = new ArrayList<Energia>(); ArrayList<Ponta> lp = new ArrayList<Ponta>(); for (Ponta p : pontas) { BlockEntity e = w.be(p.x, p.y, p.z); if (e == de || !(e instanceof Energia) || p.cabe(w) <= 0) continue; Energia g = (Energia) e; if (g.papel() == (passe == 0 ? GASTA : GUARDA) && g.energia() < g.energiaMax() && !l.contains(g)) { l.add(g); lp.add(p); } }
+                int n = l.size(); vez++; for (int volta = 0; volta < 2 && foi < q; volta++) for (int i = 0; i < n && foi < q; i++) { int j = (i + vez) % n; Ponta p = lp.get(j); int k = l.get(j).recebe(Math.min(p.cabe(w), volta == 0 ? (q - foi + n - i - 1) / (n - i) : q - foi)); p.passou += k; foi += k; }
+            } if (sai != null) sai.passou += foi; passou += foi; return foi;
         }
         int fluido(World w, BlockEntity de, int tipo, int q) {
             q = sobra(w, q); if (q <= 0) return 0; int foi = 0; ArrayList<Tanque> l = new ArrayList<Tanque>(); for (Ponta p : pontas) { BlockEntity e = w.be(p.x, p.y, p.z); if (e != de && e instanceof Tanque && !(p.lado == 0 && e instanceof Tubulacao.TanqueBE) && !l.contains(e) && ((Tanque) e).enche(tipo, 1, false) > 0) l.add((Tanque) e); }
@@ -94,7 +100,7 @@ public final class Maq {
     public static void carregou(World w) { Redes r = (Redes) w.sistemas.get("redes"); if (r != null) for (HashMap<Long, Rede> m : r.m) m.clear(); }
     static Rede rede(World w, int tipo, int x, int y, int z) {
         HashMap<Long, Rede> m = redes(w).m.get(tipo); long ini = Mth.key(x, y, z); Rede r = m.get(ini); if (r != null) return r; Block b = w.bloco(x, y, z); if (!(b instanceof Tubo) || ((Tubo) b).tipo != tipo) return null; r = new Rede(); HashMap<Long, Integer> v = new HashMap<Long, Integer>(); v.put(ini, 0); r.tubos.add(ini);
-        for (int i = 0; i < r.tubos.size() && i < 4096; i++) { long k = r.tubos.get(i); int X = Mth.keyX(k), Y = Mth.keyY(k), Z = Mth.keyZ(k), di = v.get(k); m.put(k, r); Tubo q = (Tubo) w.bloco(X, Y, Z); r.limite = Math.min(r.limite, q.limite); if (!q.passa(w, X, Y, Z)) continue; for (int d = 0; d < 6; d++) { int nx = X + Dir.X[d], ny = Y + Dir.Y[d], nz = Z + Dir.Z[d]; if (ny < 0 || ny > 255) continue; Block n = w.bloco(nx, ny, nz); if (n instanceof Tubo) { long c = Mth.key(nx, ny, nz); if (((Tubo) n).tipo == tipo && !v.containsKey(c)) { v.put(c, di + 1); r.tubos.add(c); } } else if (porta(n, tipo)) r.pontas.add(new Ponta(nx, ny, nz, Dir.opp(d), di)); } } return r;
+        for (int i = 0; i < r.tubos.size() && i < 4096; i++) { long k = r.tubos.get(i); int X = Mth.keyX(k), Y = Mth.keyY(k), Z = Mth.keyZ(k), di = v.get(k); m.put(k, r); Tubo q = (Tubo) w.bloco(X, Y, Z); r.limite = Math.max(r.limite, q.limite); if (!q.passa(w, X, Y, Z)) continue; for (int d = 0; d < 6; d++) { int nx = X + Dir.X[d], ny = Y + Dir.Y[d], nz = Z + Dir.Z[d]; if (ny < 0 || ny > 255) continue; Block n = w.bloco(nx, ny, nz); if (n instanceof Tubo) { long c = Mth.key(nx, ny, nz); if (((Tubo) n).tipo == tipo && !v.containsKey(c)) { v.put(c, di + 1); r.tubos.add(c); } } else if (porta(n, tipo)) r.pontas.add(new Ponta(nx, ny, nz, Dir.opp(d), di, q.limite)); } } return r;
     }
     /** Empurra energia para vizinhos e cabos; devolve quanto saiu. */
     static int empurra(World w, MaqBE de, int q) {
