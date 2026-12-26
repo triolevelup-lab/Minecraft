@@ -21,6 +21,8 @@ public abstract class BlockEntity {
     public void desenhar(Desenho d) {}
     /** Texto atual do campo de escrever do menu (null = vazio). */
     public String textoCampo() { return null; }
+    /** O mesmo, para telas com mais de um campo: a é a ação do campo. */
+    public String textoCampo(int a) { return textoCampo(); }
     /** Linha extra mostrada ao mirar o bloco (null = nada). */
     public String info() { return null; }
     /** Tem algo para desenhar? */

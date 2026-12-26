@@ -46,6 +46,18 @@ final class Moveis implements Desenho {
     @Override public void cheio(int tile, float x0, float y0, float z0, float x1, float y1, float z1, int cor, int alfa, boolean luz) { cr.coisas.cheio(m, tile, x0 / 16 - 0.5f, y0 / 16 - 0.5f, z0 / 16 - 0.5f, x1 / 16 - 0.5f, y1 / 16 - 0.5f, z1 / 16 - 0.5f, cor, alfa, luz); }
     @Override public void feixe(float x0, float y0, float z0, float x1, float y1, float z1, float r, int cor) { cr.coisas.fita(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, r * 3.4f, Sprites.LUZ, cor, 110, true); cr.coisas.fita(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, r, Sprites.BRANCO, Mth.mix(cor, 0xFFFFFF, 0.45f), 255, true); }
     @Override public void criatura(String e, float alt) { Species s = Species.achar(e); if (s == null || dist > 28) return; Modelo q = cr.guarda(s.id + 1, s.corpo); f.limpar(); f.t = c.tempo; f.voando = s.anda == Species.VOA; f.ind = 0.3f; Anima.pose(q, f); float h = Math.max(s.alt, s.larg * 0.9f), k = alt / h * s.corpo.escala / 16f; M.escala(m, k); q.matrizes(m); cr.corpo(q, dist, null, 255); }
+    @Override public void item(ItemStack s, int alfa) { cr.item(cr.itens.de(s), m, alfa); }
+    @Override public void texto(com.triolevelup.sementerra.world.Escrita e) {
+        if (dist > (e.fundo ? 96 : 44) || c.projetando || m[2] * m[3] + m[6] * m[7] + m[10] * m[11] <= 0) return; if (e.malha == null) e.malha = Itens3D.letras(e); Itens3D.Malha q = (Itens3D.Malha) e.malha; if (q.q > 0) cr.item(q, m, 255);
+    }
+    @Override public void encarar() { M.ry(m, (float) (Math.atan2(m[3], m[11]) / Mth.RAD)); }
+    @Override public void acender() { cr.corLuz = Lote.cor(255, 255, 255, 255); }
+    private Modelo manequim; private static final int CABECA = com.triolevelup.sementerra.model.Modelo.CABECA, BRACO = com.triolevelup.sementerra.model.Modelo.BRACO, ANTEBRACO = com.triolevelup.sementerra.model.Modelo.ANTEBRACO, PERNA = com.triolevelup.sementerra.model.Modelo.PERNA, CANELA = com.triolevelup.sementerra.model.Modelo.CANELA;
+    @Override public void manequim(com.triolevelup.sementerra.item.Inv v, float[] p) {
+        if (dist > 64) return; if (manequim == null) manequim = com.triolevelup.sementerra.model.Fabrica.manequim(); f.limpar(); f.t = 0; f.ind = 0; Anima.pose(manequim, f);
+        for (Modelo.Osso o : manequim.ossos) { int d = o.lado > 0 ? 0 : 1; if (o.papel == CABECA) { o.ax = p[0]; o.ay = p[1]; } else if (o.papel == BRACO) { o.ax = p[2 + d * 3]; o.ay = 0; o.az = o.lado * p[3 + d * 3]; } else if (o.papel == ANTEBRACO) o.ax = p[4 + d * 3]; else if (o.papel == PERNA) { o.ax = p[8 + d * 2]; o.az = 0; } else if (o.papel == CANELA) o.ax = p[9 + d * 2]; }
+        M.escala(m, 0.9375f / 16); manequim.matrizes(m); cr.corpo(manequim, dist, null, 255); for (int i = 0; i < 4; i++) if (v.get(i) != null) cr.armadura(manequim, v.get(i).item, dist); if (v.get(4) != null) cr.mao(manequim, manequim.maoD, v.get(4), 1, f); if (v.get(5) != null) cr.mao(manequim, manequim.maoE, v.get(5), -1, f);
+    }
     @Override public float tempo() { return c.tempo; }
     @Override public float alfa() { return cr.alfa; }
 }

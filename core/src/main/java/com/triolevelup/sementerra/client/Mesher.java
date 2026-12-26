@@ -112,6 +112,14 @@ public final class Mesher implements BlockView {
         return (r | g << 8 | bl << 16 | s << 24) * 4;
     }
 
+    /** Laje, escada, caminho e terra arada tampam a luz sem encher a célula: quem encosta neles usa a maior luz em volta. */
+    private int emVolta(int j, int x, int y, int z, int d) {
+        boolean borda = d == 0 ? y == 0 : d == 1 ? y == 15 : d == 2 ? z == 0 : d == 3 ? z == 15 : d == 4 ? x == 0 : x == 15; int r = 0, g = 0, bl = 0, s = 0;
+        for (int q = 0; q < 6; q++) { if (q == (d ^ 1) || q == d && borda) continue; int l = luz[j + OFF[q]] & 0xFFFF; r = Math.max(r, l & 0xF00); g = Math.max(g, l & 0xF0); bl = Math.max(bl, l & 15); s = Math.max(s, l & 0xF000); }
+        return r | g | bl | s;
+    }
+    private int canto(int j, int base) { return esp(Blocks.ALL[ids[j]].opacidade >= 15 ? base : luz[j] & 0xFFFF); }
+
     private boolean esconde(Block b, int vizinho) {
         Block v = Blocks.ALL[vizinho];
         return v.opaco || (v == b && b.camada != Block.OPACO && b.shape == Shapes.CUBO && (folhasRapidas || b.vento != Block.V_FOLHA));
@@ -127,14 +135,14 @@ public final class Mesher implements BlockView {
         for (int d = 0; d < 6; d++) {
             int viz = i + OFF[d], cor = extra != 0 && d != 1 ? 0xFFFFFF : corTopo;
             if (esconde(b, ids[viz])) continue;
-            int base = luz[viz] & 0xFFFF;
+            int base = Blocks.ALL[ids[viz]].opacidade >= 15 ? emVolta(viz, x, y, z, d) : luz[viz] & 0xFFFF;
             for (int v = 0; v < 4; v++) {
                 int[] o = AO[d][v];
                 boolean a1 = Blocks.escuro[ids[i + o[0]]], a2 = Blocks.escuro[ids[i + o[1]]], a3 = Blocks.escuro[ids[i + o[2]]];
                 int soma = esp(base);
-                soma += a1 ? esp(base) : esp(luz[i + o[0]] & 0xFFFF);
-                soma += a2 ? esp(base) : esp(luz[i + o[1]] & 0xFFFF);
-                soma += a3 || (a1 && a2) ? esp(base) : esp(luz[i + o[2]] & 0xFFFF);
+                soma += a1 ? esp(base) : canto(i + o[0], base);
+                soma += a2 ? esp(base) : canto(i + o[1], base);
+                soma += a3 || (a1 && a2) ? esp(base) : canto(i + o[2], base);
                 vl[v] = soma;
                 va[v] = aceso ? 1f : SOMBRA[a1 && a2 ? 0 : 3 - (a1 ? 1 : 0) - (a2 ? 1 : 0) - (a3 ? 1 : 0)];
             }
@@ -144,7 +152,7 @@ public final class Mesher implements BlockView {
         if (extra != 0) for (int d = 2; d < 6; d++) { // franja de grama por cima da terra
             int viz = i + OFF[d];
             if (esconde(b, ids[viz])) continue;
-            int l = esp(luz[viz] & 0xFFFF) * 4;
+            int l = esp(Blocks.ALL[ids[viz]].opacidade >= 15 ? emVolta(viz, x, y, z, d) : luz[viz] & 0xFFFF) * 4;
             for (int v = 0; v < 4; v++) { vl[v] = l; va[v] = 0.95f; }
             face(Block.RECORTE, d, x * 16, y * 16, z * 16, x * 16 + 16, y * 16 + 16, z * 16 + 16, 0, 0, 16, 16, extra, 0, Blocks.franjaTinta[b.id] ? corGrama[z << 4 | x] : 0xFFFFFF, false, 0);
         }

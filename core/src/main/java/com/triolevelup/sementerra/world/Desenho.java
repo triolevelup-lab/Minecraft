@@ -21,6 +21,16 @@ public interface Desenho {
     void feixe(float x0, float y0, float z0, float x1, float y1, float z1, float raio, int cor);
     /** Construção solta (moinho, veículo) com o bloco de origem no centro da matriz atual; rpm move as peças dela. */
     void montagem(com.triolevelup.sementerra.auto.Montagem q, float rpm);
+    /** Item meio transparente (0..255). */
+    void item(ItemStack s, int alfa);
+    /** Letras viradas para o norte (−z), centradas na matriz atual. Quem está atrás não vê: desenhe de novo girado para ter dois lados. */
+    void texto(Escrita e);
+    /** Gira a matriz atual em torno do eixo vertical até a frente (−z) olhar para quem joga. */
+    void encarar();
+    /** Dali em diante, neste bloco, tudo aparece aceso, sem depender da luz do lugar. */
+    void acender();
+    /** Boneco de madeira de pé na origem, vestido: 0 a 3 armadura, 4 mão direita, 5 mão esquerda. pose: ângulos (ver Exposicao). */
+    void manequim(com.triolevelup.sementerra.item.Inv veste, float[] pose);
     /** Segundos desde o início e fração do tick atual. */
     float tempo();
     float alfa();

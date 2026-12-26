@@ -38,7 +38,7 @@ import java.util.ArrayList;
 
 /** O jogo: laço principal, telas, mundo aberto e entrada. */
 public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
-    public static final String VERSAO = "1.0";
+    public static final String VERSAO = "1.1";
     public final Plataforma plat; public Opcoes op; public Cena cena; public Pincel p; public Ui ui; public Hud hud; public Toque toque; public Controle controle; public Audio audio; private Abertura abertura;
     /** Mundo aberto neste aparelho (null quando se joga no de outra pessoa). */
     public volatile GameServer srv; public Cliente cli; public boolean vitrine;

@@ -25,6 +25,8 @@ public class Menu {
     public BlockEntity be;
     /** Para menus sem bloco: tipo e dados enviados ao cliente (ver Menus). */
     public com.triolevelup.sementerra.util.Data rede;
+    /** Campo que já abre pronto para escrever (a ação dele) ou -1. */
+    public int focar = -1;
     /** Primeiro slot do inventário do jogador. */
     public int iniJog = -1;
 

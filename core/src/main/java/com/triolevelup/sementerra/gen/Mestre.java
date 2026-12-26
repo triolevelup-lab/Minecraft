@@ -2,6 +2,9 @@ package com.triolevelup.sementerra.gen;
 
 import com.triolevelup.sementerra.block.Block;
 import com.triolevelup.sementerra.block.Blocks;
+import com.triolevelup.sementerra.block.Quadros;
+import com.triolevelup.sementerra.item.Inv;
+import com.triolevelup.sementerra.item.ItemStack;
 import com.triolevelup.sementerra.util.Data;
 import com.triolevelup.sementerra.util.Dir;
 import com.triolevelup.sementerra.util.Mth;
@@ -50,6 +53,16 @@ final class Mestre {
     void porta(int x, int y, int z, int dir, Block b) { int h = Dir.h(dir); p(x, y, z, b, h); p(x, y + 1, z, b, h | 8); }
     void tocha(int x, int y, int z, int dir) { p(x, y, z, "tocha", dir); }
     void bau(int x, int y, int z, int dir, String saque) { p(x, y, z, "bau", dir); o.dados(wx(x, z), Y + y, wz(x, z), new Data().put("saque", saque).put("sem", r.nextLong())); }
+    /** Placa com texto. modo: 0 em pé, 8 na parede, 16 pendurada; dir = para onde o texto olha; cor = corante ou -1. */
+    void placa(int x, int y, int z, int dir, int modo, String madeira, int cor, String... l) { p(x, y, z, madeira + "_tabuleta", dir | modo); Data q = new Data(); for (int i = 0; i < l.length && i < 4; i++) if (!l[i].isEmpty()) q.put("l" + i, l[i]); if (cor >= 0) q.put("cor", cor); dados(x, y, z, q); }
+    void dados(int x, int y, int z, Data q) { o.dados(wx(x, z), Y + y, wz(x, z), q); }
+    void moldura(int x, int y, int z, int dir, String bloco, ItemStack s) { p(x, y, z, bloco, dir); Inv i = new Inv(1); i.set(0, s); Data q = new Data(); i.salvar(q, "i"); dados(x, y, z, q); }
+    /** Suporte de armadura vestido. veste: botas, calça, peito, capacete, mão direita, mão esquerda (null = nada). */
+    void suporte(int x, int y, int z, int dir, int pose, ItemStack... veste) { p(x, y, z, "suporte_armadura", dir); p(x, y + 1, z, "suporte_armadura", dir | 8); Inv i = new Inv(6); for (int j = 0; j < veste.length && j < 6; j++) i.set(j, veste[j]); Data q = new Data(); i.salvar(q, "i"); if (pose != 0) q.put("p", pose); dados(x, y, z, q); }
+    /** Pendura uma obra; (x, y, z) = canto de cima à esquerda de quem olha. */
+    void quadro(int x, int y, int z, int dir, Quadros.Obra b) { int e = Quadros.direita(dir); for (int l = 0; l < b.h; l++) for (int c = 0; c < b.w; c++) p(x + Dir.X[e] * c, y - l, z + Dir.Z[e] * c, b, dir | c << 3 | l << 5); }
+    /** Uma obra ao acaso que caiba em lw × lh. */
+    void quadro(int x, int y, int z, int dir, int lw, int lh) { int t = Quadros.TODAS.size(), i = r.nextInt(t); for (int n = 0; n < t; n++) { Quadros.Obra b = Quadros.TODAS.get((i + n) % t); if (b.w <= lw && b.h <= lh && (n > t / 2 || b.w * b.h * 2 >= lw * lh)) { quadro(x, y, z, dir, b); return; } } }
     void gerador(int x, int y, int z, String esp) { p(x, y, z, "spawner"); o.dados(wx(x, z), Y + y, wz(x, z), new Data().put("e", esp).put("t", 60)); }
     /** Cama com a cabeceira em (x,z) e os pés para o lado dado. */
     void cama(int x, int y, int z, int pes, String cor) { int h = Dir.h(Dir.opp(pes)); p(x, y, z, "cama_" + cor, h | 4); p(x + Dir.X[pes], y, z + Dir.Z[pes], "cama_" + cor, h); }

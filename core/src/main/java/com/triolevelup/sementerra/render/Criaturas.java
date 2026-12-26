@@ -129,7 +129,7 @@ public final class Criaturas {
     }
 
     // ------------------------------------------------------------------ itens na mão
-    private void mao(Modelo m, Osso o, ItemStack st, int lado, Anima.Ficha f) { M.copia(o.m, aux); M.mover(aux, 0, -0.6f, 0); naMao(st, aux, lado, f.arco, f.bloqueia && lado < 0); }
+    void mao(Modelo m, Osso o, ItemStack st, int lado, Anima.Ficha f) { M.copia(o.m, aux); M.mover(aux, 0, -0.6f, 0); naMao(st, aux, lado, f.arco, f.bloqueia && lado < 0); }
     /** t: matriz da ponta do braço (pixels). Deixa o item na pose de quem segura. */
     void naMao(ItemStack st, float[] t, int lado, boolean arco, boolean escudo) {
         Item it = st.item; Itens3D.Malha ma = itens.de(st); boolean chato = Itens3D.chato(st); if (it instanceof com.triolevelup.sementerra.item.Item && it.energiaMax > 0 && it.vestir >= 0) return;

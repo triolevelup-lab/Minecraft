@@ -2,6 +2,9 @@ package com.triolevelup.sementerra.gen;
 
 import com.triolevelup.sementerra.block.Block;
 import com.triolevelup.sementerra.block.Blocks;
+import com.triolevelup.sementerra.block.Exposicao;
+import com.triolevelup.sementerra.block.Quadros;
+import com.triolevelup.sementerra.item.ItemStack;
 import com.triolevelup.sementerra.util.Data;
 import com.triolevelup.sementerra.util.Dir;
 import com.triolevelup.sementerra.util.Mth;
@@ -78,6 +81,7 @@ final class Vilas {
             if (andar) { m.cx(2, 4, 2, w - 3, 4, d - 3, e.piso); for (int i = 0; i < 4; i++) { m.p(2, 1 + i, d - 3 - 1, Blocks.AR); m.p(2 + i, 1 + i, d - 3, Mestre.b(e.mad + "_escada"), 3); m.p(2 + i, 4, d - 3, i == 3 ? Mestre.b(e.mad + "_escada") : Blocks.AR, i == 3 ? 3 : 0); } m.cama(w - 3, 5, 2, Mestre.S, m.r.pick(TABUAS_COR)); m.p(3, 5, 2, e.mad + "_estante"); m.p(4, 5, 2, e.mad + "_estante"); m.p(2, 5, 2, "barril", 1); m.tocha(c, 7, 2, Mestre.S); if (m.r.nextInt(2) == 0) m.bau(w - 3, 5, d - 3, Mestre.N, "vila_casa"); }
             if (!e.plano && !e.palafita && m.r.nextInt(3) > 0) { Block ch = Blocks.get(e.tij.key); for (int y = 1; y <= h + 5; y++) m.p(w - 2, y, 2, ch); m.p(w - 2, h + 6, 2, e.tijM); m.p(w - 3, 1, 2, "fornalha", Mestre.O); }
             m.morador(prof, c, 1, d / 2, 22); if (tam > 0 && m.r.nextInt(2) == 0) m.morador("", c, 1, d / 2, 22);
+            if (tam == 0) { if (m.r.nextInt(3) == 0) m.quadro(2, 3, 2, Mestre.L, 1, 2); } else for (int i = 0; i <= (andar ? 1 : 0); i++) { if (m.r.nextInt(3) > 0) m.quadro(2, 3 + i * 4, 3, Mestre.L, 2, 2); if (m.r.nextInt(3) > 0) m.quadro(w - 3, 3 + i * 4, d - 4, Mestre.O, 2, 2); }
         } };
     }
     private static Predio fazenda(Gerador g, Estilo e, final boolean grande) {
@@ -93,6 +97,29 @@ final class Vilas {
             String[] a = m.r.pick(new String[][]{{"vaca", "vaca", "vaca"}, {"ovelha", "ovelha", "cabra"}, {"cavalo", "cavalo", "burro"}, {"porco", "porco", "porco"}, {"galinha", "galinha", "pato"}, {"capivara", "capivara", "capivara"}}); for (int i = 0; i < a.length + m.r.nextInt(2); i++) m.fixo(a[i % a.length], 2 + m.r.nextInt(7), 1, 5 + m.r.nextInt(4), 0); m.morador("acougueiro", w / 2, 1, d - 2, 18);
         } };
     }
+    /** Letreiro de cada oficina: o nome e o que se faz ali. */
+    private static final String[][] LOJAS = {{"ferreiro", "FERRARIA", "ferramentas"}, {"padeiro", "PADARIA", "pão quentinho"}, {"pescador", "PEIXARIA", "pesca do dia"}, {"acougueiro", "AÇOUGUE", "cortes da roça"}, {"espadeiro", "ESPADAS", "fio garantido"}, {"armeiro", "ARMADURAS", "sob medida"}, {"bibliotecario", "LIVRARIA", "livros e feitiços"}, {"alquimista", "POÇÕES", "beba com calma"}, {"pedreiro", "PEDREIRO", "muros que duram"}, {"engenheiro", "ENGENHOCAS", "gira, liga, anda"}, {"joalheiro", "JOALHERIA", "pedras raras"}, {"tecelao", "TECIDOS", "lã de toda cor"}, {"lenhador", "MADEIREIRA", "tábuas e lenha"}, {"cartografo", "MAPAS", "não se perca"}, {"geneticista", "LABORATÓRIO", "DNA e mutações"}};
+    private static ItemStack[] traje(Rng r, String[] mat) { String a = r.pick(mat); return new ItemStack[]{ItemStack.of("botas_" + a), ItemStack.of("calca_" + a), ItemStack.of("peitoral_" + a), ItemStack.of("elmo_" + a)}; }
+    /** O que fica exposto na parede do fundo de cada loja. */
+    private static void vitrine(Mestre m, String prof) {
+        switch (prof) {
+            case "espadeiro": for (int i = 0; i < 5; i++) m.moldura(2 + i, 3, 2, Mestre.S, i == 2 ? "moldura_luminosa" : "moldura", ItemStack.of("espada_" + m.r.pick(i == 2 ? new String[]{"ferro", "ouro", "prata"} : new String[]{"pedra", "silex", "osso", "cobre", "bronze", "ferro"}))); break;
+            case "armeiro": for (int i = 0; i < 2; i++) m.suporte(5 + i, 1, 2, Mestre.S, m.r.nextInt(4), traje(m.r, new String[]{"couro", "cobre", "ferro", "ouro"})); m.moldura(3, 3, 2, Mestre.S, "moldura", ItemStack.of("escudo_ferro")); break;
+            case "ferreiro": m.moldura(2, 3, 2, Mestre.S, "moldura", ItemStack.of("picareta_ferro")); m.moldura(4, 3, 2, Mestre.S, "moldura", ItemStack.of("machado_ferro")); m.moldura(6, 3, 2, Mestre.S, "moldura", ItemStack.of("pa_ferro")); break;
+            case "joalheiro": m.moldura(2, 3, 2, Mestre.S, "moldura_luminosa", ItemStack.of("ametista")); m.moldura(4, 3, 2, Mestre.S, "moldura_luminosa", ItemStack.of(m.r.pick(new String[]{"rubi", "safira", "topazio"}))); m.moldura(6, 3, 2, Mestre.S, "moldura_luminosa", ItemStack.of("topazio")); break;
+            case "pescador": m.moldura(3, 3, 2, Mestre.S, "moldura", ItemStack.of("pirarucu")); m.moldura(5, 3, 2, Mestre.S, "moldura", ItemStack.of("tucunare")); break;
+            case "engenheiro": m.moldura(2, 3, 2, Mestre.S, "moldura", ItemStack.of("engrenagem_madeira")); m.moldura(4, 3, 2, Mestre.S, "moldura", ItemStack.of("engrenagem_ferro")); m.moldura(6, 3, 2, Mestre.S, "moldura", ItemStack.of("engrenagem_latao")); break;
+            case "padeiro": m.moldura(5, 3, 2, Mestre.S, "moldura", ItemStack.of("pao")); m.quadro(2, 3, 2, Mestre.S, 1, 1); break;
+            case "cartografo": m.quadro(3, 4, 2, Mestre.S, Quadros.de("mapa")); break;
+            case "bibliotecario": m.quadro(3, 4, 2, Mestre.S, 3, 2); break;
+            case "tecelao": case "lenhador": case "alquimista": m.quadro(3, 3, 2, Mestre.S, 2, 1); break;
+            default: break;
+        }
+    }
+    private static final String[] TAVERNAS = {"do Tucano", "da Capivara", "do Jacaré", "da Onça", "do Saci", "do Boto", "da Arara", "do Tatu", "da Coruja", "do Ipê"};
+    /** Placa com o nome do lugar, virada para quem chega. */
+    private static Predio entrada(Gerador g, Estilo e, final int dir, final String... l) { return new Predio(g, e, 1, 1) { @Override void obra(Mestre m) { if (e.palafita) m.estacas(0, 0, 0, 0, 0, e.quina); m.placa(0, 1, 0, dir, Exposicao.PE, e.mad, -1, l); } }; }
+
     /** Oficinas: uma sala com equipamento e um dono. */
     private static Predio oficina(Gerador g, Estilo e, final String prof) {
         return new Predio(g, e, 9, 10) { @Override void obra(Mestre m) {
@@ -101,7 +128,7 @@ final class Vilas {
                 case "ferreiro": case "espadeiro": case "armeiro": eq = new String[]{"forja", "ferreiro", "bigorna", "fornalha", "caldeirao"}; bau = "vila_ferreiro"; break; case "bibliotecario": eq = new String[]{"estante_magica", "estante_magica", "mesa_encantamento", "estante_magica", "carvalho_estante"}; break; case "alquimista": eq = new String[]{"suporte_pocoes", "caldeirao", "estante_magica", "barril", "vaso"}; bau = "cabana"; break;
                 case "padeiro": eq = new String[]{"fogao", "fornalha", "barril", "mesa", "feno"}; break; case "pedreiro": eq = new String[]{"cortador", "tijolos", "pedra_polida", "barril", "marmore"}; break; case "engenheiro": eq = new String[]{"montadora", "bancada", "bloco_engrenagem", "barril", "lampada_vapor"}; bau = "vila_ferreiro"; break; case "joalheiro": eq = new String[]{"altar", "bloco_ametista", "bau_ferro", "bancada", "vidro"}; bau = "vila_templo"; break;
                 case "tecelao": eq = new String[]{"tear", "la_vermelho", "la_azul", "la_amarelo", "barril"}; break; case "lenhador": eq = new String[]{"bancada", "carvalho_tronco", "pinheiro_tronco", "barril", "feno"}; break; case "cartografo": eq = new String[]{"mesa", "carvalho_estante", "quadro_3", "barril", "bancada"}; break; case "geneticista": eq = new String[]{"sequenciador", "incubadora", "caldeirao", "vidro", "barril"}; bau = "laboratorio"; break; default: eq = new String[]{"barril", "barril", "caldeirao", "bancada", "mesa"}; }
-            for (int i = 0; i < 5; i++) { int x = 2 + i; m.p(x, 1, 2, eq[i], Mestre.S); } m.bau(2, 1, 5, Mestre.L, bau); m.cama(6, 1, 5, Mestre.S, e.cor); m.p(2, 1, 6, eq[2], Mestre.L); for (int z = 5; z < 8; z++) m.p(c, 1, z, "tapete_" + e.cor); if (prof.equals("ferreiro")) { m.p(6, 1, 3, "caldeirao"); } m.p(6, 1, 7, "vaso"); int ip = java.util.Arrays.asList(com.triolevelup.sementerra.menu.Trocas.PROFS).indexOf(prof); m.morador(ip < 0 ? "" : prof, c, 1, 4, 20);
+            for (int i = 0; i < 5; i++) { int x = 2 + i; m.p(x, 1, 2, eq[i], Mestre.S); } m.bau(2, 1, 5, Mestre.L, bau); m.cama(6, 1, 5, Mestre.S, e.cor); m.p(2, 1, 6, eq[2], Mestre.L); for (int z = 5; z < 8; z++) m.p(c, 1, z, "tapete_" + e.cor); if (prof.equals("ferreiro")) { m.p(6, 1, 3, "caldeirao"); } m.p(6, 1, 7, "vaso"); int ip = java.util.Arrays.asList(com.triolevelup.sementerra.menu.Trocas.PROFS).indexOf(prof); m.morador(ip < 0 ? "" : prof, c, 1, 4, 20); for (String[] l : LOJAS) if (l[0].equals(prof)) m.placa(c, 3, d - 1, Mestre.S, Exposicao.PAREDE, e.mad, -1, l[1], l[2]); vitrine(m, prof);
         } };
     }
     private static Predio templo(Gerador g, Estilo e) {
@@ -122,7 +149,7 @@ final class Vilas {
         return new Predio(g, e, 13, 11) { @Override void obra(Mestre m) {
             casca(m, e, w, d, 7, e.par, true); m.cx(2, 4, 2, w - 3, 4, d - 3, e.piso); m.porta(6, 1, d - 2, Mestre.S, e.porta); m.p(6, 0, d - 1, e.laje); for (int y = 2; y < 8; y += 4) { for (int x = 3; x < w - 2; x += 3) if (x != 6) { janela(m, e, x, y, d - 2); janela(m, e, x, y, 1); } janela(m, e, 1, y, 5); janela(m, e, w - 2, y, 5); }
             m.cx(8, 1, 2, 8, 1, 5, Mestre.b(e.mad + "_laje"), 1); m.p(10, 1, 2, "fogao", Mestre.S); m.p(9, 1, 2, "barril", 1); m.p(9, 2, 2, "barril", 1); m.p(10, 1, 3, "barril", 1); for (int i = 0; i < 3; i++) { int x = 3 + (i & 1) * 3, z = 3 + i * 2; m.p(x, 1, z, "mesa"); m.p(x - 1, 1, z, "cadeira", Mestre.L); m.p(x + 1, 1, z, "cadeira", Mestre.O); } m.p(5, 3, 5, "lanterna", 1); m.p(9, 3, 4, "lanterna", 1); m.p(2, 1, 8, "vitrola"); for (int i = 0; i < 4; i++) { m.p(w - 3 - i, 1 + i, d - 3, Mestre.b(e.mad + "_escada"), 1); if (i > 0) m.cx(w - 3 - i, 1, d - 3, w - 3 - i, i, d - 3, e.par); m.p(w - 3 - i, 4, d - 3, i == 3 ? Mestre.b(e.mad + "_escada") : Blocks.AR, i == 3 ? 1 : 0); }
-            for (int i = 0; i < 3; i++) { m.cama(3 + i * 3, 5, 2, Mestre.S, m.r.pick(TABUAS_COR)); m.p(4 + i * 3, 5, 2, "bau", Mestre.S); } m.tocha(6, 7, 2, Mestre.S); m.p(5, 3, d - 1, "lanterna", 1); m.p(7, 3, d - 1, "lanterna", 1); m.p(5, 4, d - 1, e.laje); m.p(7, 4, d - 1, e.laje); m.morador("padeiro", 9, 1, 4, 14); m.morador("", 4, 1, 4, 20); m.morador("", 5, 1, 6, 20);
+            for (int i = 0; i < 3; i++) { m.cama(3 + i * 3, 5, 2, Mestre.S, m.r.pick(TABUAS_COR)); m.p(4 + i * 3, 5, 2, "bau", Mestre.S); } m.tocha(6, 7, 2, Mestre.S); m.p(5, 3, d - 1, "lanterna", 1); m.p(7, 3, d - 1, "lanterna", 1); m.p(5, 4, d - 1, e.laje); m.p(7, 4, d - 1, e.laje); m.morador("padeiro", 9, 1, 4, 14); m.morador("", 4, 1, 4, 20); m.morador("", 5, 1, 6, 20); m.placa(6, 3, d - 1, Mestre.S, Exposicao.PAREDE, e.mad, -1, "TAVERNA", m.r.pick(TAVERNAS)); m.quadro(5, 3, 2, Mestre.S, 3, 2);
         } };
     }
     private static Predio torre(Gerador g, Estilo e) {
@@ -134,7 +161,7 @@ final class Vilas {
         return new Predio(g, e, 11, 12) { @Override void obra(Mestre m) {
             m.ar(0, 1, 0, 10, 18, 11); if (e.palafita) m.estacas(2, 2, 8, 8, 0, e.quina); else m.base(2, 2, 8, 8, 0, e.base); m.cx(2, 0, 2, 8, 0, 8, e.piso); for (int y = 1; y <= 12; y++) { int i = y < 5 ? 0 : 1; m.paredes(2 + i, y, 2 + i, 8 - i, y, 8 - i, y < 5 ? e.tij : e.par); } m.quinas(3, 5, 3, 7, 12, 7, e.quina); m.piramide(2, 2, 8, 8, 13, e.esc, e.teto); m.porta(5, 1, 8, Mestre.S, e.porta); for (int y = 6; y < 12; y += 3) { janela(m, e, 5, y, 3); janela(m, e, 3, y, 5); janela(m, e, 7, y, 5); } m.cx(4, 6, 4, 6, 6, 6, e.piso); m.p(4, 6, 4, Blocks.AR); for (int y = 1; y <= 6; y++) m.p(4, y, 4, "escada_mao", Mestre.S); m.p(6, 1, 4, "barril", 1); m.p(6, 1, 5, "feno"); m.bau(6, 7, 4, Mestre.S, "moinho"); m.p(5, 5, 5, "lanterna", 1);
             // pás
-            m.p(5, 10, 8, e.quina, 1); m.p(5, 10, 9, e.quina, 1); int[][] v = {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}}; for (int[] q : v) for (int i = 1; i <= 6; i++) { m.p(5 + q[0] * i, 10 + q[1] * i, 9, e.cerca); if (i > 1) { m.p(5 + q[0] * i, 10 + q[1] * (i - 1), 9, "la_branco"); if (i > 2) m.p(5 + q[0] * i, 10 + q[1] * (i - 2), 9, "la_branco"); } } m.morador("padeiro", 5, 1, 5, 18);
+            m.p(5, 10, 8, e.quina, 1); m.p(5, 10, 9, e.quina, 1); int[][] v = {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}}; for (int[] q : v) for (int i = 1; i <= 6; i++) { m.p(5 + q[0] * i, 10 + q[1] * i, 9, e.cerca); if (i > 1) { m.p(5 + q[0] * i, 10 + q[1] * (i - 1), 9, "la_branco"); if (i > 2) m.p(5 + q[0] * i, 10 + q[1] * (i - 2), 9, "la_branco"); } } m.morador("padeiro", 5, 1, 5, 18); m.placa(5, 3, 9, Mestre.S, Exposicao.PAREDE, e.mad, -1, "MOINHO", "farinha do dia");
         } };
     }
     private static Predio jardim(Gerador g, Estilo e) {
@@ -158,7 +185,7 @@ final class Vilas {
     private static Predio poste(Gerador g, Estilo e) { return new Predio(g, e, 1, 1) { @Override void obra(Mestre m) { if (e.palafita) m.estacas(0, 0, 0, 0, 0, e.quina); m.p(0, 1, 0, e.cerca); m.p(0, 2, 0, e.cerca); m.p(0, 3, 0, e.cerca); m.p(0, 4, 0, e.luz); } }; }
 
     // ------------------------------------------------------------------ cidade grande
-    private static Predio castelo(Gerador g, Estilo e) {
+    private static Predio castelo(Gerador g, Estilo e, final String lugar) {
         return new Predio(g, e, 33, 33) { @Override void obra(Mestre m) {
             Block p = e.tij, q = Blocks.get("marmore_polida"); m.ar(0, 1, 0, 32, 34, 32); m.base(1, 1, 31, 31, 0, p); m.cx(5, 0, 5, 27, 0, 27, q);
             // muralha externa e torres
@@ -171,6 +198,8 @@ final class Vilas {
             // torre central
             m.ar(13, 14, 11, 19, 14, 17); m.paredes(13, 14, 11, 19, 22, 17, p); m.cx(13, 23, 11, 19, 23, 17, p); ameia(m, 13, 24, 11, 19, 17, p, e.tijM); m.p(16, 24, 14, e.quina); for (int y = 25; y < 31; y++) m.p(16, y, 14, e.cerca); for (int a = 0; a < 4; a++) for (int y = 28; y < 31; y++) m.p(17 + a, y, 14, "la_" + e.cor); m.porta(16, 14, 17, Mestre.S, e.porta); m.bau(16, 14, 12, Mestre.S, "vila_castelo"); m.p(14, 14, 12, "bau_ouro", Mestre.S); m.p(16, 19, 11, "vidro"); m.p(16, 20, 14, "lanterna", 1); m.cx(14, 21, 12, 18, 21, 16, e.piso);
             for (int i = 0; i < 4; i++) m.fixo("guarda", 13 + i * 2, 1, 25, 14); m.fixo("golem_ferro", 16, 1, 27, 20); m.morador("joalheiro", 14, 1, 12, 14); m.morador("bibliotecario", 18, 1, 12, 14); m.morador("espadeiro", 16, 2, 9, 6); m.p(6, 1, 26, "ferreiro"); m.p(7, 1, 26, "bigorna"); m.p(5, 1, 24, "feno"); m.p(5, 2, 24, "feno"); m.fixo("cavalo", 26, 1, 26, 0); m.fixo("cavalo", 25, 1, 24, 0);
+            m.placa(16, 6, 31, Mestre.S, Exposicao.PAREDE, e.mad, -1, "Castelo de", lugar); for (int i = 0; i < 2; i++) m.quadro(9, 5, 12 + i * 4, Mestre.L, 3, 2); m.quadro(23, 5, 14, Mestre.O, 3, 2); m.quadro(23, 5, 11, Mestre.O, 2, 2);
+            for (int i = 0; i < 2; i++) for (int s = 0; s < 2; s++) { ItemStack[] v = java.util.Arrays.copyOf(traje(m.r, new String[]{"ferro", "ouro"}), 6); v[4] = ItemStack.of("espada_ferro"); if (i == 0) v[5] = ItemStack.of("escudo_ferro"); m.suporte(s == 0 ? 9 : 23, 1, 15 + i * 4, s == 0 ? Mestre.L : Mestre.O, i == 0 ? 4 : 1, v); }
         } };
     }
     private static void ameia(Mestre m, int x0, int y, int z0, int x1, int z1, Block cheio, Block muro) { for (int x = x0; x <= x1; x++) { m.p(x, y, z0, x % 2 == 0 ? cheio : muro); m.p(x, y, z1, x % 2 == 0 ? cheio : muro); } for (int z = z0; z <= z1; z++) { m.p(x0, y, z, z % 2 == 0 ? cheio : muro); m.p(x1, y, z, z % 2 == 0 ? cheio : muro); } }
@@ -197,12 +226,12 @@ final class Vilas {
     }
 
     static void monta(final Gerador g, Estrutura s, Rng r) {
-        int t = tamanho(g, s.x, s.z), R = RAIO[t]; Gerador.Col c = new Gerador.Col(); g.crua(s.x, s.z, c); Estilo e = estilos()[estilo(c.bioma)]; s.nome = TAMANHOS[t] + " de " + lugar(r); int y0 = e.palafita ? Math.max(s.y, Gerador.MAR) + 1 : s.y; s.raio = R + 8;
+        int t = tamanho(g, s.x, s.z), R = RAIO[t]; Gerador.Col c = new Gerador.Col(); g.crua(s.x, s.z, c); Estilo e = estilos()[estilo(c.bioma)]; final String lg = lugar(r); s.nome = TAMANHOS[t] + " de " + lg; int y0 = e.palafita ? Math.max(s.y, Gerador.MAR) + 1 : s.y; s.raio = R + 8;
         Predio pr = praca(g, e, t); s.add(pr.em(s.x - pr.w / 2, y0, s.z - pr.d / 2, 0), r); List<Estrutura.Peca> ruas = new ArrayList<Estrutura.Peca>(); int meia = pr.w / 2, lar = t < 2 ? 1 : 2; List<int[]> eixos = new ArrayList<int[]>(); // {eixoX?1:0, coord, ini, fim}
         int alc = R - 4; if (t > 0) { eixos.add(new int[]{1, s.z, s.x - alc, s.x + alc}); if (t > 1 || r.nextBoolean()) eixos.add(new int[]{0, s.x, s.z - alc, s.z + alc}); }
         if (t > 2) { int dq = 27 + r.nextInt(3); for (int k = 1; k * dq < R - 12; k++) for (int q = -1; q <= 1; q += 2) { int f = k * dq * q, m = (int) Math.sqrt(Math.max(0, alc * alc - f * f)) - 4; if (m < 14) continue; eixos.add(new int[]{1, s.z + f, s.x - m, s.x + m}); if (k == 1 || t > 4) eixos.add(new int[]{0, s.x + f, s.z - m, s.z + m}); } }
         for (int[] q : eixos) { Estrutura.Peca p = q[0] == 1 ? rua(g, e, q[2], q[1] - lar, q[3], q[1] + lar, y0) : rua(g, e, q[1] - lar, q[2], q[1] + lar, q[3], y0); ruas.add(p); }
-        List<Estrutura.Peca> pos = new ArrayList<Estrutura.Peca>(); pos.add(pr); int feito = 0; if (t == 5) { Predio cs = castelo(g, e); int k = r.nextInt(4); int d = Dir.H[k]; int cx = s.x + Dir.X[d] * 54, cz = s.z + Dir.Z[d] * 54; cs.em(cx - 16, y0, cz - 16, Dir.h(Dir.opp(d)) - 2 & 3); s.add(cs, r); pos.add(cs); }
+        List<Estrutura.Peca> pos = new ArrayList<Estrutura.Peca>(); pos.add(pr); int feito = 0; if (t == 5) { Predio cs = castelo(g, e, lg); int k = r.nextInt(4); int d = Dir.H[k]; int cx = s.x + Dir.X[d] * 54, cz = s.z + Dir.Z[d] * 54; cs.em(cx - 16, y0, cz - 16, Dir.h(Dir.opp(d)) - 2 & 3); s.add(cs, r); pos.add(cs); }
         for (int i = 0, tent = 0; feito < PREDIOS[t] && tent < PREDIOS[t] * 34; tent++) {
             Predio p = sorteia(g, e, t, i, r, null); int bx, bz, k, fx, fz; if (t == 0) { float a = i * Mth.TAU / 5 + r.range(-0.3f, 0.3f); bx = s.x + (int) (Mth.cos(a) * 10) - 3; bz = s.z + (int) (Mth.sin(a) * 10) - 3; k = Math.abs(Mth.cos(a)) > Math.abs(Mth.sin(a)) ? (Mth.cos(a) > 0 ? 1 : 3) : (Mth.sin(a) > 0 ? 2 : 0); fx = bx + 3; fz = bz + 3; }
             else { int[] q = eixos.get(r.nextInt(tent < PREDIOS[t] * 6 ? Math.min(2, eixos.size()) : eixos.size())); int lado = r.nextBoolean() ? 1 : -1, u = r.range(q[2] + 2, q[3] - 2), afs = lar + 1 + (r.nextInt(3) == 0 ? 1 : 0); if (q[0] == 1) { k = lado > 0 ? 2 : 0; bx = u - p.w / 2; bz = lado > 0 ? q[1] + afs : q[1] - afs - p.d + 1; fx = u; fz = q[1]; } else { k = lado > 0 ? 1 : 3; bz = u - p.w / 2; bx = lado > 0 ? q[1] + afs : q[1] - afs - p.d + 1; fx = q[1]; fz = u; } }
@@ -211,5 +240,11 @@ final class Vilas {
         List<Estrutura.Peca> pr2 = new ArrayList<Estrutura.Peca>(s.pecas); s.pecas.clear(); for (Estrutura.Peca p : ruas) s.add(p, r); s.pecas.addAll(pr2);
         if (t > 0) for (int[] q : eixos) for (int u = q[2] + 6; u < q[3]; u += 13) { int x = q[0] == 1 ? u : q[1] + lar + 1, z = q[0] == 1 ? q[1] + lar + 1 : u; Predio p = poste(g, e); p.em(x, e.palafita ? y0 : g.altura(x, z), z, 0); boolean ok = true; for (Estrutura.Peca o : pos) if (p.cruza(o, 0)) { ok = false; break; } if (ok) for (Estrutura.Peca o : ruas) if (p.cruza(o, 0)) { ok = false; break; } if (ok) s.add(p, r); }
         if (t > 3) { int W = R - 5, y = s.y; for (int l = 0; l < 4; l++) { boolean ex = l < 2; int fixo = l % 2 == 0 ? -W : W - 2; for (int u = -W; u < W; u += 16) { int n = Math.min(16, W - u); boolean pt = u <= 0 && u + n > 0; if (pt) { int ini = -8; if (u != ini) { if (u < ini) { s.add(muralha(g, e, ex ? s.x + u : s.x + fixo, y, ex ? s.z + fixo : s.z + u, ini - u, ex, false), r); } s.add(muralha(g, e, ex ? s.x + ini : s.x + fixo, y, ex ? s.z + fixo : s.z + ini, 17, ex, true), r); u = ini + 17 - 16; continue; } s.add(muralha(g, e, ex ? s.x + u : s.x + fixo, y, ex ? s.z + fixo : s.z + u, 17, ex, true), r); u++; continue; } s.add(muralha(g, e, ex ? s.x + u : s.x + fixo, y, ex ? s.z + fixo : s.z + u, n, ex, false), r); } } for (int q = 0; q < 4; q++) { Predio p = torre(g, e); s.add(p.em(s.x + (q % 2 == 0 ? -W - 2 : W - 5), y, s.z + (q < 2 ? -W - 2 : W - 5), q == 0 ? 3 : q == 1 ? 0 : q == 2 ? 2 : 1), r); } }
+        // placas de chegada (sorteio à parte: não muda o resto da vila)
+        Rng rp = new Rng(g.seed, s.x, s.z, 909); String[] tx = {TAMANHOS[t] + " de", lg, "", "Boas-vindas!"}; if (t == 0) { int by = e.palafita ? y0 : g.altura(s.x, s.z + 5); if (by >= Gerador.MAR - 1) s.add(entrada(g, e, Mestre.S, tx).em(s.x, by, s.z + 5, 0), rp); return; }
+        for (int j = 0; j < Math.min(2, eixos.size()); j++) { int[] q = eixos.get(j); for (int f = 0; f < 2; f++) for (int n = 0; n < 12; n++) {
+            int u = f == 0 ? q[2] - 1 + n / 2 * 2 : q[3] + 1 - n / 2 * 2, l = q[1] + ((n & 1) == f ? 1 : -1) * (lar + 1), x = q[0] == 1 ? u : l, z = q[0] == 1 ? l : u, by = e.palafita ? y0 : g.altura(x, z); if (by < Gerador.MAR - 1) continue;
+            Predio p = entrada(g, e, q[0] == 1 ? f == 0 ? Mestre.O : Mestre.L : f == 0 ? Mestre.N : Mestre.S, tx); p.em(x, by, z, 0); boolean ok = true; for (Estrutura.Peca o : pos) if (p.cruza(o, 0)) { ok = false; break; } if (ok) for (Estrutura.Peca o : ruas) if (p.cruza(o, 0)) { ok = false; break; } if (ok) { s.add(p, rp); break; }
+        } }
     }
 }

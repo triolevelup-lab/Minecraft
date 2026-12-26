@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Inventário, baús, máquinas: desenha qualquer Menu e manda os cliques para o mundo. */
 public class TelaMenu extends Tela {
-    protected final Menu m; protected float ox, oy; private int sobre = -1, ult = -1, pintou = -1; private double ultT; private int aperto = -1; private double apertoT; private boolean longo, pegouAgora; private PainelReceitas rec; protected ItemStack dica; private String campo = ""; private boolean campoIni; private final Anima.Ficha ficha = new Anima.Ficha();
+    protected final Menu m; protected float ox, oy; private int sobre = -1, ult = -1, pintou = -1; private double ultT; private int aperto = -1; private double apertoT; private boolean longo, pegouAgora; private PainelReceitas rec; protected ItemStack dica; private final String[] campo = new String[8]; private boolean focou; private final Anima.Ficha ficha = new Anima.Ficha();
     public static TelaMenu para(Menu m, Eu eu) { if (m instanceof MenuTroca) return new TelaTroca((MenuTroca) m); if (m instanceof MenuInv && eu.criativo() && "mao".equals(m.estacao)) return new TelaCriativo(m); return new TelaMenu(m); }
     public TelaMenu(Menu m) { this.m = m; }
     @Override public float alturaMin() { return m.alt + 8; } @Override public float larguraMin() { return m.estacao != null && !(this instanceof TelaCriativo) ? Math.max(316, m.larg + 136) : Math.max(300, m.larg + 8); }
@@ -33,7 +33,7 @@ public class TelaMenu extends Tela {
         if (rec != null) { float h = Math.max(m.alt, Math.min(p.H - 10, 190)); rec.desenhar(u, ox - rw - 6, (int) ((p.H - h) / 2), rw, h, j.cli.eu); if (rec.sobre != null) dica = rec.sobre; }
         p.painel(ox, oy, m.larg, m.alt); fundo(u); boolean bolsa = m instanceof MenuInv && ((MenuInv) m).grade.size() == 4; if (!bolsa) p.texto(Fonte.corta(m.titulo, m.larg - 30), ox + 8, oy + 6, Pincel.TXT); if (m.iniJog >= 0 && m.alt > 120 && !bolsa && rotulo()) p.seco("Mochila", ox + m.slots.get(m.iniJog).x, oy + m.slots.get(m.iniJog).y - 11, Pincel.SUAVE);
         if (u.icone("fecha", Icones.MAIS, ox + m.larg - 17, oy + 3, 14, null, false)) { voltar(); return; } p.ret(ox + m.larg - 15, oy + 5, 10, 10, 0x3A4660); p.linha(ox + m.larg - 13, oy + 7, ox + m.larg - 7, oy + 13, 1.4f, 0xFFFFFF, 255); p.linha(ox + m.larg - 7, oy + 7, ox + m.larg - 13, oy + 13, 1.4f, 0xFFFFFF, 255);
-        for (Peca q : m.pecas) peca(u, q); slots(u); fimSlots(u);
+        for (Peca q : m.pecas) peca(u, q); trocarCampo(u); slots(u); fimSlots(u);
     }
     private int rot;
     /** O rótulo da mochila só aparece quando nada da máquina ocupa o lugar dele. */
@@ -81,11 +81,15 @@ public class TelaMenu extends Tela {
             case Peca.BOTAO: { String t = q.opcoes != null ? q.opcoes[Mth.clamp(val(q.v), 0, q.opcoes.length - 1)] : q.texto; if (u.botao("p" + q.x + "," + q.y, t, x, y, q.w, q.h, 0x3A4660, true)) j.cli.acao(q.acao, 1, ""); if (u.desceD && u.sobre(x, y, q.w, q.h)) j.cli.acao(q.acao, -1, ""); break; }
             case Peca.TEXTO: { String t = q.opcoes != null ? q.opcoes[Mth.clamp(val(q.v), 0, q.opcoes.length - 1)] : q.v >= 0 ? q.texto.replace("%d", milhar(val(q.v))).replace("%m", milhar(val(q.m))) : q.texto; if (q.v >= 0 && q.opcoes == null && val(q.v) == 0 && q.texto.startsWith("Custo")) break; List<String> l = Fonte.quebra(t, Math.max(30, q.w)); for (int i = 0; i < l.size(); i++) p.texto(l.get(i), x, y + i * Fonte.ENTRE, q.cor == 0xE04030 ? Pincel.TXT : q.cor); break; }
             case Peca.ENGRENAGEM: { float a = (float) j.relogio * 90 * (val(q.v) > 0 ? 1 : 0); int c = val(q.v) > 0 ? 0xC8A060 : 0x5A6272; for (int i = 0; i < 8; i++) { float g = (a + i * 45) * Mth.RAD; p.linha(x + 8, y + 8, x + 8 + Mth.cos(g) * 8, y + 8 + Mth.sin(g) * 8, 3, c, 255); } p.disco(x + 8, y + 8, 5.5f, Mth.shade(c, 1.1f), 255); p.disco(x + 8, y + 8, 2, 0x1A1E29, 255); if (u.sobre(x, y, 16, 16)) u.dica = val(q.v) == 0 ? "Parado" : val(q.v) + " rotações/min"; break; }
-            case Peca.CAMPO: { if (!campoIni) { campoIni = true; campo = textoInicial(); } String n = u.campo("menu", campo, "Escreva aqui", x, y, q.w, q.h, 40); if (!n.equals(campo)) { campo = n; j.cli.acao(q.acao, 0, n); } break; }
+            case Peca.CAMPO: { int i = q.acao & 7; if (campo[i] == null) campo[i] = textoInicial(q.acao); String n = u.campo("menu" + i, campo[i], i == 0 ? "Escreva aqui" : "", x, y, q.w, q.h, q.m > 0 ? q.m : 40); if (!n.equals(campo[i])) { campo[i] = n; j.cli.acao(q.acao, 0, n); } break; }
             case Peca.ENCANTO: { int c = val(q.v), i = q.acao; boolean ok = c > 0 && (j.cli.eu.criativo() || j.cli.eu.xpNivel >= c), em = c > 0 && u.sobre(x, y, q.w, q.h); u.caixaBotao(x, y, q.w, q.h, c == 0 ? 0x252A36 : em && ok ? 0x6A4A9A : ok ? 0x4A3A70 : 0x3A3444, c == 0); if (c > 0) { Enc e = Enc.TODOS[Mth.clamp(val(q.v + 1), 0, Enc.TODOS.length - 1)]; p.texto(e.nome + " " + Enc.romano(val(q.v + 2)) + "…", x + 5, y + 5, ok ? 0xF0E0FF : 0x8A8098); p.direita("" + c, x + q.w - 5, y + 5, ok ? 0x9AF050 : 0xC05040); if (em) u.dica = "Custa " + (i + 1) + (i == 0 ? " nível e " : " níveis e ") + (i + 1) + " lazulita\nPrecisa do nível " + c; if (ok && u.clicou("enc" + i, x, y, q.w, q.h)) j.cli.acao(i, 0, ""); } break; }
             default: }
     }
-    private String textoInicial() { if (m.be != null) { String t = m.be.textoCampo(); if (t != null) return t; } return ""; }
+    private String textoInicial(int a) { if (m.be != null) { String t = m.be.textoCampo(a); if (t != null) return t; } return ""; }
+    /** Enter, Tab e setas passam de um campo para o outro; o primeiro já abre pronto para escrever. */
+    private void trocarCampo(Ui u) {
+        if (!focou) { focou = true; if (m.focar >= 0) u.foco("menu" + m.focar); } String f = u.foco(); if (!f.startsWith("menu")) return; int d = u.tecla(Input.Keys.ENTER) || u.tecla(Input.Keys.NUMPAD_ENTER) || u.tecla(Input.Keys.TAB) || u.tecla(Input.Keys.DOWN) ? 1 : u.tecla(Input.Keys.UP) ? -1 : 0; if (d == 0) return; int i = f.charAt(4) - '0' + d; boolean ha = false; for (Peca q : m.pecas) ha |= q.tipo == Peca.CAMPO && (q.acao & 7) == i; if (ha) u.foco("menu" + i); else if (d > 0) u.foco("");
+    }
     static String milhar(int v) { return v >= 10000000 ? v / 1000000 + " M" : v >= 100000 ? v / 1000 + " mil" : "" + v; }
 
     // ------------------------------------------------------------------ troca com moradores

@@ -186,6 +186,7 @@ public final class Blocks {
         md(b(k + "_estante", "Estante" + de), som).tex(tab, tab, ets).comb(300).fam("estante").solta("livro", 3, 3);
         md(reg(new com.triolevelup.sementerra.auto.Rubrita.Placa(k + "_placa", "Placa de Pressão" + de, 0)), som).tex(tab).aba(A_RUBRITA).d(0.5f).comb(300);
         md(reg(new com.triolevelup.sementerra.auto.Rubrita.Botao(k + "_botao", "Botão" + de, 30)), som).tex(tab).aba(A_RUBRITA).d(0.5f).comb(100);
+        Exposicao.placa(m, de, som);
     }
 
     private static Block md(Block b, int som) { b.d(2f, 3f).f(Tool.MACHADO, 0).som(som).aba(A_MADEIRA).fogo(); if (b.familia.isEmpty()) b.fam(b.key.substring(b.key.lastIndexOf('_') + 1)); return b; }
@@ -550,6 +551,7 @@ public final class Blocks {
         AR = b("ar", "Ar").vazado(0).semColisao().d(0).solta(""); AR.substituivel = true; AR.forma(new Shapes.Animado(0, 0, 0, 0, 0, 0));
         rochas(); madeiras(); cores(); minerios(); natureza(); cultivos(); dimensoes(); decoracao();
         Stations.registrar();
+        Exposicao.registrar();
         com.triolevelup.sementerra.auto.AutoBlocks.registrar();
         variar(); for (int i = 0; i < MAX; i++) { if (ALL[i] == null) ALL[i] = AR; escuro[i] = ALL[i].opaco && ALL[i].cheio; }
     }

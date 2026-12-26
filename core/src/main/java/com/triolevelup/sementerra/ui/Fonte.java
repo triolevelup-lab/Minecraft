@@ -43,7 +43,7 @@ public final class Fonte {
     private static void alias(char a, char b) { G g = de(b); if (a < 384) A[a] = g; else B.put(a, g); }
     private static void tile(final G g, int c) { if (g.tile != 0) return; g.tile = Tiles.def("letra_" + c, new Painter() { @Override public void paint(Canvas k) { for (int y = 0; y < LIN; y++) for (int x = 0; x < g.w; x++) if ((g.l[y] >> g.w - 1 - x & 1) != 0) k.set(x + 1, y + 2, 0xFFFFFFFF); } }); }
     /** Desenho da letra: linhas de cima para baixo, um bit por pixel. */
-    static int[] linhas(char c) { montar(); return de(c).l; } static int largura(char c) { montar(); return de(c).w; }
+    static int[] linhas(char c) { montar(); return de(c).l; } public static int largura(char c) { montar(); return de(c).w; } /** Ladrilho do atlas com a letra (−1 no espaço). */ public static int ladrilho(char c) { return de(c).tile; }
     static G de(char c) { G g = c < 384 ? A[c] : B.get(c); return g == null ? A['?'] : g; }
 
     /** Largura em pixels (códigos de cor §x não contam). */

@@ -6,6 +6,7 @@ import com.triolevelup.sementerra.block.Shapes;
 import com.triolevelup.sementerra.client.Mesher;
 import com.triolevelup.sementerra.item.ItemStack;
 import com.triolevelup.sementerra.tex.Tiles;
+import com.triolevelup.sementerra.ui.Fonte;
 import com.triolevelup.sementerra.util.M;
 import com.triolevelup.sementerra.util.Mth;
 
@@ -62,6 +63,23 @@ public final class Itens3D {
     public static int tintaDe(Block b) { return tinta(b); }
     static int tinta(Block b) { return b.tinta >= 0 ? b.tinta : b.tinta == Block.T_GRAMA ? 0x7CBD4B : b.tinta == Block.T_FOLHA ? 0x5FAE3B : b.tinta == Block.T_AGUA ? 0x3F76E4 : 0xFFFFFF; }
     private static void encolher(Malha m, float k) { for (int i = 0; i < m.q * 4; i++) { m.v[i * 5] *= k; m.v[i * 5 + 1] *= k; m.v[i * 5 + 2] *= k; } }
+
+    // ------------------------------------------------------------------ palavras
+    /** Letras de uma placa ou holograma: um quadrado por letra, viradas para o norte e centradas na origem. */
+    static Malha letras(com.triolevelup.sementerra.world.Escrita e) {
+        Malha m = new Malha(); m.temVidro = true; int a = 0, b = com.triolevelup.sementerra.world.Escrita.LINHAS - 1; while (a < b && e.l[a].trim().isEmpty()) a++; while (b > a && e.l[b].trim().isEmpty()) b--; if (e.vazia()) return m;
+        int n = b - a + 1, w = 1; for (int i = a; i <= b; i++) w = Math.max(w, Fonte.larg(e.l[i])); float k = Math.min(e.max, Math.min(e.alt / (n * Fonte.ENTRE), e.larg / w)), meio = (3 + (n - 1) * Fonte.ENTRE + 10) / 2f;
+        if (e.fundo) { int t = com.triolevelup.sementerra.tex.Tiles.get("holo_fundo"); float x = (w / 2f + 5) * k, y = (n * Fonte.ENTRE / 2f + 3) * k; float U = t % Tiles.SIDE / 64f, V = t / Tiles.SIDE / 64f, p = 1 / 64f; quad(m, 2, x, -y, 0.012f, -x, -y, 0.012f, -x, y, 0.012f, x, y, 0.012f, U, V + p, U + p, V + p, U + p, V, U, V); m.cor[m.q - 1] = Mth.mix(e.rgb(), 0x20304A, 0.45f); m.luz[m.q - 1] = m.vidro[m.q - 1] = true; }
+        int cor = e.rgb(), borda = Mth.shade(cor, 0.30f); for (int passe = e.luz ? 0 : 1; passe < 2; passe++) for (int i = a; i <= b; i++) {
+            String s = e.l[i]; float x = Fonte.larg(s) / 2f, y = meio - (i - a) * Fonte.ENTRE; int c = cor; for (int q = 0; q < s.length(); q++) {
+                char h = s.charAt(q); if (h == '§' && q + 1 < s.length()) { int v = Character.digit(s.charAt(++q), 16); c = v < 0 ? cor : Fonte.COR[v]; continue; } int t = Fonte.ladrilho(h), g = Fonte.largura(h);
+                if (t > 0) { if (passe == 0) for (int d = 0; d < 4; d++) letra(m, t, x + (d == 0 ? 1 : d == 1 ? -1 : 0), y + (d == 2 ? 1 : d == 3 ? -1 : 0), g, 0.004f, k, c == cor ? borda : Mth.shade(c, 0.3f), true); else letra(m, t, x, y, g, 0, k, c, e.luz); } x -= g + 1;
+            }
+        } return m;
+    }
+    private static void letra(Malha m, int t, float x, float y, int w, float z, float k, int cor, boolean luz) {
+        float U = t % Tiles.SIDE / 64f, V = t / Tiles.SIDE / 64f, p = 1 / 1024f, x0 = x * k, x1 = (x - w) * k, y1 = y * k, y0 = (y - Fonte.LIN) * k; quad(m, 2, x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, U + p, V + 14 * p, U + (1 + w) * p, V + 14 * p, U + (1 + w) * p, V + 2 * p, U + p, V + 2 * p); m.cor[m.q - 1] = cor; m.luz[m.q - 1] = luz; m.vidro[m.q - 1] = true;
+    }
 
     /** Converte o que o construtor de malhas escreveu. */
     public static void ler(Mesher me, Malha m, float ox, float oy, float oz) {
