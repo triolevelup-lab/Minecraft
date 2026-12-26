@@ -182,6 +182,9 @@ public abstract class Living extends Entity {
         if (vida <= 0) tempoMorte++; 
     }
 
+    /** Parece estar com os pés no chão? (o cliente não recebe noChao das outras criaturas) */
+    public boolean noChaoVisual() { return noChao || w != null && !w.bloco(bx(), Mth.floor(y - 0.1), bz()).ar() && !naAgua; }
+
     public void golpear() { golpeando = true; golpe = 0; pGolpe = 0; if (w != null && !w.cliente) evServidor(2, 0); }
 
     @Override public void evento(int cod, int dado) {

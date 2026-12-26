@@ -13,7 +13,7 @@ import java.util.List;
 /** Qualquer coisa que se move no mundo. A mesma classe roda no servidor (lógica) e no cliente (interpolação). */
 public abstract class Entity {
     // tipos na rede e nos arquivos
-    public static final int JOGADOR = 0, ITEM = 1, MOB = 2, PROJETIL = 3, BLOCO = 4, TNT = 5, XP = 6, VEICULO = 7, BARCO = 8, CARRINHO = 9, ROBO = 10, RAIO = 11, BOIA = 12, FEITICO = 13;
+    public static final int JOGADOR = 0, ITEM = 1, MOB = 2, PROJETIL = 3, BLOCO = 4, TNT = 5, XP = 6, VEICULO = 7, BARCO = 8, CARRINHO = 9, ROBO = 10, RAIO = 11, BOIA = 12, FEITICO = 13, ASSENTO = 14;
 
     public int eid;
     public World w;

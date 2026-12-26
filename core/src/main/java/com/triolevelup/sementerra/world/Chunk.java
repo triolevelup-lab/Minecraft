@@ -24,7 +24,11 @@ public final class Chunk {
     public List<Data> nascer = new ArrayList<Data>();
     /** Entidades de bloco pendentes (estruturas/arquivo): posição -> dados. */
     public List<Data> beDados = new ArrayList<Data>();
+    /** Ticks agendados que estavam pendentes quando a coluna foi guardada. */
+    public List<Data> agenda = new ArrayList<Data>();
     public long visto;
+    /** Quantas criaturas foram gravadas com a coluna da última vez. */
+    public int salvoCom;
     /** Marca de estruturas já povoadas etc. */
     public boolean povoado;
 

@@ -17,6 +17,7 @@ public final class Menus {
     public static Menu deRede(Player p, Data d) {
         String t = d.s("t");
         if (t.equals("bau")) return new MenuBau(p, new Inv(d.i("c") * d.i("l")), d.s("n"), d.i("c"), d.i("l"));
+        if (t.equals("inv")) return new MenuInv(p, 2, null);
         if (t.equals("lista")) return new MenuLista(p, d.s("e"), d.s("n"));
         if (t.equals("troca")) return new MenuTroca(p, d);
         if (t.equals("robo")) return new MenuRobo(p, new Inv(18), null);

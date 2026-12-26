@@ -77,4 +77,6 @@ public final class Mth {
     public static int keyY(long k) { return (int) (k & 0xFF); }
     public static int keyZ(long k) { return (int) (k << 30 >> 38); }
     public static long chunkKey(int cx, int cz) { return ((long) cx << 32) | (cz & 0xFFFFFFFFL); }
+    public static int keyCx(long k) { return (int) (k >> 32); }
+    public static int keyCz(long k) { return (int) k; }
 }

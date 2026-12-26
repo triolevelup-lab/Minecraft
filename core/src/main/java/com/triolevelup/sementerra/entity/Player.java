@@ -36,7 +36,7 @@ public class Player extends Living {
     public int fome = 20; public float sat = 5, exaustao; protected int tickFome;
     public int xpNivel, xpTotal; public float xp;
     public int modo;
-    public boolean voando;
+    public boolean voando, planando;
     /** Item em uso contínuo (comer, arco, escudo). */
     public int usando; public boolean bloqueando;
     public int recarga = 100, dormindo;
@@ -44,6 +44,8 @@ public class Player extends Living {
     public float mana = 20, manaMax = 20, energiaMochila;
     public int leNasceX, leNasceY = -1, leNasceZ, leNasceDim;
     public Menu menu;
+    /** Conquistas alcançadas e criaturas registradas no bestiário (chave ou "dna:número"). */
+    public final java.util.LinkedHashSet<String> feitos = new java.util.LinkedHashSet<String>(), bestiario = new java.util.LinkedHashSet<String>();
     public BoiaPesca boia;
     /** Última criatura que este jogador acertou (cães e outros companheiros ajudam). */
     public Living ultimoGolpeado;
@@ -111,6 +113,8 @@ public class Player extends Living {
     public void deitar(int x, int y, int z, boolean sonho) {}
     /** Conquista alcançada. */
     public void feito(String k) {}
+    /** Colocou um bloco (servidor). */
+    public void colocou(Block b, int x, int y, int z) {}
     public void msg(String t) {}
 
     @Override public double assento(int i) { return alt; }
@@ -120,24 +124,26 @@ public class Player extends Living {
     @Override public void salvar(Data d) {
         super.salvar(d); inv.salvar(d, "inv"); segunda.salvar(d, "seg"); cofre.salvar(d, "cofre"); d.put("semEnc", sementeEnc);
         d.put("mao", mao).put("fome", fome).put("sat", sat).put("exa", exaustao).put("xpN", xpNivel).put("xpT", xpTotal).put("xp", xp).put("modo", modo).put("voa", voando).put("mana", mana).put("manaMax", manaMax)
-                .put("nx", leNasceX).put("ny", leNasceY).put("nz", leNasceZ).put("nd", leNasceDim).put("visual", visual);
+                .put("nx", leNasceX).put("ny", leNasceY).put("nz", leNasceZ).put("nd", leNasceDim).put("visual", visual).put("feitos", junta(feitos)).put("vistos", junta(bestiario));
     }
+    private static String junta(java.util.Collection<String> c) { StringBuilder b = new StringBuilder(); for (String s : c) { if (b.length() > 0) b.append(' '); b.append(s); } return b.toString(); }
     @Override public void carregar(Data d) {
         super.carregar(d); inv.ler(d, "inv"); segunda.ler(d, "seg"); cofre.ler(d, "cofre"); sementeEnc = d.l("semEnc", sementeEnc);
         mao = d.i("mao"); fome = d.i("fome", 20); sat = d.f("sat", 5); exaustao = d.f("exa"); xpNivel = d.i("xpN"); xpTotal = d.i("xpT"); xp = d.f("xp"); modo = d.i("modo"); voando = d.b("voa"); mana = d.f("mana", 20); manaMax = d.f("manaMax", 20);
         leNasceX = d.i("nx"); leNasceY = d.i("ny", -1); leNasceZ = d.i("nz"); leNasceDim = d.i("nd"); visual = d.l("visual", 1);
+        for (String q : d.s("feitos").split(" ")) if (!q.isEmpty()) feitos.add(q); for (String q : d.s("vistos").split(" ")) if (!q.isEmpty()) bestiario.add(q);
     }
     @Override public void escreverNasce(Buf b) { b.str(nick).l(visual); }
     @Override public void lerNasce(Buf b) { nick = b.str(); visual = b.l(); }
     @Override public void escreverEstado(Buf b) {
         super.escreverEstado(b); ItemStack s = naMao(), o = segunda.get(0);
         ItemStack.write(b, s == null ? null : visivel(s)); ItemStack.write(b, o == null ? null : visivel(o));
-        b.b((bloqueando ? 1 : 0) | (usando > 0 ? 2 : 0) | (voando ? 4 : 0) | (dormindo > 0 ? 8 : 0) | (espectador() ? 16 : 0) | (montaria != null ? 32 : 0));
+        b.b((bloqueando ? 1 : 0) | (usando > 0 ? 2 : 0) | (voando ? 4 : 0) | (dormindo > 0 ? 8 : 0) | (espectador() ? 16 : 0) | (montaria != null ? 32 : 0) | (planando ? 64 : 0));
     }
     /** Só o que muda a aparência (para não reenviar a cada desgaste). */
     private static ItemStack visivel(ItemStack s) { ItemStack v = new ItemStack(s.item, 1); if (s.tag != null) v.tag = s.tag; return v; }
     @Override public void lerEstado(Buf b) {
         super.lerEstado(b); inv.it[mao] = ItemStack.read(b); segunda.it[0] = ItemStack.read(b);
-        int f = b.b(); bloqueando = (f & 1) != 0; usando = (f & 2) != 0 ? usando + 1 : 0; voando = (f & 4) != 0; dormindo = (f & 8) != 0 ? 10 : 0; if ((f & 16) != 0) modo = ESPECTADOR; else if (modo == ESPECTADOR) modo = SOBREVIVENCIA;
+        int f = b.b(); bloqueando = (f & 1) != 0; usando = (f & 2) != 0 ? usando + 1 : 0; voando = (f & 4) != 0; planando = (f & 64) != 0; dormindo = (f & 8) != 0 ? 10 : 0; if ((f & 16) != 0) modo = ESPECTADOR; else if (modo == ESPECTADOR) modo = SOBREVIVENCIA;
     }
 }
