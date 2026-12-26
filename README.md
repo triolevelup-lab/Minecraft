@@ -10,6 +10,7 @@ Nenhuma imagem, som ou modelo vem pronto. Texturas, animações, efeitos e músi
 o jogo abre, e por isso a versão de celular inteira tem 2,4 MB.
 
 - [Abrir o jogo](#abrir-o-jogo)
+- [O Parque Sementerra](#o-parque-sementerra)
 - [Jogar com outras pessoas no mesmo Wi-Fi](#jogar-com-outras-pessoas-no-mesmo-wi-fi)
 - [O mundo](#o-mundo)
 - [Criaturas](#criaturas)
@@ -45,6 +46,25 @@ de 2026, começando pelas lojas de aplicativos. Se o seu aparelho recusar a inst
 
 O Google explica as regras na [página de perguntas](https://developer.android.com/developer-verification/guides/faq?hl=pt-br).
 
+## O Parque Sementerra
+
+![O Parque visto de cima, os fogos, a garagem, as engrenagens, os portais, o arsenal e o museu das criaturas](docs/imagens/parque.jpg)
+
+É o melhor primeiro passeio. **Visitar o Parque Sementerra**, na tela inicial, abre um mundo pronto, no modo criativo,
+com quase tudo do jogo já montado e funcionando. São quinze pavilhões, e as placas explicam o que cada coisa faz. Para
+passear com mais gente, escolha **Jogar em rede (Wi-Fi)** e depois **Abrir o Parque**.
+
+- **Trem.** Suba a escada do portão e sente num carrinho. Ele dá a volta no Parque por cima dos pavilhões.
+- **Garagem, lago, pista e heliponto.** Oito veículos para dirigir. Quando alguém leva um embora, outro aparece no lugar.
+- **Caixa de música.** Um botão toca a Ode à Alegria com blocos musicais e repetidores de verdade.
+- **Passagem secreta.** Uma alavanca abre a parede com pistões.
+- **Portais.** Sete, um para cada dimensão e um para uma dimensão inventada pela semente.
+- **Museu.** Todas as espécies em miniatura, vivas, em hologramas.
+- **Fogos.** Toda noite, em oito desenhos. As asas e os foguetes da sua barra servem para voar no meio deles.
+
+Se alguém quebrar alguma coisa, `/parque refazer` põe tudo de volta. O Parque também aparece em qualquer mundo criado
+com a semente `me surpreenda`.
+
 ## Jogar com outras pessoas no mesmo Wi-Fi
 
 ![Celular e computador no mesmo mundo, um vendo o outro](docs/imagens/rede.jpg)
@@ -67,8 +87,8 @@ para nascer ali. O botão de calendário dá a semente do dia, que é igual para
 
 | | |
 |---|---|
-| Blocos | 1.505 |
-| Itens | 2.427, com 2.646 receitas em 19 bancadas e máquinas |
+| Blocos | 1.549 |
+| Itens | 2.480, com 2.680 receitas em 19 bancadas e máquinas |
 | Biomas | 35 na superfície e 25 nas outras dimensões |
 | Vilas | 6 povos, cada um com 6 tamanhos, do acampamento à metrópole murada |
 | Construções da superfície | 15, de navio naufragado a ofurô de capivaras |
@@ -77,6 +97,7 @@ para nascer ali. O botão de calendário dá a semente do dia, que é igual para
 | Espadas | 101 |
 | Armaduras | 32 conjuntos, feitos na bancada, no tear, na forja, no altar ou na montadora |
 | Encantamentos e poções | 33 e 22 |
+| Decoração | Placas com letra colorida, molduras, 43 quadros, suportes de armadura com 12 poses, hologramas e 8 fogos de artifício |
 | Conquistas | 64 |
 
 ![Vilas dos seis povos](docs/imagens/vilas.jpg)
@@ -180,7 +201,7 @@ As teclas podem ser trocadas em **Opções**. O jogo tem um guia completo em **C
 ![O jogo no celular](docs/imagens/celular.jpg)
 
 Num mundo criado com comandos, aperte **/** para ver a lista. `/localizar vila`, `/veiculo carro`,
-`/criatura semente` e `/dimensao crisalia` são bons começos.
+`/criatura semente`, `/dimensao crisalia` e `/dar foguete_capivara 16` são bons começos.
 
 ## Para quem programa
 
@@ -215,13 +236,13 @@ gradle :desktop:provas
 ```
 
 Elas ligam servidor e clientes de verdade, sem abrir janela, e conferem entrada no mundo, blocos, criaturas, combate,
-partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas, veículos e telas.
+partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas, veículos, telas e o Parque inteiro.
 
 ## O que já foi testado
 
 | Onde | O que foi conferido |
 |---|---|
-| Provas automáticas | 190 verificações, no PC e também dentro do Android 9 |
+| Provas automáticas | 304 verificações, no PC e também dentro do Android 9 |
 | Arquivo `.jar` | Jogado com mouse e teclado no Linux: criar mundo, construir, fabricar, salvar, fechar à força e voltar |
 | Windows | Instalador e programa abertos no Wine, que imita o Windows |
 | Android | O APK rodando no sistema do Android 9, com toque e controle simulados, sem celular de verdade |

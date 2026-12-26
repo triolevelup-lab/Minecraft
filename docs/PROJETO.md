@@ -100,6 +100,20 @@ quando muda e reaproveitada nos passos seguintes.
 | `Veiculos`, `Montagem` | Transformar blocos colados em algo que anda |
 | `ReceitasAuto` | Como fabricar tudo isso |
 
+## O Parque
+
+O Parque Sementerra é um mundo comum, com a semente `Parques.SEMENTE`, feito em duas partes:
+
+- `gen/Parques` desenha o que é parado: ruas, muros, pavilhões, trilhos, placas, molduras e hologramas. São peças de
+  construção iguais às das vilas, e por isso saem da semente como o resto do terreno.
+- `server/Parque` monta o que funciona. Quando alguém chega perto, ele constrói um pavilhão por vez com `Canteiro`, que
+  coloca blocos e mexe neles pelas mesmas ações de um jogador. Depois cuida do trem, dos fogos, das máquinas que
+  precisam de matéria-prima e dos veículos que foram embora. Os pavilhões prontos ficam anotados em `mundo.dat`.
+
+Cada pavilhão usa coordenadas próprias (`a` para o leste, `h` para cima, `c` para o sul), e assim pode mudar de lugar
+sem mexer no conteúdo. Se um sistema de máquinas mudar de comportamento, a prova do Parque costuma ser a primeira a
+reclamar.
+
 ## Desenho
 
 - `Terreno` monta a malha de cada seção em threads auxiliares e só desenha o que a câmera alcança sem atravessar rocha.
@@ -131,7 +145,7 @@ falta.
 ## Provas e ferramentas
 
 `gradle :desktop:provas` roda tudo. Cada parte também tem sua tarefa: `provaConteudo`, `provaMundoBase`,
-`provaMundoRede`, `provaMundoDims`, `provaMundoNoite` e `provaMaquinas…`. São partidas de verdade, com servidor e
+`provaMundoRede`, `provaMundoDims`, `provaMundoNoite`, `provaMaquinas…` e `provaParque…`. São partidas de verdade, com servidor e
 jogadores-robôs que usam o mesmo cliente do jogo.
 
 As ferramentas ficam em `desktop/src/test/java/com/triolevelup/sementerra/dev/`:
@@ -139,7 +153,8 @@ As ferramentas ficam em `desktop/src/test/java/com/triolevelup/sementerra/dev/`:
 | Classe | Para que serve |
 |---|---|
 | `Verifica` | Contagens e erros de conteúdo |
-| `Teste`, `TesteAuto` | Provas do mundo e das máquinas |
+| `Teste`, `TesteAuto`, `TesteParque` | Provas do mundo, das máquinas e do Parque |
+| `OlhaParque` | Acompanha uma parte do Parque por alguns minutos e conta o que aconteceu |
 | `Filma` | Joga a partir de um roteiro, com toque, teclado e controle, e tira fotos |
 | `Foto`, `Iso`, `Mapa`, `Distancia` | Vistas do mundo, mapas e conferência do horizonte |
 | `Bichos`, `Folha`, `Icone` | Folhas de criaturas e texturas, ícone do programa |

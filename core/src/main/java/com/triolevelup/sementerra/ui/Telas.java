@@ -117,7 +117,7 @@ public final class Telas {
         private String nome = "Novo mundo", seed = ""; private int modo, dif = 2; private boolean cmd, rede; /** Semente usada quando o campo está vazio. */ private long sorte = sorteada(); private long alvo; private double quando; private MapaSemente mapa; /** Onde nascer (null = o lugar de sempre). */ int[] lugar;
         Criar(Tela pai) { super("Criar mundo", 344, 226); }
         private static long sorteada() { return new Rng(System.nanoTime()).nextLong() >>> 24; }
-        static long semente(String s) { s = s.trim(); try { return Long.parseLong(s); } catch (NumberFormatException e) { long h = 0xCBF29CE484222325L; for (char c : s.toCharArray()) h = (h ^ c) * 0x100000001B3L; return h >>> 16; } }
+        static long semente(String s) { s = s.trim(); if (s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z]", "").equals("mesurpreenda")) return com.triolevelup.sementerra.gen.Parques.SEMENTE; try { return Long.parseLong(s); } catch (NumberFormatException e) { long h = 0xCBF29CE484222325L; for (char c : s.toCharArray()) h = (h ^ c) * 0x100000001B3L; return h >>> 16; } }
         long atual() { return seed.trim().isEmpty() ? sorte : semente(seed); }
         /** O mapa da semente escrita agora; espera a pessoa parar de digitar antes de trocar. */
         MapaSemente mapa(Ui u) { long s = atual(); if (mapa == null || mapa.seed != s) { if (s != alvo) { alvo = s; quando = u.agora + (mapa == null || !u.digitando() ? 0 : 0.45); } if (u.agora >= quando) { if (mapa != null) mapa.fechar(); mapa = new MapaSemente(s); lugar = null; } } return mapa != null && mapa.seed == s ? mapa : null; }
