@@ -253,7 +253,7 @@ partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas
 
 | Onde | O que foi conferido |
 |---|---|
-| Provas automáticas | 327 verificações, no PC e também dentro do Android 9 |
+| Provas automáticas | 336 verificações, no PC e também dentro do Android 9 |
 | Jogador bagunceiro | Cada um dos 2.480 itens usado no chão, no ar e nos bichos, e a tela de cada bloco clicada ao acaso, com o jogo desenhando |
 | Chefes e monstros | Os 10 chefes, os 45 monstros e 36 chefes de DNA lutando até o fim dos golpes |
 | Mundos antigos | Um mundo salvo na versão 1.0, com máquinas e itens, aberto na 1.1 sem perder nada |
@@ -261,6 +261,7 @@ partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas
 | Windows | Instalador e programa abertos no Wine, que imita o Windows |
 | Android | O APK num Android 14 completo, em máquina virtual: instalar, atualizar por cima sem perder o mundo e jogar com o dedo. A versão 1.1.1 também foi instalada e jogada em um celular de verdade |
 | Toques | Um dedo simulado, que escorrega e toca fora do centro, em todas as telas: cada toque precisa virar um clique, mesmo com o aparelho travando. No mundo também: pular, agachar, mapa e acertar um monstro que está andando |
+| Aparelho lento | Servidor dando 7 passos por segundo em vez de 20: o bloco quebrado não volta e a comida conta |
 | Rede | PC e Android no mesmo mundo, cada um na vez de anfitrião, cada um com seu endereço numa rede simulada |
 
 Ainda falta testar em outros celulares, em Windows de verdade, em Mac e com um controle físico. Quase todos os

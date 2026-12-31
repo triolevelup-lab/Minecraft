@@ -53,8 +53,10 @@ public final class Parque {
         WorldS w = s.mundos.get(0); if (w == null || w.jogs.isEmpty()) return; boolean gente = false; for (ServerPlayer p : w.jogs) if (perto(p)) { gente = true; if (p.idade > 40 && vistos.add(p.nick)) { kit(p); p.diz("§aBem-vindo ao Parque Sementerra! §fTudo aqui funciona de verdade: mexa, dirija e quebre à vontade."); p.diz("§b/parque§f volta ao portão e §b/parque refazer§f conserta tudo. À noite tem fogos: na sua barra há asas e foguetes para entrar na festa."); } } if (!gente) { espera = 0; return; } long t = s.tempo;
         if (t % 3 == 0 && feito != (1 << Parques.ALAS) - 1) for (int k = 0; k < Parques.ALAS; k++) { int i = vez++ % Parques.ALAS; if (montado(i)) continue; int x = Parques.ox(i), z = Parques.oz(i); if (!carregou(w, x - 19, z - 17, x + 19, z + 9)) continue; montar(w, i); feito |= 1 << i; s.salvarInfo(); break; }
         if (t % 20 == 5) for (int i = 0; i < Parques.ALAS; i++) if (montado(i) && (t / 20 + i) % 4 == 0 && carregou(w, Parques.ox(i) - 14, Parques.oz(i) - 12, Parques.ox(i) + 14, Parques.oz(i) + 6)) repor(ala(w, i), i);
-        if (t % 2 == 0) reforma(w); if (t >= vagas) vagas = t + (frota(w) ? 8 : 200); trem(w); if (t % 10 == 0) fogos(w);
+        if (t % 2 == 0) reforma(w); if (t >= vagas) vagas = t + (frota(w) ? 8 : 200); trem(w); if (t % 10 == 0) fogos(w); if (t % 12 == 0 && montado(11)) isca(w);
     }
+    /** A múmia do fosso anda até o visitante, mesmo no criativo (em que monstro não persegue ninguém), e para na bolha do campo de força. De tempos em tempos vai a um ponto que a torreta enxerga: o pilar dela esconde um canto. */
+    private void isca(WorldS w) { Canteiro q = ala(w, 11); if (carregou(w, q.x + 4, q.z - 9, q.x + 11, q.z - 2)) for (Entity e : w.naCaixa(q.x + 4, q.y - 4, q.z - 9, q.x + 11, q.y + 1, q.z - 2, null)) if (e instanceof Mob && !e.morta && ((Mob) e).esp.key.equals("mumia")) { com.triolevelup.sementerra.entity.Player p = w.jogadorPerto(e.x, e.y, e.z, 18); if (p == null || s.tempo % 180 < 72) ((Mob) e).destino(q.x + 6, q.y - 3, q.z - 3.5); else ((Mob) e).destino(p.x, p.y, p.z); } }
 
     // ------------------------------------------------------------------ montagem
     private void montar(WorldS w, int i) {
@@ -145,7 +147,7 @@ public final class Parque {
         q.b(-10, 0, -7, "doca_drone"); q.b(-10, 0, -8, "acumulador_criativo"); q.poe(-10, 0, -7, "bau", 12); q.poe(-10, 0, -7, "maca", 30); q.caixa(-7, 0, -10, -5, 3, -8, "bloco_aco"); q.b(-6, 4, -9, "doca_drone"); q.be(-6, 4, -9).acao(null, 1, 0, null); q.b(-3, 0, -7, "estacao_robo", 3); q.b(-3, 0, -8, "acumulador_criativo");
         // fosso dos zumbis: a torreta atira de cima
         q.caixa(4, -1, -9, 10, -1, -3, "concreto_amarelo"); q.caixa(5, -4, -8, 9, -4, -4, "pedra_tijolos"); q.caixa(5, -3, -8, 9, 0, -4, "ar"); for (int h = -3; h <= -2; h++) for (int a = 4; a <= 10; a++) for (int c = -9; c <= -3; c++) if (a == 4 || a == 10 || c == -9 || c == -3) q.b(a, h, c, "pedra_tijolos"); q.b(7, -4, -6, "lampada_vermelho");
-        q.caixa(4, 0, -9, 4, 1, -9, "bloco_aco"); q.b(4, 2, -9, "acumulador_criativo"); q.b(4, 3, -9, "torreta"); q.poe(4, 3, -9, "flecha", 64); // na quina da borda: daqui não há canto escondido
+        q.caixa(4, 0, -9, 4, 1, -9, "bloco_aco"); q.b(4, 2, -9, "acumulador_criativo"); q.b(4, 3, -9, "torreta"); q.poe(4, 3, -9, "flecha", 64); // na quina da borda: só o canto ao pé do pilar fica escondido
         q.b(12, 0, -8, "campo_forca"); q.b(12, 0, -9, "acumulador_criativo"); for (int i = 0; i < 5 && q.maq(12, 0, -8).alcance() > 7; i++) q.be(12, 0, -8).acao(null, 1, 0, null); /* bolha de 4: para no meio do fosso e barra a múmia */ q.b(12, 0, -1, "controlador_clima"); q.b(-13, 0, -2, "teleportador"); q.b(-13, 0, -3, "acumulador_criativo");
         for (int i = 0; i < 3; i++) { Robo b = new Robo(); b.pos(q.x - 3.5 + i * 2, q.y, q.z - 3.5); q.w.nascer(b); }
     }
@@ -172,7 +174,7 @@ public final class Parque {
                 int f = (int) (s.tempo / 80 & 3); passagem(q, -10, 1, -8, f < 2); for (int k = 0; k < 4; k++) passagem(q, -6 + k * 5, 0, -6, f == 3); break; }
             case 9: if (q.bl(0, 0, -6).key.equals("piscina_mana")) { Maq.MaqBE e = q.maq(0, 0, -6); if (e != null && e.en < 60000) e.en = 80000; } if (q.bl(2, 0, -5).key.equals("pedestal")) { BlockEntity e = q.be(2, 0, -5); Inv v = e == null ? null : e.inv(); if (v != null && v.get(0) != null && v.get(0).item.key.equals("espada_diamante") && v.get(0).gasto < 20) v.get(0).gasto = 300; } break;
             case 11: rep(q, 4, 3, -9, "torreta", "flecha", 64); { BlockEntity a = q.be(-10, 0, -7), b = q.be(-6, 4, -9); if (a != null && b != null && a.inv() != null && b.inv() != null && conta(a.inv(), "maca") == 0 && s.tempo % 400 < 90) { b.inv().limpar(); b.marcar(); q.poe(-10, 0, -7, "maca", 30); q.poe(-10, 0, -7, "bau", 12); } }
-                if (s.dificuldade > 0 && s.tempo % 240 < 80 && q.bl(7, -4, -6).key.equals("lampada_vermelho")) { boolean ha = false; for (Entity e : q.w.naCaixa(q.x + 4, q.y - 4, q.z - 9, q.x + 11, q.y + 1, q.z - 2, null)) if (e instanceof Mob && !e.morta) ha = true; if (!ha) { Mob m = new Mob(Species.get("mumia")); m.pos(q.x + 7.5, q.y - 3, q.z - 5.5); m.persistente = true; q.w.nascer(m); q.w.fx(Fxs.PORTAL, m.x, m.y + 1, m.z, 24, 0.5f, 0.1f, 0); } } break;
+                if (s.dificuldade > 0 && s.tempo % 160 < 80 && q.bl(7, -4, -6).key.equals("lampada_vermelho")) { boolean ha = false; for (Entity e : q.w.naCaixa(q.x + 4, q.y - 4, q.z - 9, q.x + 11, q.y + 1, q.z - 2, null)) if (e instanceof Mob && !e.morta) ha = true; if (!ha) { Mob m = new Mob(Species.get("mumia")); m.pos(q.x + 7.5, q.y - 3, q.z - 5.5); m.persistente = true; q.w.nascer(m); q.w.fx(Fxs.PORTAL, m.x, m.y + 1, m.z, 24, 0.5f, 0.1f, 0); } } break;
             default: }
     }
     /** As 26 posições do circuito de esteiras, em ordem. */

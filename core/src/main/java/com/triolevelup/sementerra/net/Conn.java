@@ -14,7 +14,7 @@ public abstract class Conn {
     public abstract void manda(Object o);
     /** Próxima mensagem (Buf ou Chunk) ou null. */
     public Object recebe() { return chegou.poll(); }
-    protected void entregar(Object o) { chegou.add(o); Runnable r = acorda; if (r != null) r.run(); }
+    protected void entregar(Object o) { if (o instanceof Buf) ((Buf) o).hora = System.nanoTime(); chegou.add(o); Runnable r = acorda; if (r != null) r.run(); }
     public boolean aberta() { return aberta; }
     /** Ainda há mensagens esperando leitura? */
     public boolean pendente() { return !chegou.isEmpty(); }

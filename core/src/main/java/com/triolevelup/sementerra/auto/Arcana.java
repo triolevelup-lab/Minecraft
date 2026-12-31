@@ -138,7 +138,7 @@ public final class Arcana {
     }
     static final class TorreBE extends ManaBE {
         TorreBE() { super(Maq.GASTA, 3000); }
-        @Override public void tick() { super.tick(); boolean on = en >= 60 && w.sinalEm(x, y, z) == 0; ligar(on); if (!on || w.tempo % 16 != 0) return; double X = x + 0.5, Y = y + 1.7, Z = z + 0.5; Mob m = Robotica.alvo(w, X, Y, Z, 22); if (m == null) return; en -= 60; Projetil p = new Projetil(); p.qual = Projetil.ORBE; p.elem = w.rng.nextInt(3); p.cor = p.elem == 0 ? 0xFF8030 : p.elem == 1 ? 0x90E0FF : 0xFFF060; p.dano = 7; p.w = w; p.pos(X, Y, Z); double t = Math.sqrt(m.dist2(X, Y, Z)) / 1.3; p.para(m.x + m.vx * t - X, m.y + m.alt * 0.6 - Y, m.z + m.vz * t - Z, 1.3f, 1); w.nascer(p); w.som(Som.FEITICO, X, Y, Z, 0.6f, 1.3f); }
+        @Override public void tick() { super.tick(); boolean on = en >= 60 && w.sinalEm(x, y, z) == 0; ligar(on); if (!on || w.tempo % 16 != 0) return; double X = x + 0.5, Y = y + 1.7, Z = z + 0.5; Mob m = Robotica.alvo(w, X, Y, Z, 22); if (m == null) return; en -= 60; Projetil p = new Projetil(); p.qual = Projetil.ORBE; p.elem = w.rng.nextInt(3); p.cor = p.elem == 0 ? 0xFF8030 : p.elem == 1 ? 0x90E0FF : 0xFFF060; p.dano = 7; p.w = w; double t = Math.sqrt(m.dist2(X, Y, Z)) / 1.3; Robotica.atira(p, X, Y, Z, m.x + m.vx * t - X, m.y + m.alt * 0.6 - Y, m.z + m.vz * t - Z, 1.3f); w.nascer(p); w.som(Som.FEITICO, X, Y, Z, 0.6f, 1.3f); }
         @Override public boolean desenha() { return true; } @Override public void desenhar(Desenho d) { float[] m = d.matriz(); fios(d); M.mover(m, 0, 1.2f + 0.04f * Mth.sin(d.tempo() * 2), 0); M.ry(m, d.tempo() * (ligada() ? 160 : 20)); M.escala(m, 0.7f); d.forma(GEMA, bloco, 0); }
     }
 

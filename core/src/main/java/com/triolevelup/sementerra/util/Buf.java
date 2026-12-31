@@ -8,6 +8,8 @@ public class Buf {
     private static final Charset UTF8 = Charset.forName("UTF-8");
     public byte[] a;
     public int pos, len;
+    /** Quando chegou (System.nanoTime), marcado por quem recebe. */
+    public long hora;
 
     public Buf() { this(64); }
     public Buf(int cap) { a = new byte[cap]; }

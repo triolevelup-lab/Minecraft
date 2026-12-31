@@ -29,7 +29,10 @@ import java.util.List;
 public final class Robotica {
     private Robotica() {}
     /** Monstro visível mais próximo de um ponto. */
-    static Mob alvo(World w, double X, double Y, double Z, double r) { Mob m = null; double dm = r * r; for (Entity e : w.perto(X, Y, Z, r, null)) if (e instanceof Mob && !((Mob) e).manso && ((Mob) e).vida > 0 && (((Mob) e).indole == Species.HOSTIL || ((Mob) e).alvo instanceof Player)) { double d = e.dist2(X, Y, Z); if (d < dm && w.visivel(X, Y, Z, e.x, e.y + e.alt * 0.6, e.z)) { dm = d; m = (Mob) e; } } return m; }
+    /** O tiro nasce já fora do bloco de quem atira: apontando para baixo, ele batia na própria torreta. */
+    static void atira(Projetil p, double X, double Y, double Z, double ax, double ay, double az, float v) { double n = Math.max(0.1, Math.sqrt(ax * ax + ay * ay + az * az)), k = ay >= 0 ? 0.56 : Math.min(n * 0.7, 0.56 * n / Math.max(0.1, Math.max(Math.abs(ax), Math.abs(az)))); p.pos(X + ax / n * k, Y + ay / n * k, Z + az / n * k); p.para(ax, ay, az, v, 1); }
+    /** O monstro mais perto que dá para acertar. O que está bem debaixo não dá: o bloco que segura a torreta fica na frente. */
+    static Mob alvo(World w, double X, double Y, double Z, double r) { Mob m = null; double dm = r * r; for (Entity e : w.perto(X, Y, Z, r, null)) if (e instanceof Mob && !((Mob) e).manso && ((Mob) e).vida > 0 && (((Mob) e).indole == Species.HOSTIL || ((Mob) e).alvo instanceof Player)) { double d = e.dist2(X, Y, Z); if (d < dm && Y - e.y - e.alt * 0.6 <= 2 * Math.max(Math.abs(e.x - X), Math.abs(e.z - Z)) && w.visivel(X, Y, Z, e.x, e.y + e.alt * 0.6, e.z)) { dm = d; m = (Mob) e; } } return m; }
 
     // ------------------------------------------------------------------ estação
     static final class EstacaoBE extends MaqBE {
@@ -79,7 +82,7 @@ public final class Robotica {
         private float yaw, pit, vYaw, vPit, coice; TorretaBE() { enMax = 20000; inv = new Inv(9) { @Override public boolean aceita(int i, ItemStack s) { return s.item.key.startsWith("flecha"); } }; }
         @Override public void tick() {
             super.tick(); if (w.tempo % 5 != 0) return; int q = -1; for (int i = 0; i < 9 && q < 0; i++) if (inv.get(i) != null) q = i; boolean on = q >= 0 && en >= 80 && w.sinalEm(x, y, z) == 0; ligar(on); if (!on) return; double X = x + 0.5, Y = y + 1.05, Z = z + 0.5; Mob m = alvo(w, X, Y, Z, 20); if (m == null) return; double t = Math.sqrt(m.dist2(X, Y, Z)) / 2.4, ax = m.x + m.vx * t - X, ay = m.y + m.alt * 0.6 - Y + t * t * 0.02, az = m.z + m.vz * t - Z; float ny = (float) Math.atan2(ax, -az) * Mth.DEG, np = -(float) Math.atan2(ay, Math.sqrt(ax * ax + az * az)) * Mth.DEG; boolean mira = Math.abs(Mth.wrap(ny - yaw)) < 25; yaw = ny; pit = np; sincronizar(); if (!mira || w.tempo % 10 != 0) return;
-            ItemStack f = inv.get(q); en -= 80; Projetil p = new Projetil(); p.qual = Projetil.FLECHA; p.st = f.copy(1); p.w = w; p.dano = 3.2f; p.pegavel = false; p.pos(X, Y, Z); p.para(ax, ay, az, 2.4f, 1); w.nascer(p); f.n--; inv.set(q, f); w.som(Som.ARCO, X, Y, Z, 0.8f, 1.4f);
+            ItemStack f = inv.get(q); en -= 80; Projetil p = new Projetil(); p.qual = Projetil.FLECHA; p.st = f.copy(1); p.w = w; p.dano = 3.2f; p.pegavel = false; atira(p, X, Y, Z, ax, ay, az, 2.4f); w.nascer(p); f.n--; inv.set(q, f); w.som(Som.ARCO, X, Y, Z, 0.8f, 1.4f);
         }
         @Override public Data sync() { return super.sync().put("yw", yaw).put("pt", pit).put("t", (int) (w.tempo % 100000)); } @Override public void lerSync(Data d) { super.lerSync(d); yaw = d.f("yw"); pit = d.f("pt"); }
         @Override public void animar(float dt) { float k = Math.min(1, dt * 12); vYaw += Mth.wrap(yaw - vYaw) * k; vPit += (pit - vPit) * k; } @Override public boolean desenha() { return true; }

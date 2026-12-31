@@ -113,12 +113,14 @@ public class Mob extends Living {
 
     public boolean valeAlvo(Living a) { return a != null && !a.morta && a.vida > 0 && a.w == w && a != this && !(a instanceof Player && ((Player) a).modo != Player.SOBREVIVENCIA) && !(a instanceof Mob && ((Mob) a).esp.key.equals("capivara")); }
 
+    /** O jogador mais perto que vale atacar: monstro não persegue quem está no criativo. */
+    private Player presa(double raio) { Player m = null; double d = raio * raio; for (Player p : w.jogadores()) { double q = p.dist2(x, y, z); if (q < d && valeAlvo(p)) { d = q; m = p; } } return m; }
     private void escolherAlvo() {
         if (alvo != null && (!valeAlvo(alvo) || dist2(alvo) > Mth.sq(raioVisao() * 1.7f) || indole == Species.NEUTRO && raiva == 0 && !manso)) alvo = null;
         if (manso) { if (alvo == null && idade % 10 == 0 && !dono.isEmpty()) { Player d = dono(); if (d != null && dist2(d) < 400) { Living q = d.ultimoAgressor != null ? d.ultimoAgressor : d.ultimoGolpeado; if (q != null && valeAlvo(q) && dano > 0 && !(q instanceof Mob && dono.equals(((Mob) q).dono)) && !(q instanceof Player && ((Player) q).nick.equals(dono))) { alvo = q; raiva = 200; } } } return; }
         if (ultimoAgressor != null && tempoAgressor > 95 && valeAlvo(ultimoAgressor) && dano > 0 && indole != Species.PACIFICO && !(ultimoAgressor instanceof Mob && ((Mob) ultimoAgressor).esp == esp && esp != Species.SEMENTE_)) { alvo = ultimoAgressor; raiva = 400; if (esp.bando || indole == Species.NPC) for (Entity e : w.perto(x, y, z, 14, this)) if (e instanceof Mob && (((Mob) e).esp == esp || indole == Species.NPC && ((Mob) e).indole == Species.NPC) && ((Mob) e).dano > 0 && ((Mob) e).alvo == null && !((Mob) e).manso) { ((Mob) e).alvo = ultimoAgressor; ((Mob) e).raiva = 300; } }
         if (alvo != null || (idade + eid) % 12 != 0) return;
-        if (indole == Species.HOSTIL && !(esp.aranha && w.dia() && w.veCeu(bx(), by() + 1, bz()) && w.dim.id == 0)) { Player p = w.jogadorPerto(x, y, z, raioVisao()); if (p != null && !(p.tem(Fx.INVISIVEL) && dist2(p) > 9) && (ehChefe() || dist2(p) < 16 || w.visivel(x, y + olhos(), z, p.x, p.y + p.olhos(), p.z))) { alvo = p; return; } if (idade % 36 == 0) for (Entity e : w.perto(x, y, z, 12, this)) if (e instanceof Mob && ((Mob) e).indole == Species.NPC && valeAlvo((Living) e)) { alvo = (Living) e; return; } }
+        if (indole == Species.HOSTIL && !(esp.aranha && w.dia() && w.veCeu(bx(), by() + 1, bz()) && w.dim.id == 0)) { Player p = presa(raioVisao()); if (p != null && !(p.tem(Fx.INVISIVEL) && dist2(p) > 9) && (ehChefe() || dist2(p) < 16 || w.visivel(x, y + olhos(), z, p.x, p.y + p.olhos(), p.z))) { alvo = p; return; } if (idade % 36 == 0) for (Entity e : w.perto(x, y, z, 12, this)) if (e instanceof Mob && ((Mob) e).indole == Species.NPC && valeAlvo((Living) e)) { alvo = (Living) e; return; } }
         else if (indole == Species.NPC && dano > 0) { for (Entity e : w.perto(x, y, z, 16, this)) if (e instanceof Mob && ((Mob) e).indole == Species.HOSTIL && !((Mob) e).esp.key.equals("pavio") && valeAlvo((Living) e)) { alvo = (Living) e; return; } }
     }
     public float raioVisao() { return ehChefe() ? 48 : esp.raio; }

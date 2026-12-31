@@ -36,6 +36,12 @@ public final class Filma extends Jogo {
             String n = m.getName(); if (n.equals("getX")) return mx; if (n.equals("getY")) return my; if (n.equals("getDeltaX")) { int d = ddx; ddx = 0; return d; } if (n.equals("getDeltaY")) { int d = ddy; ddy = 0; return d; } if (n.equals("isTouched")) return botao; if (n.equals("isButtonPressed")) return botao && (Integer) v[0] == 0; if (n.equals("isKeyPressed")) return teclas.contains((Integer) v[0]); if (n.startsWith("setCursor")) return null; try { return m.invoke(real, v); } catch (InvocationTargetException e) { throw e.getCause(); } } });
         super.create(); op.sombras = Integer.getInteger("sombras", 0); op.automatico = Boolean.getBoolean("alivio"); aplicar();
     }
+    /** Conta quem está por perto e para onde vai. */
+    private void perto(double raio) {
+        com.triolevelup.sementerra.server.ServerPlayer p = srv.jogadores.get(0); StringBuilder b = new StringBuilder("perto de " + p.bx() + " " + p.by() + " " + p.bz() + " hora " + p.w.hora + ":"); for (com.triolevelup.sementerra.entity.Entity e : new ArrayList<com.triolevelup.sementerra.entity.Entity>(p.w.entidades)) { if (!(e instanceof com.triolevelup.sementerra.entity.Mob) || e.dist2(p) > raio * raio) continue; com.triolevelup.sementerra.entity.Mob m = (com.triolevelup.sementerra.entity.Mob) e; String d = ""; try { double[] v = new double[3]; for (int i = 0; i < 3; i++) { java.lang.reflect.Field f = com.triolevelup.sementerra.entity.Mob.class.getDeclaredField("dest" + "XYZ".charAt(i)); f.setAccessible(true); v[i] = f.getDouble(m); } java.lang.reflect.Field f = com.triolevelup.sementerra.entity.Mob.class.getDeclaredField("temDest"); f.setAccessible(true); if (f.getBoolean(m)) d = String.format(java.util.Locale.ROOT, " vai a %.1f %.1f %.1f", v[0], v[1], v[2]); } catch (ReflectiveOperationException x) { d = " ?"; }
+            b.append(String.format(java.util.Locale.ROOT, "%n  %s%s a %.1f (%.1f %.1f %.1f) casa %d %d %d r%d%s", m.esp.key, m.dna != 0 ? "*" : "", Math.sqrt(e.dist2(p)), e.x, e.y, e.z, m.casaX, m.casaY, m.casaZ, m.raioCasa, d)); }
+        System.out.println(b);
+    }
     static int tecla(String s) { return s.equals("ESC") ? Input.Keys.ESCAPE : s.equals("ENTER") ? Input.Keys.ENTER : Input.Keys.valueOf(s); }
     void aperta(int x, int y) { mx = x; my = y; botao = true; touchDown(x, y, 0, 0); } void solta() { botao = false; touchUp(mx, my, 0, 0); }
     // ------------------------------------------------------------------ briga de verdade: mira no inimigo mais perto, chega junto e golpeia
@@ -81,6 +87,7 @@ public final class Filma extends Jogo {
         else if (q[0].equals("gente")) { int n = 0; if (cli != null && cli.w != null) for (com.triolevelup.sementerra.entity.Entity e : cli.w.entidades) if (e instanceof com.triolevelup.sementerra.entity.Player) n++; if (n >= Integer.parseInt(arg)) { System.out.println("gente em " + (System.nanoTime() - t0) / 1000000 + " ms"); proximo(); } }
         else if (q[0].equals("visto")) { op.visto = true; op.fundoVivo = false; proximo(); }
         else if (q[0].equals("solta")) { solta(); proximo(); }
+        else if (q[0].equals("perto")) { perto(Double.parseDouble(q[1])); proximo(); }
         else if (q[0].equals("dorme")) { srv.tarefas.add(new Runnable() { @Override public void run() { com.triolevelup.sementerra.server.ServerPlayer p = srv.jogadores.get(0); for (com.triolevelup.sementerra.entity.Entity e : new ArrayList<com.triolevelup.sementerra.entity.Entity>(p.w.entidades)) if (e instanceof com.triolevelup.sementerra.entity.Mob) e.morta = true; p.deitar(p.bx(), p.by(), p.bz(), false); } }); proximo(); }
         else if (q[0].equals("tecla")) { keyDown(tecla(arg)); keyUp(tecla(arg)); proximo(); }
         else if (q[0].equals("segura")) { boolean fim = t >= Double.parseDouble(v[2]); for (String n : v[1].split("\\+")) { int k = tecla(n); if (fase == 1) { teclas.add(k); keyDown(k); } if (fim) { teclas.remove(k); keyUp(k); } } if (fim) proximo(); }

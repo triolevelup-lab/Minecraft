@@ -103,7 +103,7 @@ public final class ServerPlayer extends Player {
 
     // ------------------------------------------------------------------ mensagens do cliente
     void mensagem(Buf b) {
-        int t = b.b(); if (vida <= 0 && t != Msg.RENASCE && t != Msg.CHAT && t != Msg.PING && t != Msg.DISTANCIA && t != Msg.PAUSA) return;
+        int t = b.b(); if (vida <= 0 && t != Msg.RENASCE && t != Msg.CHAT && t != Msg.PING && t != Msg.DISTANCIA && t != Msg.PAUSA) return; horaMsg = b.hora; if (usando > 0 && passos(usoHora, horaMsg) > usando) tickUso(horaMsg);
         switch (t) {
             case Msg.POS: {
                 int id = b.vi(); double X = b.d(), Y = b.d(), Z = b.d(); float yw = b.f(), pt = b.f(); int f = b.ub(); if (id != tp) return; yaw = yw; pitch = Mth.clamp(pt, -90, 90); agachado = (f & 2) != 0; correndo = (f & 4) != 0; voando = (f & 8) != 0 && (modo != SOBREVIVENCIA || tem(Fx.VOO)); if ((f & 8) != 0 && !voando) efeito(Fx.PLUMA, 120, 0); planando = (f & 16) != 0 && armadura[2] != null; if (planando && idade % 20 == 0) desgastar(armadura[2], 1); jato = (f & 32) != 0 && armadura[2] != null && (criativo() || Item.gastaEnergia(armadura[2], 40)) ? 4 : 0; if (montaria != null || Double.isNaN(X + Y + Z)) return;
@@ -115,9 +115,9 @@ public final class ServerPlayer extends Player {
             case Msg.USA: usarBloco(b.i(), b.ub(), b.i(), b.b(), b.ub() / 255f, b.ub() / 255f, b.ub() / 255f); return;
             case Msg.USA_AR: yaw = b.f(); pitch = b.f(); usarAr(); return;
             case Msg.PARA: parar(true); return;
-            case Msg.GOLPE: { Entity e = alvo(b.vi(), alcanceGolpe() + 1.6f); golpear(); if (espectador()) return; if (e == null) { recarga = 0; return; } dormindo = 0; Combate.golpe(this, e); return; }
+            case Msg.GOLPE: { recarga = Math.max(recarga, Math.min(200, passos(recHora, horaMsg))); recHora = horaMsg; Entity e = alvo(b.vi(), alcanceGolpe() + 1.6f); golpear(); if (espectador()) return; if (e == null) { recarga = 0; return; } dormindo = 0; Combate.golpe(this, e); return; }
             case Msg.INTERAGE: { Entity e = alvo(b.vi(), alcance() + 1.6f); pecaAlvo = b.vi(); if (e == null || espectador()) return; if (e instanceof Mob) registrar((Mob) e); if (e.interagir(this)) golpear(); else usarAr(); return; }
-            case Msg.MAO: { int m = b.b(); if (m >= 0 && m < 9 && m != mao) { mao = m; usando = 0; bloqueando = false; recarga = 0; } return; }
+            case Msg.MAO: { int m = b.b(); if (m >= 0 && m < 9 && m != mao) { mao = m; usando = 0; bloqueando = false; recarga = 0; recHora = horaMsg; } return; }
             case Msg.CLIQUE: { int id = b.vi(), sl = b.s(), bt = b.b(), md = b.b(); if (menu == null || menu.id != id) return; if (md == Menu.BARRA && (bt < 0 || bt > 8 && bt != 40)) return; try { menu.clique(sl, bt, md); } catch (RuntimeException e) { s.erro("clique", e); } sincronizar(); return; }
             case Msg.FECHA: if (menu != null) fechar(); return;
             case Msg.ACAO: { int id = b.vi(), a = b.vi(), v = b.i(); String q = b.str(); if (menu != null && menu.id == id) try { menu.acao(a, v, q); } catch (RuntimeException e) { s.erro("ação", e); } return; }
@@ -131,7 +131,7 @@ public final class ServerPlayer extends Player {
             case Msg.DESMONTA: if (montaria != null) desmontar(); return;
             case Msg.TROCA_MAO: { ItemStack q = naMao(); inv.set(mao, segunda.get(0)); segunda.set(0, q); usando = 0; bloqueando = false; return; }
             case Msg.PING: manda(Conn.msg(Msg.PONG).l(b.l())); return;
-            case Msg.PAUSA: s.pausar(this, b.bool()); return;
+            case Msg.PAUSA: { boolean v = b.bool(); if (v) parou = horaMsg; else if (parou != 0) { long q = horaMsg - parou; usoHora += q; cHora += q; recHora += q; parou = 0; } s.pausar(this, v); return; }
             case Msg.ESPIA: return;
             default:
         }
@@ -144,11 +144,14 @@ public final class ServerPlayer extends Player {
 
     // ------------------------------------------------------------------ minerar
     private int cX, cY, cZ, cFace; private long cIni; private boolean cavando;
+    /** Cavar, comer e recarregar o golpe contam pelo relógio, pela hora em que a mensagem chegou. Se o servidor atrasar (mundo nascendo num aparelho lento), o que o jogador viu acontecer continua valendo. */
+    private long horaMsg, cHora, usoHora, recHora, parou;
+    private static int passos(long de, long ate) { return (int) Math.min(100000, (ate - de) / 50000000L); }
     private boolean longe(int X, int Y, int Z) { return dist2(X + 0.5, Y + 0.5 - olhos(), Z + 0.5) > Mth.sq(alcance() + 2.2); }
     private void cavar(int a, int X, int Y, int Z, int face) {
         if (a == 2) { if (cavando) racha(-1); cavando = false; return; } if (espectador() || longe(X, Y, Z) || !w.carregado(X, Z)) { desfazer(X, Y, Z); return; } Block b = w.bloco(X, Y, Z); if (b.ar()) return;
-        if (a == 0) { cX = X; cY = Y; cZ = Z; cFace = face; cIni = s.tempo; cavando = true; golpear(); if (criativo() || quebra(b) >= 1) terminar(face); }
-        else if (a == 1) { if (criativo() || X == cX && Y == cY && Z == cZ && cavando && (s.tempo - cIni + 2) * quebraMax(b) >= 0.7f) { cX = X; cY = Y; cZ = Z; terminar(face); } else desfazer(X, Y, Z); }
+        if (a == 0) { cX = X; cY = Y; cZ = Z; cFace = face; cIni = s.tempo; cHora = horaMsg; cavando = true; golpear(); if (criativo() || quebra(b) >= 1) terminar(face); }
+        else if (a == 1) { if (criativo() || X == cX && Y == cY && Z == cZ && cavando && (Math.max(s.tempo - cIni, passos(cHora, horaMsg)) + 3) * quebraMax(b) >= 0.68f) { cX = X; cY = Y; cZ = Z; terminar(face); } else desfazer(X, Y, Z); }
     }
     /** Velocidade de quebra ignorando estar no ar ou na água (o cliente mede melhor que o servidor). */
     private float quebraMax(Block b) { boolean ch = noChao; noChao = true; Block l = liquido; float q = quebra(b); noChao = ch; return q; }
@@ -194,17 +197,17 @@ public final class ServerPlayer extends Player {
         ItemStack st = naMao(), o = segunda.get(0); if (espectador()) return;
         if (st != null) {
             Item i = st.item;
-            if (i.comivel(st) && i.duracao > 0) { if (fome < 20 || i.sempreCome || criativo()) { usando = 1; return; } }
-            else if (i.duracao > 0) { if (i.escudo || i.usar(w, this, st)) { usando = 1; bloqueando = i.escudo; return; } }
+            if (i.comivel(st) && i.duracao > 0) { if (fome < 20 || i.sempreCome || criativo()) { usando = 1; usoHora = horaMsg; return; } }
+            else if (i.duracao > 0) { if (i.escudo || i.usar(w, this, st)) { usando = 1; usoHora = horaMsg; bloqueando = i.escudo; return; } }
             else if (i.vestir >= 0 && i.vestir < 4) { ItemStack v = armadura[i.vestir]; armadura[i.vestir] = st.copy(1); st.n--; inv.set(mao, st.n <= 0 ? v : st); if (st.n > 0 && v != null) dar(v); w.som(Som.CLIQUE, x, y + 1, z, 0.8f, 1.2f); return; }
-            else try { if (i.usar(w, this, st)) { golpear(); recarga = Math.min(recarga, 10); return; } } catch (RuntimeException e) { s.erro("usar " + i.key, e); }
+            else try { if (i.usar(w, this, st)) { golpear(); if (recarga > 10) { recarga = 10; recHora = horaMsg - 500000000L; } return; } } catch (RuntimeException e) { s.erro("usar " + i.key, e); }
         }
-        if (o != null && o.item.escudo) { usando = 1; bloqueando = true; } else if (o != null && o.item.vestir < 0 && o.item.comivel(o) && o.item.duracao > 0 && (fome < 20 || o.item.sempreCome)) { usando = 1; comeSegunda = true; }
+        if (o != null && o.item.escudo) { usando = 1; usoHora = horaMsg; bloqueando = true; } else if (o != null && o.item.vestir < 0 && o.item.comivel(o) && o.item.duracao > 0 && (fome < 20 || o.item.sempreCome)) { usando = 1; usoHora = horaMsg; comeSegunda = true; }
     }
     private boolean comeSegunda;
     private void parar(boolean solta) { if (usando > 0 && solta) { ItemStack st = naMao(); if (st != null && st.item.aoSoltar && !st.item.comivel(st)) try { st.item.soltou(w, this, st, usando); } catch (RuntimeException e) { s.erro("soltar " + st.item.key, e); } } usando = 0; bloqueando = false; comeSegunda = false; }
-    private void tickUso() {
-        if (usando <= 0) return; ItemStack st = comeSegunda ? segunda.get(0) : naMao(); if (bloqueando) { usando++; return; } if (st == null) { parar(false); return; } usando++; Item i = st.item; if (!i.comivel(st)) { if (i.duracao > 0 && !i.aoSoltar && usando >= i.duracao) parar(true); return; }
+    private void tickUso(long agora) {
+        if (usando <= 0) return; usando = Math.max(usando, passos(usoHora, agora) - 1); ItemStack st = comeSegunda ? segunda.get(0) : naMao(); if (bloqueando) { usando++; return; } if (st == null) { parar(false); return; } usando++; Item i = st.item; if (!i.comivel(st)) { if (i.duracao > 0 && !i.aoSoltar && usando >= i.duracao) parar(true); return; }
         if (usando % 4 == 0 && usando > 6) { w.som(i.bebida ? Som.BEBER : Som.COMER, x, y + olhos(), z, 0.5f, 0.9f + w.rng.nextFloat() * 0.2f); if (!i.bebida) w.fx(Fxs.ITEM, x + Mth.sin(yaw * Mth.RAD) * 0.4, y + olhos() - 0.15, z - Mth.cos(yaw * Mth.RAD) * 0.4, 3, 0.1f, 0.05f, i.id); }
         if (usando < i.duracao) return; comer(i.fome, i.saciedade); i.consumido(w, this, st); if (i.key.equals("balde_leite")) curarEfeitos(); Conquistas.comeu(this, i); ItemStack v = i.devolve == null || criativo() ? null : ItemStack.of(i.devolve); if (!criativo()) { st.n--; if (comeSegunda) segunda.set(0, st); else inv.set(mao, st); if (v != null) { if (st.n <= 0 && !comeSegunda) inv.set(mao, v); else dar(v); } } w.som(Som.POP, x, y + 1.4, z, 0.4f, 0.7f); usando = 0; comeSegunda = false;
     }
@@ -221,7 +224,7 @@ public final class ServerPlayer extends Player {
         super.tick(); if (vida <= 0) { tempoMorte++; return; } if (semSaida()) return;
         if (montaria == null) { boolean f = !espectador(); if (f) { double ox = vx, oz = vz; tocarBlocos(); vx = ox; vz = oz; } else naAgua = naLava = false; if (noChao && f) { int Y = Mth.floor(y - 0.2), id = w.id(bx(), Y, bz()); if (id != 0) { double vv = vy; Blocks.ALL[id].pisar(w, bx(), Y, bz(), w.meta(bx(), Y, bz()), this); if (vy != vv) velMudou = true; } } } else if (agachado && !(montaria instanceof com.triolevelup.sementerra.entity.Veiculo)) desmontar();
         if (modo == SOBREVIVENCIA) { tickVida(); fomeTick(); efeitosVestidos(); } else { tickEfeitos(); if (invuln > 0) invuln--; fogo = 0; ar = 300; fome = 20; if (y < -60) ferir(1000, null, "vazio"); }
-        if (vida <= 0) return; if (teleChegou != 0 && idade % 4 == 0 && w.carregado(bx(), bz()) && Mth.key(bx(), Mth.floor(y), bz()) != teleChegou) teleChegou = 0; if (recarga < 200) recarga++; if (mana < manaMax && idade % 10 == 0) mana = Math.min(manaMax, mana + 0.25f + manaMax * 0.004f); tickUso(); if (noVeu > 0) noVeu--;
+        if (vida <= 0) return; if (teleChegou != 0 && idade % 4 == 0 && w.carregado(bx(), bz()) && Mth.key(bx(), Mth.floor(y), bz()) != teleChegou) teleChegou = 0; if (recarga < 200) recarga++; if (mana < manaMax && idade % 10 == 0) mana = Math.min(manaMax, mana + 0.25f + manaMax * 0.004f); tickUso(System.nanoTime()); if (noVeu > 0) noVeu--;
         if (cavando && idade % 4 == 0) { Block b = w.bloco(cX, cY, cZ); if (b.ar()) cavando = false; else racha(Mth.clamp((int) ((s.tempo - cIni) * quebraMax(b) * 10), 0, 9)); }
         if (dormindo > 0) { dormindo++; if (sonhando && dormindo > 70) { dormindo = 0; int[] n = s.mundo(6).ger.nascimento(); s.viagens.levar(this, 6, n[0] + 0.5, -1, n[2] + 0.5); } else if (w.dia() && !sonhando && w.trovao < 0.5f) dormindo = 0; }
         if (menu != null) { if (!menu.valido()) fechar(); else try { menu.tick(); } catch (RuntimeException e) { s.erro("tela", e); fechar(); } } if (idade % 40 == eid % 40) lugar(); if (idade % 200 == 0 && !(w.dim.id == 0) && !naAgua) Conquistas.andou(this);
@@ -249,7 +252,7 @@ public final class ServerPlayer extends Player {
 
     // ------------------------------------------------------------------ dano, morte e volta
     @Override public boolean ferir(float d, Entity autor, String causa) {
-        if (modo != SOBREVIVENCIA && !(causa.equals("vazio") && d > 500) || idade < 60 && entrou > s.tempo - 60 && !causa.equals("vazio")) return false; if (autor instanceof ServerPlayer && autor != this && !s.pvp) return false; if (s.dificuldade == 0 && autor instanceof Mob) return false;
+        if (modo != SOBREVIVENCIA && !(causa.equals("vazio") && d > 500) || entrou > s.tempo - 60 && !causa.equals("vazio")) return false; /* 3 s de proteção ao entrar e ao renascer */ if (autor instanceof ServerPlayer && autor != this && !s.pvp) return false; if (s.dificuldade == 0 && autor instanceof Mob) return false;
         if (bloqueando && autor != null && usando > 4 && (causa.equals("criatura") || causa.equals("jogador") || causa.equals("flecha") || causa.equals("explosao") || causa.equals("projetil"))) { double dx = autor.x - x, dz = autor.z - z, n = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)); if ((dx * Mth.sin(yaw * Mth.RAD) - dz * Mth.cos(yaw * Mth.RAD)) / n > 0.1) { w.som(Som.ESCUDO, x, y + 1, z, 1, 0.9f + w.rng.nextFloat() * 0.2f); ItemStack e = naMao() != null && naMao().item.escudo ? naMao() : segunda.get(0); if (e != null) desgastar(e, 1 + (int) (d / 3)); if (autor instanceof Living && dist2(autor) < 16) ((Living) autor).empurrar(dx, dz, 0.35f); return false; } }
         boolean ok = super.ferir(d, autor, causa); if (ok) { velMudou = true; dormindo = 0; cansar(0.1f); if (autor instanceof Mob) registrar((Mob) autor); } return ok;
     }

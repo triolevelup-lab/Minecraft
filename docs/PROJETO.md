@@ -49,6 +49,8 @@ interface `Conn`.
   varredura da rede, porque muitos roteadores bloqueiam um ou outro.
 - `Msg.VERSAO` precisa mudar sempre que uma mensagem mudar de formato. Versões diferentes não se misturam.
 - O movimento do próprio jogador é calculado no cliente e conferido no servidor.
+- Cavar, comer e recarregar o golpe contam pela hora em que a mensagem chegou (`Buf.hora`), não pelos passos do servidor.
+  Num aparelho lento o servidor dá menos passos do que o jogador vê, e o bloco quebrado voltaria.
 
 ### Salvamento
 
