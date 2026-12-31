@@ -1,11 +1,13 @@
 package com.triolevelup.sementerra.android;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.WindowManager;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.android.AndroidApplication;
@@ -19,7 +21,12 @@ public class AndroidLauncher extends AndroidApplication implements Plataforma {
     private WifiManager.MulticastLock trava;
     @Override protected void onCreate(Bundle estado) {
         super.onCreate(estado); AndroidApplicationConfiguration c = new AndroidApplicationConfiguration(); c.useImmersiveMode = true; c.useAccelerometer = false; c.useCompass = false; c.useGyroscope = false; Video.escolher(c); c.useWakelock = true;
-        recorte(); initialize(new Jogo(this), c);
+        recorte(); initialize(new Jogo(this), c); bordas();
+    }
+    /** O polegar que começa na borda está andando ou olhando em volta: do Android 10 em diante, o sistema entenderia o gesto de voltar e abriria a pausa. */
+    private void bordas() {
+        if (Build.VERSION.SDK_INT < 29) return; final View v = getWindow().getDecorView();
+        v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() { @Override public void onLayoutChange(View q, int e, int c, int d, int b, int e0, int c0, int d0, int b0) { try { View.class.getMethod("setSystemGestureExclusionRects", java.util.List.class).invoke(v, java.util.Collections.singletonList(new Rect(0, 0, d - e, b - c))); } catch (ReflectiveOperationException x) { android.util.Log.w("sementerra", "sem borda", x); } } });
     }
     /** Ocupa também a faixa da câmera (o campo só existe do Android 9 em diante, por isso a reflexão). */
     private void recorte() { if (Build.VERSION.SDK_INT >= 28) try { WindowManager.LayoutParams p = getWindow().getAttributes(); WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(p, 1); getWindow().setAttributes(p); } catch (ReflectiveOperationException e) { android.util.Log.w("sementerra", "sem recorte", e); } }

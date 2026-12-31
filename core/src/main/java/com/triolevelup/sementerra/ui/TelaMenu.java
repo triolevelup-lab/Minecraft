@@ -32,14 +32,15 @@ public class TelaMenu extends Tela {
         Pincel p = u.p; dica = null; float rw = 0; if (rec != null) rw = Math.min(156, p.W - m.larg - 16); float tot = m.larg + (rw > 0 ? rw + 6 : 0); ox = (int) ((p.W - tot) / 2 + (rw > 0 ? rw + 6 : 0)); oy = (int) ((p.H - m.alt) / 2);
         if (rec != null) { float h = Math.max(m.alt, Math.min(p.H - 10, 190)); rec.desenhar(u, ox - rw - 6, (int) ((p.H - h) / 2), rw, h, j.cli.eu); if (rec.sobre != null) dica = rec.sobre; }
         p.painel(ox, oy, m.larg, m.alt); fundo(u); boolean bolsa = m instanceof MenuInv && ((MenuInv) m).grade.size() == 4; if (!bolsa) p.texto(Fonte.corta(m.titulo, m.larg - 30), ox + 8, oy + 6, Pincel.TXT); if (m.iniJog >= 0 && m.alt > 120 && !bolsa && rotulo()) p.seco("Mochila", ox + m.slots.get(m.iniJog).x, oy + m.slots.get(m.iniJog).y - 11, Pincel.SUAVE);
-        if (fechar(u)) return;
-        for (Peca q : m.pecas) peca(u, q); trocarCampo(u); slots(u); fimSlots(u);
+        fechar(u); extra(u); for (Peca q : m.pecas) peca(u, q); trocarCampo(u); slots(u); fimSlots(u);
     }
     /** O "x" de fechar. No celular ele é grande e fica do lado de fora da janela, onde o polegar alcança sem esbarrar nos espaços. */
-    protected boolean fechar(Ui u) {
-        Pincel p = u.p; boolean fora = u.toque && p.W - ox - m.larg >= 28; if (!fora && this instanceof TelaCriativo && !u.toque) return false; float t = fora ? 23 : 14, x = fora ? ox + m.larg + 4 : ox + m.larg - 17, y = fora ? oy : oy + 3; if (u.botao("fecha", "", x, y, t, t, fora ? 0x8A3A34 : 0x3A4660, true)) { voltar(); return true; }
-        float a = x + t * 0.3f, b = y + t * 0.3f, c = t * 0.4f, g = fora ? 2.2f : 1.4f; p.linha(a, b, a + c, b + c, g, 0xFFFFFF, 255); p.linha(a + c, b, a, b + c, g, 0xFFFFFF, 255); return false;
+    protected void fechar(Ui u) {
+        Pincel p = u.p; boolean fora = u.toque && p.W - ox - m.larg >= 28; if (!fora && this instanceof TelaCriativo && !u.toque) return; float t = fora ? 23 : 14, x = fora ? ox + m.larg + 4 : ox + m.larg - 17, y = fora ? oy : oy + 3; if (u.botao("fecha", "", x, y, t, t, fora ? 0x8A3A34 : 0x3A4660, true)) sair();
+        float a = x + t * 0.3f, b = y + t * 0.3f, c = t * 0.4f, g = fora ? 2.2f : 1.4f; p.linha(a, b, a + c, b + c, g, 0xFFFFFF, 255); p.linha(a + c, b, a, b + c, g, 0xFFFFFF, 255);
     }
+    /** Botões a mais ao redor da janela. */
+    protected void extra(Ui u) {}
     private int rot;
     /** O rótulo da mochila só aparece quando nada da máquina ocupa o lugar dele. */
     private boolean rotulo() {
@@ -61,7 +62,7 @@ public class TelaMenu extends Tela {
     /** Cliques, arrastos, toque longo e atalhos sobre os espaços. */
     protected void fimSlots(Ui u) {
         Eu eu = j.cli.eu; if (u.toque) dedos(u); else {
-            if (u.desce && !u.consumiu()) { if (sobre >= 0) { boolean duplo = sobre == ult && u.agora - ultT < 0.28 && eu.cursor != null; if (duplo) j.cli.clique(sobre, 0, Menu.JUNTAR); else if (shift()) j.cli.clique(sobre, 0, Menu.RAPIDO); else { pegouAgora = eu.cursor == null; j.cli.clique(sobre, 0, Menu.NORMAL); } ult = sobre; ultT = u.agora; } else if (fora(u) && eu.cursor != null) j.cli.clique(-1, 0, Menu.NORMAL); else if (fora(u) && eu.cursor == null) { voltar(); return; } }
+            if (u.desce && !u.consumiu()) { if (sobre >= 0) { boolean duplo = sobre == ult && u.agora - ultT < 0.28 && eu.cursor != null; if (duplo) j.cli.clique(sobre, 0, Menu.JUNTAR); else if (shift()) j.cli.clique(sobre, 0, Menu.RAPIDO); else { pegouAgora = eu.cursor == null; j.cli.clique(sobre, 0, Menu.NORMAL); } ult = sobre; ultT = u.agora; } else if (fora(u) && eu.cursor != null) j.cli.clique(-1, 0, Menu.NORMAL); else if (fora(u) && eu.cursor == null) sair(); }
             if (u.desceD) { pintou = sobre; if (sobre >= 0) { if (shift()) j.cli.clique(sobre, 0, Menu.RAPIDO); else j.cli.clique(sobre, 1, Menu.NORMAL); } else if (fora(u) && eu.cursor != null) j.cli.clique(-1, 1, Menu.NORMAL); } else if (u.seguraD) { if (sobre >= 0 && sobre != pintou && eu.cursor != null && pintou >= 0) { pintou = sobre; j.cli.clique(sobre, 1, Menu.NORMAL); } } else pintou = -1; if (u.desceM && sobre >= 0) j.cli.clique(sobre, 0, Menu.CLONAR);
             if (u.segura && shift() && sobre >= 0 && sobre != ult && eu.cursor == null) { ult = sobre; j.cli.clique(sobre, 0, Menu.RAPIDO); }
         }
@@ -117,13 +118,15 @@ public class TelaMenu extends Tela {
         @Override public float larguraMin() { return 260; } @Override public float alturaMin() { return 176; }
         private void juntar() { String c = aba + "|" + busca; if (c.equals(chave)) return; chave = c; lista.clear(); rolo.topo(); String[] t = Dicas.simples(busca).trim().split("\\s+"); for (Item i : com.triolevelup.sementerra.item.Items.ALL) if (i.aba >= 0 && (busca.isEmpty() ? i.aba == aba : Dicas.acha(i, t))) lista.add(new ItemStack(i, 1)); }
         @Override public void desenhar(Ui u) {
-            if (mochila) { super.desenhar(u); if (u.icone("volta", Icones.LIVRO, ox - 22, oy, 18, "Todos os itens", false)) mochila = false; return; }
-            Pincel p = u.p; Eu eu = j.cli.eu; dica = null; juntar(); int abas = com.triolevelup.sementerra.block.Blocks.ABAS.length; col = Mth.clamp((int) ((p.W - (u.toque ? 76 : 40)) / 18), 9, 16); float w = Math.max(col * 18 + 16, 178), h = Math.min(p.H - 8, 230); ox = (int) ((p.W - w) / 2); oy = (int) ((p.H - h) / 2); m.larg = (int) w; m.alt = (int) h; p.painel(ox, oy, w, h); if (fechar(u)) return;
+            if (mochila) { super.desenhar(u); if (todos) todos = mochila = false; return; }
+            Pincel p = u.p; Eu eu = j.cli.eu; dica = null; juntar(); int abas = com.triolevelup.sementerra.block.Blocks.ABAS.length; col = Mth.clamp((int) ((p.W - (u.toque ? 76 : 40)) / 18), 9, 16); float w = Math.max(col * 18 + 16, 178), h = Math.min(p.H - 8, 230); ox = (int) ((p.W - w) / 2); oy = (int) ((p.H - h) / 2); m.larg = (int) w; m.alt = (int) h; p.painel(ox, oy, w, h); fechar(u);
             float tw = (w - 10) / (abas + 1); for (int i = 0; i <= abas; i++) { float x = ox + 5 + i * tw, y = oy + 4; boolean at = i < abas && i == aba && busca.isEmpty(), em = u.sobre(x, y, tw - 1, 19); p.ret(x, y, tw - 1, 19, at ? 0x4A7A3A : em ? 0x46506A : 0x1C212D); if (at) p.ret(x, y + 18, tw - 1, 1, 0x9AE070); if (i < abas) { Item it = com.triolevelup.sementerra.item.Items.achar(AMOSTRA[i]); if (it != null) p.item(new ItemStack(it, 1), x + (tw - 1) / 2 - Math.min(8, tw / 2 - 1), y + 9.5f - Math.min(8, tw / 2 - 1), Math.min(16, tw - 2), 255); } else p.tile(Icones.PESSOA, x + (tw - 1) / 2 - 7, y + 2, 14, 14, 0xFFFFFF, 255); if (em) u.dica = i < abas ? com.triolevelup.sementerra.block.Blocks.ABAS[i] : "Mochila e armadura"; if (u.clicou("aba" + i, x, y, tw - 1, 19)) { u.clique.run(); if (i < abas) { aba = i; busca = ""; u.foco(""); } else { mochila = true; m.larg = 176; m.alt = 166; return; } } }
             p.texto(busca.isEmpty() ? com.triolevelup.sementerra.block.Blocks.ABAS[aba] : lista.size() + " achados", ox + 8, oy + 30, Pincel.TXT); busca = u.campo("cria", busca, "Buscar entre " + com.triolevelup.sementerra.item.Items.ALL.size() + " itens", ox + w - 128, oy + 26, 122, 14, 30);
             gx = ox + (w - 4 - col * 18) / 2; gy = oy + 44; gh = h - 44 - 28; int ls = (lista.size() + col - 1) / col; float y0 = u.rolar(rolo, ox + 4, gy, w - 7, gh, ls * 18 + 2); for (int i = 0; i < lista.size(); i++) { float x = gx + 1 + i % col * 18, y = y0 + 1 + i / col * 18; if (y + 18 < gy || y > gy + gh) continue; ItemStack s = lista.get(i); boolean em = u.sobre(x - 1, y - 1, 18, 18); p.ret(x - 1, y - 1, 17, 17, em ? 0x46506A : 0x1A1E29); p.pilha(s, x, y); if (em && eu.cursor == null) dica = s; if (em && u.desceD) j.cli.criar(-1, s.copy(1)); if (em && u.desceM) j.cli.criar(-1, s.copy(s.max())); if (u.clicou("c" + i, x - 1, y - 1, 18, 18)) pegar(eu, s, u); } u.rolou(); u.fimRolagem(); if (lista.isEmpty()) p.centro("Nada encontrado", ox + w / 2, gy + gh / 2, Pincel.SUAVE);
             if (u.icone("lixo", Icones.LIXO, ox + w - 26, oy + h - 23, 18, "Solte aqui para apagar\n(Shift: esvaziar a barra)", false)) { if (eu.cursor != null) j.cli.criar(-1, null); else if (super.shift()) for (int i = 0; i < 9; i++) j.cli.criar(i, null); } slots(u); fimSlots(u);
         }
+        /** Volta da mochila para a lista de itens. Fica à direita, porque à esquerda está o painel de receitas. */
+        private boolean todos; @Override protected void extra(Ui u) { boolean fora = u.p.W - ox - m.larg >= 28; if (u.icone("volta", Icones.LIVRO, ox + m.larg + (fora ? 4 : u.toque ? -34 : -17), oy + (fora ? u.toque ? 27 : 0 : 3), fora ? u.toque ? 23 : 18 : 14, "Todos os itens", false)) todos = true; }
         private void pegar(Eu eu, ItemStack s, Ui u) {
             if (eu.cursor != null && !eu.cursor.igual(s)) { j.cli.criar(-1, null); if (!u.toque) return; } if (u.toque || super.shift()) { int v = -1; for (int i = 0; i < 9 && v < 0; i++) if (eu.inv.get(i) != null && eu.inv.get(i).igual(s) && eu.inv.get(i).n < s.max()) v = i; for (int i = 0; i < 9 && v < 0; i++) if (eu.inv.get(i) == null) v = i; if (v < 0) v = eu.mao; j.cli.criar(v, s.copy(s.max())); u.clique.run(); return; } j.cli.criar(-1, s.copy(s.max()));
         }

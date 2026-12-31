@@ -24,6 +24,14 @@ final class Dedao {
     private final ArrayDeque<double[]> avisos = new ArrayDeque<double[]>(); private final Map<String, int[]> porTela = new TreeMap<String, int[]>(); private final TreeSet<String> botoes = new TreeSet<String>(); private final List<String> maqs = Cenas.comTela(); private String abrindo; private final long ate = System.nanoTime() + Long.getLong("dedao", 40) * 1000000000L;
     Dedao(Filma j, int total, long semente) { this.j = j; this.total = total; r = new Random(semente); java.util.Collections.shuffle(maqs, r); }
 
+    /** Botões cobertos: quem se desenha antes fica com o toque, então o que aparece por cima dele não funciona. Vale para qualquer tela aberta por um roteiro. */
+    private static final TreeSet<String> cobertos = new TreeSet<String>(); private static int ultimos;
+    static void cobertos(Filma j) {
+        Tela t = j.tela(); if (t == null || j.ui.registro == null) return; List<Object[]> l = new ArrayList<Object[]>(); int h = t.hashCode(); for (Object[] q : j.ui.registro) { String s = (String) q[0]; if ((s.startsWith("$") || s.startsWith("=")) && (Boolean) q[5]) { l.add(q); h = h * 31 + s.hashCode() + Math.round((Float) q[1] * 7 + (Float) q[2] * 13); } } if (h == ultimos) return; ultimos = h;
+        for (int b = 1; b < l.size(); b++) for (int a = 0; a < b; a++) { Object[] A = l.get(a), B = l.get(b); if (A[0].equals(B[0])) continue; float lx = Math.min((Float) A[1] + (Float) A[3] / 2, (Float) B[1] + (Float) B[3] / 2) - Math.max((Float) A[1] - (Float) A[3] / 2, (Float) B[1] - (Float) B[3] / 2), ly = Math.min((Float) A[2] + (Float) A[4] / 2, (Float) B[2] + (Float) B[4] / 2) - Math.max((Float) A[2] - (Float) A[4] / 2, (Float) B[2] - (Float) B[4] / 2); if (lx <= 0.6f || ly <= 0.6f) continue; int parte = Math.round(lx * ly * 100 / ((Float) B[3] * (Float) B[4])); if (parte < 4) continue;
+            String s = t.getClass().getSimpleName() + ": " + nome2(B) + " coberto por " + nome2(A); if (cobertos.add(s)) System.out.println("COBERTO " + s + " em " + parte + "% (" + Math.round(j.p.W) + "x" + Math.round(j.p.H) + ")"); }
+    }
+    private static String nome2(Object[] q) { return ((String) q[0]).replaceAll("^(.[a-z]+|=)\\d.*", "$1#"); }
     /** Quanto dura o próximo quadro, em ms. */
     double quadroMs() { double d = 9 + r.nextDouble() * (r.nextInt(8) == 0 ? 61 : 26); hora += d; return d; }
     private void tecla(int k) { j.keyDown(k); j.keyUp(k); }

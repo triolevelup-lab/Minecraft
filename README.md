@@ -259,10 +259,11 @@ partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas
 | Mundos antigos | Um mundo salvo na versão 1.0, com máquinas e itens, aberto na 1.1 sem perder nada |
 | Arquivo `.jar` | Jogado com mouse e teclado no Linux: criar mundo, construir, fabricar, salvar, fechar à força e voltar |
 | Windows | Instalador e programa abertos no Wine, que imita o Windows |
-| Android | O APK rodando no sistema do Android 9, com toque e controle simulados, sem celular de verdade |
+| Android | O APK num Android 14 completo, em máquina virtual: instalar, atualizar por cima sem perder o mundo e jogar com o dedo. A versão 1.1.1 também foi instalada e jogada em um celular de verdade |
+| Toques | Um dedo simulado, que escorrega e toca fora do centro, em todas as telas: cada toque precisa virar um clique, mesmo com o aparelho travando |
 | Rede | PC e Android no mesmo mundo, cada um na vez de anfitrião, cada um com seu endereço numa rede simulada |
 
-Ainda falta testar em celular de verdade, em Windows de verdade, em Mac, com um controle físico e com placa de vídeo. Os
+Ainda falta testar em outros celulares, em Windows de verdade, em Mac e com um controle físico. Quase todos os
 testes foram feitos em um servidor, sem placa de vídeo nem som, então a velocidade no seu aparelho e o volume dos sons
 são as partes menos conferidas. Se a imagem ficar lenta, o jogo diminui os efeitos sozinho; dá para ajustar tudo em
 **Opções**.

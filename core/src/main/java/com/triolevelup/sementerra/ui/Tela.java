@@ -14,6 +14,9 @@ public abstract class Tela {
     public abstract void desenhar(Ui u);
     /** Esc ou botão voltar. */
     public void voltar() { j.fechar(this); }
+    /** O botão de voltar da própria tela: ela termina de se desenhar e só então fecha, para não piscar vazia. */
+    protected final void sair() { sai = true; } private boolean sai;
+    public final void fimQuadro() { if (sai) { sai = false; voltar(); } }
     /** Tecla apertada; devolve true se usou. */
     public boolean tecla(int k) { return false; }
     /** LB/RB no controle: aba ou página vizinha. */

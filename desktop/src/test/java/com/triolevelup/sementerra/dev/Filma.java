@@ -62,6 +62,7 @@ public final class Filma extends Jogo {
     void proximo() { i++; fase = 0; passoIni = relogio; }
     @Override public void render() {
         if (dedao != null) { long n = (long) (dedao.quadroMs() * 1e6); falso += n; sobra += n; if (srv != null) while (sobra >= 50000000L) { sobra -= 50000000L; srv.turbo++; } dedao.avisar(); } boolean gravando = rec != null && !rec.cheio(); if (rec != null) { falso += 1000000000L / FPS; rec.antes(srv); } if (gravando && par != null) par.antes(); if (turma != null) turma.quadro(agora() / 1e9); super.render(); if (gravando) { rec.quadro(audio, cena); if (par != null) par.depois(); } if (ui != null && ui.registro == null) ui.registro = new ArrayList<Object[]>(); if ((System.nanoTime() - t0) / 1e9 > Double.parseDouble(System.getProperty("limite", "110"))) { System.out.println("tempo esgotado em " + a[i]); System.exit(2); } if (i >= a.length) { Gdx.app.exit(); return; }
+        Dedao.cobertos(this);
         for (int de = -1; i < a.length && i != de && (de < 0 || a[de].matches("(grava|cam|camS|orbita|segue|livre|campo|visao):?.*")); ) { de = i; executa(); }
     }
     /** Um passo do roteiro. */

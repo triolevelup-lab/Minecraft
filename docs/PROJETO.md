@@ -135,6 +135,10 @@ As telas são imediatas: a cada quadro, cada uma chama `u.botao(...)` e recebe a
 - No toque há folga: encostar até 8 pontos ao lado de um botão vale, escorregar um pouco ao soltar também. Só rolar a
   lista ou sair bem para fora desiste do clique.
 - O teclado do celular só se recolhe quando o dedo sai, para o botão não fugir de baixo dele.
+- Dois botões não podem se sobrepor: quem se desenha antes fica com o toque, mesmo que o outro apareça por cima. Os
+  roteiros do `Filma` avisam quando isso acontece (`COBERTO`).
+- O botão de fechar da própria tela chama `sair()`, que espera o quadro terminar. Fechar no meio do desenho faz a janela
+  piscar vazia.
 
 ## Como acrescentar
 
