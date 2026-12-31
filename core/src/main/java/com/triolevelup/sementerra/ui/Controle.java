@@ -42,7 +42,7 @@ public final class Controle {
     private static boolean piloto(Eu eu) { return eu.montaria instanceof Veiculo && ((Veiculo) eu.montaria).piloto() == eu; }
     public void jogar(Controles c, float dt) {
         ultima = null; Eu eu = j.cli.eu; boolean dirige = piloto(eu), voa = eu.voando || eu.espectador() || dirige && ((Veiculo) eu.montaria).voa(); if (eixo[0] != 0 || eixo[1] != 0) { c.lado = eixo[0]; c.frente = -eixo[1]; } if (dirige && Math.abs(eixo[5] - eixo[4]) > 0.06f) c.frente = eixo[5] - eixo[4];
-        if (apertou(L3)) correndo = !correndo; if (c.frente < 0.35f) correndo = false; c.correr |= correndo; c.pulo |= b[A]; if (apertou(A)) c.cliquePulo++;
+        if (apertou(L3)) correndo = !correndo; if (c.frente < 0.35f) correndo = false; c.correr |= correndo; c.pulo |= b[A]; if (apertou(A)) c.cliquePulo++; if (eu.dormindo > 0) { if (apertou(B)) c.cliquePulo++; agachado = false; return; }
         if (voa || eu.montaria != null) agachado = false; if (voa) c.agachar |= b[B]; else if (eu.montaria != null) { if (apertou(B)) { j.cli.desmontar(); return; } } else { if (apertou(B)) agachado = !agachado; c.agachar |= agachado; } if (apertou(R3)) { if (eu.montaria != null) { j.cli.desmontar(); return; } j.fazer(Opcoes.PEGA); }
         if (!dirige) { if (apertou(RT)) c.cliqueAtaque++; if (apertou(LT)) c.cliqueUso++; c.atacar |= b[RT]; c.usar |= b[LT]; }
         int d = (b[RB] ? 1 : 0) - (b[LB] ? 1 : 0); if (d != repBarra) { repBarra = d; esperaBarra = 0.34f; if (d != 0) barra(eu, d); } else if (d != 0 && (esperaBarra -= dt) <= 0) { esperaBarra = 0.1f; barra(eu, d); }

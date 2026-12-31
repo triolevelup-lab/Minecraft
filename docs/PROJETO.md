@@ -134,7 +134,10 @@ As telas são imediatas: a cada quadro, cada uma chama `u.botao(...)` e recebe a
   o aviso chegar, e o botão acende sem funcionar. Foi o defeito das versões até a 1.1.1.
 - No toque há folga: encostar até 8 pontos ao lado de um botão vale, escorregar um pouco ao soltar também. Só rolar a
   lista ou sair bem para fora desiste do clique.
-- O teclado do celular só se recolhe quando o dedo sai, para o botão não fugir de baixo dele.
+- O teclado do celular só se recolhe quando o dedo sai, para o botão não fugir de baixo dele, e não se recolhe ao rolar uma lista.
+- No mundo, quem manda é o `Toque`. O jogo só olha os controles 20 vezes por segundo, então um toque rápido vira um contador
+  (`cliquePulo`, `cliqueAtaque`, `cliqueUso`) e espera a vez dele. Os toques no chão entram numa fila com a direção **e a criatura**
+  em que o dedo encostou: ela pode andar antes de o dedo soltar e o golpe continua sendo dela.
 - Dois botões não podem se sobrepor: quem se desenha antes fica com o toque, mesmo que o outro apareça por cima. Os
   roteiros do `Filma` avisam quando isso acontece (`COBERTO`).
 - O botão de fechar da própria tela chama `sair()`, que espera o quadro terminar. Fechar no meio do desenho faz a janela
@@ -174,7 +177,7 @@ As ferramentas ficam em `desktop/src/test/java/com/triolevelup/sementerra/dev/`:
 | `Foto`, `Iso`, `Mapa`, `Distancia` | Vistas do mundo, mapas e conferência do horizonte |
 | `Gravador`, `Desfile`, `Turma`, `Par` | Câmera de cinema do `Filma`: grava quadro a quadro, com bichos em fila, amigos e dois aparelhos ao mesmo tempo |
 | `TesteToque` | Milhares de toques de gente contra os botões, com quadros rápidos, lentos e travando |
-| `Dedao` | Dedo de gente nas telas de verdade: toca em cada botão fora do centro, escorregando, e confere se cada toque virou um clique (`Filma … dedao:toques:semente`) |
+| `Dedao` | Dedo de gente nas telas de verdade: toca em cada botão fora do centro, escorregando, e confere se cada toque virou um clique (`Filma … dedao:toques:semente`; com `-Dbichos=true`, só monstros andando) |
 | `Bagunca` | Jogador bagunceiro: pega cada item do jogo, usa no chão, no ar e nos bichos, mexe em toda tela que abre e diz qual deles quebrou algo |
 | `Toca`, `Ilha` | Gravam uma música do jogo e montam o trailer, com cortes no compasso e letreiros do próprio jogo |
 | `Bichos`, `Folha`, `Icone` | Folhas de criaturas e texturas, ícone do programa |

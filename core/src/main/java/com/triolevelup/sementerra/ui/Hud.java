@@ -56,7 +56,7 @@ public final class Hud {
     private void bordas(Pincel p, Cliente c, Eu eu, float alfa) {
         if (eu.ferido > 0) moldura(p, 0xC01010, (eu.ferido - alfa) / 10f * 0.42f); if (!eu.criativo() && eu.vida > 0 && eu.vida <= 6) moldura(p, 0x900008, (0.22f + 0.12f * Mth.sin((float) j.relogio * 5)) * (7 - eu.vida) / 6); if (eu.tem(Fx.GELO)) moldura(p, 0xC8E8FF, 0.45f); if (eu.fogo > 0) moldura(p, 0xFF8010, 0.35f + 0.08f * Mth.sin((float) j.relogio * 13)); if (eu.tem(Fx.VENENO)) moldura(p, 0x409020, 0.18f);
         float v = Mth.lerp(c.veuAnt, c.veu, alfa); if (v > 0) { p.ret(0, 0, p.W, p.H, 0x5A20A8, (int) (v * 190)); for (int i = 0; i < 26; i++) { float a = i * 2.39996f + (float) j.relogio * (1.2f + v * 2), r = (i + Mth.frac((float) j.relogio * 0.7f)) / 26f * p.W * 0.6f; float t = 3 + r * 0.05f; p.ret(p.W / 2 + Mth.cos(a) * r - t / 2, p.H / 2 + Mth.sin(a) * r * 0.7f - t / 2, t, t, i % 2 == 0 ? 0xC080FF : 0x8040E0, (int) (v * 170)); } }
-        if (eu.dormindo > 0) p.ret(0, 0, p.W, p.H, c.sonhando ? 0x2A1048 : 0x04040C, Math.min(225, eu.dormindo * 3));
+        if (eu.dormindo > 0) { p.ret(0, 0, p.W, p.H, c.sonhando ? 0x2A1048 : 0x04040C, Math.min(225, eu.dormindo * 3)); if (eu.dormindo > 8 && !j.ui.toque && !j.controle.usado) p.centro("§e" + com.triolevelup.sementerra.Opcoes.nomeTecla(j.op.tecla[com.triolevelup.sementerra.Opcoes.AGACHA]) + "§f para levantar", p.W / 2, p.H - 54, 0xFFFFFF); }
     }
 
     /** Nomes e corações sobre jogadores, bichos batizados e chefes. */

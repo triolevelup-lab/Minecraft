@@ -5,7 +5,10 @@ import com.triolevelup.sementerra.block.Block;
 import com.triolevelup.sementerra.block.Blocks;
 import com.triolevelup.sementerra.entity.Entity;
 import com.triolevelup.sementerra.entity.Fx;
+import com.triolevelup.sementerra.entity.Living;
+import com.triolevelup.sementerra.entity.Mob;
 import com.triolevelup.sementerra.entity.Player;
+import com.triolevelup.sementerra.entity.Species;
 import com.triolevelup.sementerra.item.Colocar;
 import com.triolevelup.sementerra.item.Item;
 import com.triolevelup.sementerra.item.ItemStack;
@@ -43,13 +46,14 @@ public final class Eu extends Player {
     }
 
     private void controle() {
-        boolean preso = dormindo > 0; andaF = preso ? 0 : ct.frente; andaL = preso ? 0 : ct.lado; pulo = ct.pulo && !preso; agachado = ct.agachar && !espectador() && !preso && !voando; if (agachado != quisAgachar && !agachado && montaria == null && !voando && !w.livre(x - 0.3, y + 1.4, z - 0.3, x + 0.3, y + 1.8, z + 0.3)) agachado = true; quisAgachar = agachado; alt = agachado || planando ? planando ? 0.7f : 1.5f : 1.8f;
+        boolean preso = dormindo > 0; if (preso) { dormindo++; if (ct.cliquePulo > 0 || ct.agachar && dormindo > 9) cli.levantar(); ct.cliquePulo = 0; } andaF = preso ? 0 : ct.frente; andaL = preso ? 0 : ct.lado; pulo = ct.pulo && !preso; agachado = ct.agachar && !espectador() && !preso && !voando; if (agachado != quisAgachar && !agachado && montaria == null && !voando && !w.livre(x - 0.3, y + 1.4, z - 0.3, x + 0.3, y + 1.8, z + 0.3)) agachado = true; quisAgachar = agachado; alt = agachado || planando ? planando ? 0.7f : 1.5f : 1.8f;
         boolean frente = andaF > 0.7f; if (duploFrente > 0) duploFrente--; if (frente && !andava) { if (duploFrente > 0) correndo = true; else duploFrente = 7; } andava = frente; if (ct.correr && frente) correndo = true; if (!frente || agachado || colH && !naAgua && !voando || usando > 0 || fome <= 6 && modo == SOBREVIVENCIA || tem(Fx.CEGUEIRA)) correndo = false;
-        boolean novo = pulo && !pulava; pulava = pulo; if (ct.cliquePulo > 0) { novo = true; ct.cliquePulo = 0; } if (duploPulo > 0) duploPulo--; if (impulso > 0) impulso--;
+        boolean novo = pulo && !pulava; pulava = pulo; if (ct.cliquePulo > 0) { novo = true; ct.cliquePulo = 0; guardaPulo = 5; } if (duploPulo > 0) duploPulo--; if (impulso > 0) impulso--;
         if (novo) { if ((modo == CRIATIVO || tem(Fx.VOO)) && montaria == null) { if (duploPulo > 0) { voando = !voando; duploPulo = 0; if (voando) vy = 0; } else duploPulo = 7; } Item p = armadura[2] == null ? null : armadura[2].item; if (!voando && !noChao && montaria == null && p != null && !naAgua) { boolean a = p.key.equals("asas_estelares"); if (a || p.key.equals("planador")) { if (!planando) { planando = true; } else if (a && impulso == 0) { impulso = 40; float c = Mth.cos(pitch * Mth.RAD); vx += Mth.sin(yaw * Mth.RAD) * c * 0.9; vy += -Mth.sin(pitch * Mth.RAD) * 0.9 + 0.1; vz -= Mth.cos(yaw * Mth.RAD) * c * 0.9; cli.palco.som(Som.ASA, x, y + 1, z, 0.8f, 1); } } } }
+        if (voando || planando || preso) guardaPulo = 0; else if (guardaPulo > 0 && (--guardaPulo == 4 || noChao)) { pulo = true; if (noChao) guardaPulo = 0; }
         if (espectador()) { voando = true; semColisao = true; } else semColisao = false; if (planando && (noChao || naAgua || montaria != null || armadura[2] == null)) planando = false; if (voando && !espectador() && (noChao || modo == SOBREVIVENCIA && !tem(Fx.VOO))) voando = false;
     }
-    private boolean quisAgachar;
+    private boolean quisAgachar; /** Um toque no botão de pular vale mesmo que dure menos que um passo do jogo, ou que venha um instante antes de tocar o chão. */ private int guardaPulo;
 
     private void andarNormal() {
         velocidade = 0.1f * (correndo ? 1.3f : 1) * (agachado && noChao ? 0.35f : 1) * (usando > 0 && !naAgua ? 0.4f : 1); if (esperaPulo > 0) esperaPulo--; if (!pulo) esperaPulo = 0; boolean ch = noChao, teia = naTeia;
@@ -77,15 +81,22 @@ public final class Eu extends Player {
     /** Direção da mira: a do olhar ou a do dedo. */
     public double[] direcao() { if (ct.raioLivre) return new double[]{ct.rx, ct.ry, ct.rz}; float c = Mth.cos(pitch * Mth.RAD); return new double[]{Mth.sin(yaw * Mth.RAD) * c, -Mth.sin(pitch * Mth.RAD), -Mth.cos(yaw * Mth.RAD) * c}; }
     public void mirar() {
-        double[] d = direcao(); double ex = x, ey = y + olhos(), ez = z; World.Raio m = w.raio(ex, ey, ez, d[0], d[1], d[2], alcance(), false); double max = m == null ? alcance() : m.dist, lim = alcanceGolpe(); Entity a = null; double md = 1e9; World.Raio mr = null; double[] v = new double[6];
-        for (int i = 0; i < w.entidades.size(); i++) { Entity e = w.entidades.get(i); if (e.porPartes() && !e.morta) { World.Raio q = e.acerta(ex, ey, ez, d[0], d[1], d[2]); if (q != null && q.dist <= max && q.dist <= Math.max(lim, 4.4) && q.dist < md) { md = q.dist; a = e; mr = q; } continue; } if (e == this || e == montaria || e.montaria == this || !e.clicavel() || e.morta || e.dist2(this) > 900 || e instanceof Player && ((Player) e).espectador()) continue; double r = e.larg / 2 + 0.08; v[0] = -r; v[1] = -0.05; v[2] = -r; v[3] = r; v[4] = e.alt + 0.08; v[5] = r; World.Raio q = World.caixa(ex, ey, ez, d[0], d[1], d[2], v, 0, e.x, e.y, e.z); if (q == null || q.dist > max || q.dist > Math.max(lim, 4.4) || q.dist >= md) continue; md = q.dist; a = e; mr = q; }
-        if (a != null) { mr.ent = a; m = mr; } mira = m;
+        World.Raio m = busca(direcao(), false); Living a = ct.alvo; if (a != null && (m == null || m.ent != a)) { World.Raio q = new World.Raio(); double r = a.larg / 2, ey = y + olhos(); q.ent = a; q.px = Mth.clamp(x, a.x - r, a.x + r); q.py = Mth.clamp(ey, a.y, a.y + a.alt); q.pz = Mth.clamp(z, a.z - r, a.z + r); q.dist = Math.sqrt(Mth.sq(q.px - x) + Mth.sq(q.py - ey) + Mth.sq(q.pz - z)); if (!a.morta && a.w == w && q.dist <= Math.max(alcanceGolpe(), 4.4) + 0.3) m = q; }
+        mira = m;
+    }
+    /** A criatura debaixo do dedo. Dedo é gordo: um monstro vale até quando o toque cai um pouco ao lado dele. */
+    public Living sob(float rx, float ry, float rz) { double[] d = {rx, ry, rz}; World.Raio m = busca(d, false); if (m == null || m.ent == null) m = busca(d, true); return m != null && m.ent instanceof Living ? (Living) m.ent : null; }
+    /** O que está na direção d. "folga" procura só monstros, com uma margem que cresce com a distância. */
+    private World.Raio busca(double[] d, boolean folga) {
+        double ex = x, ey = y + olhos(), ez = z; World.Raio m = w.raio(ex, ey, ez, d[0], d[1], d[2], alcance(), false); double max = m == null ? alcance() : m.dist, lim = alcanceGolpe(); Entity a = null; double md = 1e9; World.Raio mr = null; double[] v = new double[6];
+        for (int i = 0; i < w.entidades.size(); i++) { Entity e = w.entidades.get(i); if (e.porPartes() && !e.morta) { World.Raio q = e.acerta(ex, ey, ez, d[0], d[1], d[2]); if (q != null && q.dist <= max && q.dist <= Math.max(lim, 4.4) && q.dist < md) { md = q.dist; a = e; mr = q; } continue; } if (e == this || e == montaria || e.montaria == this || !e.clicavel() || e.morta || e.dist2(this) > 900 || e instanceof Player && ((Player) e).espectador() || folga && !(e instanceof Mob && ((Mob) e).indole == Species.HOSTIL)) continue; double g = folga ? Math.sqrt(e.dist2(this)) * 0.055 : 0, r = e.larg / 2 + 0.08 + g; v[0] = -r; v[1] = -0.05 - g; v[2] = -r; v[3] = r; v[4] = e.alt + 0.08 + g; v[5] = r; World.Raio q = World.caixa(ex, ey, ez, d[0], d[1], d[2], v, 0, e.x, e.y, e.z); if (q == null || q.dist > max || q.dist > Math.max(lim, 4.4) || q.dist >= md) continue; md = q.dist; a = e; mr = q; }
+        if (a != null) { mr.ent = a; m = mr; } return m;
     }
 
     private void acoes() {
         if (esperaUso > 0) esperaUso--; if (esperaCava > 0) esperaCava--; if (dormindo > 0) { ct.cliqueAtaque = ct.cliqueUso = 0; return; }
         if (ct.cliqueAtaque > 0) { ct.cliqueAtaque = 0; if (usando == 0) clicou(); } else if (ct.atacar && usando == 0) { if (mira != null && mira.ent == null) cavar(); else desistir(); } else desistir();
-        if (ct.cliqueUso > 0) { ct.cliqueUso = 0; usar(); } else if (ct.usar && esperaUso == 0 && usando == 0) usar();
+        if (ct.cliqueUso > 0) { ct.cliqueUso = 0; usar(); } else if (ct.usar && esperaUso == 0 && usando == 0) usar(); ct.alvo = null;
         if (usando > 0) { usando++; ItemStack st = comeSeg ? segunda.get(0) : naMao(); if (st == null && !bloqueando) usando = 0; else if (!ct.usar) { cli.manda(Conn.msg(Msg.PARA)); usando = 0; bloqueando = false; } else if (!bloqueando && !st.item.aoSoltar && usando >= st.item.duracao + 1) { usando = 0; esperaUso = 4; } }
     }
     private boolean comeSeg;

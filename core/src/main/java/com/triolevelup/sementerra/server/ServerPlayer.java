@@ -110,7 +110,7 @@ public final class ServerPlayer extends Player {
                 double dy = Y - y, q = dist2(X, Y, Z); if (q > 400) { irPara(x, y, z); return; } vx = X - x; vy = dy; vz = Z - z; double h = Math.sqrt(vx * vx + vz * vz); if (h > 0.01) { if (naAgua) cansar((float) h * 0.01f); else if (correndo) cansar((float) h * 0.1f); }
                 x = X; y = Y; z = Z; if ((f & 1) != 0) { if (dy < 0) queda -= dy; if (queda > 0 && !voando) caiu(queda, w.bloco(bx(), Mth.floor(y - 0.2), bz())); queda = 0; noChao = true; } else { if (dy < 0 && !voando) queda -= dy; else if (dy > 0.0001) { if (noChao && dy > 0.1) cansar(correndo ? 0.2f : 0.05f); queda = 0; } noChao = false; } if (voando || naAgua || jato > 0 || planando && dy > -0.6) queda = 0; return;
             }
-            case Msg.ENTRADA: andaF = Mth.clamp(b.f(), -1, 1); andaL = Mth.clamp(b.f(), -1, 1); { int f = b.b(); pulo = (f & 1) != 0; agachado = (f & 2) != 0; correndo = (f & 4) != 0; } yaw = b.f(); pitch = b.f(); return;
+            case Msg.ENTRADA: andaF = Mth.clamp(b.f(), -1, 1); andaL = Mth.clamp(b.f(), -1, 1); { int f = b.b(); pulo = (f & 1) != 0; agachado = (f & 2) != 0; correndo = (f & 4) != 0; } yaw = b.f(); pitch = b.f(); if (agachado && dormindo > 0) { agachado = false; dormindo = 0; } return;
             case Msg.CAVA: cavar(b.b(), b.i(), b.ub(), b.i(), b.b()); return;
             case Msg.USA: usarBloco(b.i(), b.ub(), b.i(), b.b(), b.ub() / 255f, b.ub() / 255f, b.ub() / 255f); return;
             case Msg.USA_AR: yaw = b.f(); pitch = b.f(); usarAr(); return;

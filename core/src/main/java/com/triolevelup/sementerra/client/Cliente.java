@@ -87,7 +87,7 @@ public final class Cliente {
             case Msg.SOM: palco.som(b.us(), b.f(), b.f(), b.f(), b.f(), b.f()); return;
             case Msg.FX: palco.fx(b.b(), b.f(), b.f(), b.f(), b.us(), b.f(), b.f(), b.i()); return;
             case Msg.HORA: { long a = b.l(), h = b.l(); float ch = b.f(), tr = b.f(); dificuldade = b.b(); if (w != null) { w.tempo = a; w.hora = h; w.chuva = ch; w.trovao = tr; } return; }
-            case Msg.STATUS: { float v = eu.vida; eu.vida = b.f(); eu.vidaMax = b.f(); eu.absorcao = b.f(); eu.fome = b.b(); eu.sat = b.f(); eu.ar = b.s(); eu.xpNivel = b.vi(); eu.xp = b.f(); eu.mana = b.f(); eu.manaMax = b.f(); int m = b.b(), f = b.b(), mao = b.b(); if (m != eu.modo) { eu.modo = m; if (m == Player.SOBREVIVENCIA) eu.voando = false; } eu.dormindo = (f & 1) != 0 ? Math.max(1, eu.dormindo + 1) : 0; noVeu = (f & 2) != 0; eu.fogo = (f & 4) != 0 ? 40 : 0; sonhando = (f & 16) != 0; if (eu.vida > 0 && v <= 0) morto = false; return; }
+            case Msg.STATUS: { float v = eu.vida; eu.vida = b.f(); eu.vidaMax = b.f(); eu.absorcao = b.f(); eu.fome = b.b(); eu.sat = b.f(); eu.ar = b.s(); eu.xpNivel = b.vi(); eu.xp = b.f(); eu.mana = b.f(); eu.manaMax = b.f(); int m = b.b(), f = b.b(), mao = b.b(); if (m != eu.modo) { eu.modo = m; if (m == Player.SOBREVIVENCIA) eu.voando = false; } eu.dormindo = (f & 1) != 0 ? Math.max(1, eu.dormindo) : 0; noVeu = (f & 2) != 0; eu.fogo = (f & 4) != 0 ? 40 : 0; sonhando = (f & 16) != 0; if (eu.vida > 0 && v <= 0) morto = false; return; }
             case Msg.INV: { int i = b.b(); ItemStack q = ItemStack.read(b); if (i < 36) eu.inv.it[i] = q; else if (i < 40) eu.armadura[i - 36] = q; else if (i == 40) eu.segunda.it[0] = q; else eu.cursor = q; return; }
             case Msg.MENU: { int id = b.vi(), k = b.b(); Menu m = null; if (k == 0) { BlockEntity e = w.be(b.i(), b.ub(), b.i()); if (e != null) m = e.menu(eu); if (m != null) m.be = e; } else { Data d = Data.read(b); m = Menus.deRede(eu, d); if (m != null) m.rede = d; } if (m == null) { manda(Conn.msg(Msg.FECHA)); return; } m.id = id; eu.menu = m; return; }
             case Msg.SLOT: { int id = b.vi(), s = b.s(); ItemStack q = ItemStack.read(b); if (eu.menu != null && eu.menu.id == id && s < eu.menu.slots.size()) { com.triolevelup.sementerra.menu.Slot l = eu.menu.slots.get(s); if (l.i < l.inv.it.length) l.inv.it[l.i] = q; } return; }
@@ -122,6 +122,8 @@ public final class Cliente {
     public void craftar(int receita, int qtd) { manda(Conn.msg(Msg.CRAFTA).vi(receita).vi(qtd)); }
     public void fecharMenu() { if (eu.menu == null) return; eu.menu = null; eu.cursor = null; manda(Conn.msg(Msg.FECHA)); }
     public void abrirInventario() { manda(Conn.msg(Msg.INVENTARIO)); }
+    /** Sai da cama antes de amanhecer. */
+    void levantar() { manda(Conn.msg(Msg.ENTRADA).f(0).f(0).b(2).f(eu.yaw).f(eu.pitch)); }
     public void falar(String t) { manda(Conn.msg(Msg.CHAT).str(t)); }
     public void renascer() { manda(Conn.msg(Msg.RENASCE)); }
     public void desmontar() { manda(Conn.msg(Msg.DESMONTA)); }

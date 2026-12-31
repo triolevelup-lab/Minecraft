@@ -53,6 +53,7 @@ public final class Teste {
     }
     static void base(final Cliente c) throws Exception { int m;
         System.out.println("— andar"); double x0 = c.eu.x, z0 = c.eu.z; c.eu.ct.frente = 1; c.eu.ct.autoPulo = true; passos(40); c.eu.ct.frente = 0; double d = Math.hypot(c.eu.x - x0, c.eu.z - z0); certo("andou", d > 1, d); passos(5); Player sp = s.jogadores.get(0); certo("servidor concorda com a posição", Math.hypot(sp.x - c.eu.x, sp.z - c.eu.z) < 0.3, sp.x + " " + c.eu.x);
+        passos(6); double y0 = c.eu.y, alto = 0; c.eu.ct.pulo = false; c.eu.ct.cliquePulo = 1; for (int i = 0; i < 14; i++) { passos(1); alto = Math.max(alto, c.eu.y - y0); } certo("toque rápido no botão já pula", alto > 0.9 && Math.abs(c.eu.y - y0) < 0.6, alto);
 
         System.out.println("— cavar e colocar"); c.falar("/hora dia"); c.falar("/dar pa_ferro"); c.falar("/dar picareta_ferro"); c.falar("/dar terra 10"); passos(6); certo("itens recebidos", conta(c, "terra") == 10, conta(c, "terra")); 
         final int bx = c.eu.bx() + 1, bz = c.eu.bz(); final int by = c.w.topo(bx, bz) - 1; olhar(c, bx + 0.5, by + 0.9, bz + 0.5); passos(2); final int id0 = c.w.id(bx, by, bz); System.out.println("    mira " + (c.eu.mira == null ? "nada" : c.eu.mira.x + " " + c.eu.mira.y + " " + c.eu.mira.z + " " + c.w.bloco(c.eu.mira.x, c.eu.mira.y, c.eu.mira.z).key) + " alvo " + bx + " " + by + " " + bz + " " + Blocks.ALL[id0].key);
@@ -75,9 +76,15 @@ public final class Teste {
         System.out.println("— dimensões"); for (int dim : new int[]{1, 2, 3, 4, 5, 6, 107}) { final int dd = dim > 6 ? 100 + dim : dim; if (c.eu.vida <= 0) { c.renascer(); passos(10); } c.falar("/modo criativo"); c.falar("/dimensao " + dim); boolean foi = espera("viagem para " + com.triolevelup.sementerra.world.Dimension.get(dd).nome, 900, () -> c.w.dim.id == dd && c.carregado(2) >= 1); passos(30); System.out.println("    y=" + (int) c.eu.y + " chão=" + c.w.bloco(c.eu.bx(), Mth.floor(c.eu.y - 0.2), c.eu.bz()).key + " " + c.w.bioma(c.eu.bx(), c.eu.bz()).nome + " criaturas=" + c.w.entidades.size() + "  passo " + Math.round(s.ms * 10) / 10f + " ms"); } c.falar("/dimensao 0"); espera("volta para casa", 900, () -> c.w.dim.id == 0 && c.carregado(2) >= 1); c.falar("/modo sobrevivencia"); passos(10);
 
     }
+    /** Deitar, desistir e levantar: numa partida em rede, quem deita sozinho não pode ficar preso na cama até amanhecer. */
+    static void cama(final Cliente c) throws Exception {
+        c.falar("/curar"); passos(4); if (c.morto) { c.renascer(); passos(20); } final int[] onde = {c.eu.bx(), c.eu.by(), c.eu.bz()}; s.tarefas.add(new Runnable() { @Override public void run() { com.triolevelup.sementerra.server.ServerPlayer p = s.jogadores.get(0); for (Entity e : new ArrayList<Entity>(p.w.entidades)) if (e instanceof Mob) e.morta = true; p.deitar(onde[0], onde[1], onde[2], false); } });
+        espera("deitou", 20, () -> c.eu.dormindo > 0); passos(12); c.eu.ct.cliquePulo = 1; espera("levantou quando quis", 10, () -> c.eu.dormindo == 0); certo("e ainda é noite", !s.mundo(0).dia(), s.mundo(0).hora);
+    }
     static void noite(final Cliente c) throws Exception {
         System.out.println("— noite e monstros"); c.falar("/hora noite"); passos(200); c.falar("/curar"); c.falar("/criatura zumbi 2"); final float vv = c.eu.vida; espera("zumbi machuca", 200, () -> c.eu.vida < vv); c.falar("/criatura esqueleto 2"); passos(100); System.out.println("    vida depois: " + c.eu.vida + " morto=" + c.morto + " " + c.motivoMorte); c.falar("/criatura pavio"); passos(100); System.out.println("    vida depois do pavio: " + c.eu.vida + " morto=" + c.morto + " " + c.motivoMorte); if (c.morto) { c.renascer(); passos(40); certo("renasceu", c.eu.vida > 0, c.eu.vida + " y=" + c.eu.y); } c.falar("/modo criativo"); passos(3); int hs = 0; for (Entity q : s.mundo(0).entidades) if (q instanceof Mob && ((Mob) q).indole == com.triolevelup.sementerra.entity.Species.HOSTIL) hs++; System.out.println("    hostis: " + hs + "  entidades " + s.mundo(0).entidades.size() + "  vida " + c.eu.vida + "  passo " + s.ms + " ms  " + s.resumo());
 
+        cama(c);
     }
     static void copiar(File a, File b) throws Exception { if (a.isDirectory()) { b.mkdirs(); for (File q : a.listFiles()) copiar(q, new File(b, q.getName())); return; } java.io.FileInputStream i = new java.io.FileInputStream(a); java.io.FileOutputStream o = new java.io.FileOutputStream(b); try { byte[] m = new byte[65536]; for (int n; (n = i.read(m)) > 0; ) o.write(m, 0, n); } finally { i.close(); o.close(); } }
     /** O sistema mata o jogo com material na grade e um item preso ao cursor: nada pode sumir. */

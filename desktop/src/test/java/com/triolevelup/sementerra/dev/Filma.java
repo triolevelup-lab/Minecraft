@@ -81,6 +81,7 @@ public final class Filma extends Jogo {
         else if (q[0].equals("gente")) { int n = 0; if (cli != null && cli.w != null) for (com.triolevelup.sementerra.entity.Entity e : cli.w.entidades) if (e instanceof com.triolevelup.sementerra.entity.Player) n++; if (n >= Integer.parseInt(arg)) { System.out.println("gente em " + (System.nanoTime() - t0) / 1000000 + " ms"); proximo(); } }
         else if (q[0].equals("visto")) { op.visto = true; op.fundoVivo = false; proximo(); }
         else if (q[0].equals("solta")) { solta(); proximo(); }
+        else if (q[0].equals("dorme")) { srv.tarefas.add(new Runnable() { @Override public void run() { com.triolevelup.sementerra.server.ServerPlayer p = srv.jogadores.get(0); for (com.triolevelup.sementerra.entity.Entity e : new ArrayList<com.triolevelup.sementerra.entity.Entity>(p.w.entidades)) if (e instanceof com.triolevelup.sementerra.entity.Mob) e.morta = true; p.deitar(p.bx(), p.by(), p.bz(), false); } }); proximo(); }
         else if (q[0].equals("tecla")) { keyDown(tecla(arg)); keyUp(tecla(arg)); proximo(); }
         else if (q[0].equals("segura")) { boolean fim = t >= Double.parseDouble(v[2]); for (String n : v[1].split("\\+")) { int k = tecla(n); if (fase == 1) { teclas.add(k); keyDown(k); } if (fim) { teclas.remove(k); keyUp(k); } } if (fim) proximo(); }
         else if (q[0].equals("bate")) { if (fase == 1) aperta(L / 2, A / 2); if (t >= Double.parseDouble(arg)) { solta(); proximo(); } }
