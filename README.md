@@ -36,13 +36,19 @@ O programa não tem assinatura paga. Se o Windows avisar que não conhece o edit
 
 ### Se o Android recusar o APK
 
-O jogo não vem de um desenvolvedor registrado no Google. Esse registro passou a ser cobrado no Brasil em 30 de setembro
-de 2026, começando pelas lojas de aplicativos. Se o seu aparelho recusar a instalação, há dois caminhos oficiais:
+Olhe a mensagem que apareceu:
 
-- **Fluxo avançado, no próprio celular.** Ative o modo de desenvolvedor nas configurações, siga o fluxo para apps de
-  desenvolvedores não verificados e reinicie. Na primeira vez há uma espera de um dia. Depois confirme com a digital ou
-  o PIN, abra o APK de novo e escolha instalar mesmo assim.
-- **Por um computador, sem espera.** Ligue a depuração USB e rode `adb install Sementerra.apk`.
+- **"O app não foi instalado."**, sem explicação: o arquivo é da versão 1.0 ou 1.1. Elas saíram com um defeito de
+  montagem, e o Android 11 ou mais novo recusa. Baixe a 1.1.1, que conserta isso.
+- **Aviso de que o desenvolvedor não é verificado:** o jogo não vem de um desenvolvedor registrado no Google. Esse
+  registro passou a ser cobrado no Brasil em 30 de setembro de 2026, começando pelas lojas de aplicativos. Há dois
+  caminhos oficiais:
+  - *No próprio celular (fluxo avançado).* Ative o modo de desenvolvedor nas configurações, siga o fluxo para apps de
+    desenvolvedores não verificados e reinicie. Na primeira vez há uma espera de um dia. Depois confirme com a digital
+    ou o PIN, abra o APK de novo e escolha instalar mesmo assim.
+  - *Por um computador, sem espera.* Ligue a depuração USB e rode `adb install Sementerra.apk`.
+- **Conflito com um pacote que já existe:** há outra cópia do jogo, gerada por outra pessoa. Desinstale-a antes; os
+  mundos salvos nela se perdem.
 
 O Google explica as regras na [página de perguntas](https://developer.android.com/developer-verification/guides/faq?hl=pt-br).
 

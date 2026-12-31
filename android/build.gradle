@@ -2,10 +2,15 @@
 // As ferramentas sao procuradas no Android SDK (ANDROID_HOME / ANDROID_SDK_ROOT) e, se nao houver, no PATH
 // (no Ubuntu: apt install aapt apksigner zipalign android-sdk-platform-23).
 import org.gradle.internal.os.OperatingSystem
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 ext.pacoteApp = 'com.triolevelup.sementerra'
 ext.minSdk = 24
 ext.targetSdk = 34
+ext.abis = ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
 
 repositories {
     ivy {
@@ -26,7 +31,7 @@ configurations {
 dependencies {
     r8 'r8:r8lib:8.13.19@jar'
     aar "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion@aar"
-    ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'].each { abi ->
+    abis.each { abi ->
         nativos "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-$abi@jar"
     }
     implementation project(':core')
@@ -131,18 +136,45 @@ tasks.register('vincular', Exec) {
             saida.file('res/res.zip').get().asFile.absolutePath
 }
 
-tasks.register('montarApk', Zip) {
+// O resources.arsc precisa ir SEM compressao (e alinhado em 4 bytes, pelo zipalign): do Android 11 em diante, um app com
+// alvo 30 ou mais que o traga comprimido e recusado com um simples "O app nao foi instalado". A tarefa Zip do Gradle
+// comprime tudo, entao o pacote e escrito aqui.
+tasks.register('montarApk') {
     dependsOn 'vincular', 'dex'
-    archiveFileName = 'sem-alinhar.apk'
-    destinationDirectory = saida.dir('apk')
-    from({ zipTree(saida.file('apk/base.apk')) })
-    from(saida.dir('dex')) { include '*.dex' }
-    ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'].each { abi ->
-        from({ configurations.nativos.files.findAll { it.name.endsWith("natives-${abi}.jar") }.collect { zipTree(it) } }) {
-            include '*.so'
-            into "lib/$abi"
+    def base = saida.file('apk/base.apk'), dex = saida.dir('dex'), destino = saida.file('apk/sem-alinhar.apk')
+    inputs.file(base); inputs.dir(dex); inputs.files(configurations.nativos); outputs.file(destino)
+    doLast {
+        def z = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(destino.get().asFile)))
+        def por = { String nome, byte[] dados ->
+            def e = new ZipEntry(nome); e.time = 315543600000L // data fixa: o mesmo codigo gera sempre o mesmo pacote
+            if (nome == 'resources.arsc') { def c = new CRC32(); c.update(dados); e.method = ZipEntry.STORED; e.size = dados.length; e.compressedSize = dados.length; e.crc = c.value }
+            z.putNextEntry(e); z.write(dados); z.closeEntry()
         }
+        def cada = { File f, Closure quer -> def o = new ZipFile(f); try { o.entries().findAll { !it.directory && quer(it.name) }.each { por(quer(it.name), o.getInputStream(it).bytes) } } finally { o.close() } }
+        try {
+            z.level = 9
+            cada(base.get().asFile) { it }
+            dex.get().asFile.listFiles().findAll { it.name.endsWith('.dex') }.sort { it.name }.each { por(it.name, it.bytes) }
+            abis.each { abi -> configurations.nativos.files.findAll { it.name.endsWith("natives-${abi}.jar") }.each { f -> cada(f) { n -> n.endsWith('.so') ? "lib/$abi/" + n.substring(n.lastIndexOf('/') + 1) : null } } }
+        } finally { z.close() }
     }
+}
+
+// Regras que o Android confere ao instalar; se alguma falhar, o APK nem sai daqui.
+def conferir = { File apk ->
+    def erros = [], bytes = apk.bytes, le16 = { int i -> (bytes[i] & 255) | (bytes[i + 1] & 255) << 8 }, le32 = { int i -> le16(i) | le16(i + 2) << 16 }
+    int fim = bytes.length - 22; while (fim > 0 && le32(fim) != 0x06054b50) fim--
+    int p = le32(fim + 16), n = le16(fim + 10); def nomes = [:]
+    n.times {
+        int tn = le16(p + 28), metodo = le16(p + 10), ini = le32(p + 42), dados = ini + 30 + le16(ini + 26) + le16(ini + 28)
+        def nome = new String(bytes, p + 46, tn, 'UTF-8'); if (nomes.containsKey(nome)) erros << "$nome aparece duas vezes"
+        nomes[nome] = [metodo, dados]; p += 46 + tn + le16(p + 30) + le16(p + 32)
+    }
+    def arsc = nomes['resources.arsc']
+    if (arsc == null) erros << 'falta o resources.arsc'
+    else { if (arsc[0] != 0) erros << 'resources.arsc comprimido (Android 11+ recusa)'; if (arsc[1] % 4 != 0) erros << 'resources.arsc desalinhado (Android 11+ recusa)' }
+    (['AndroidManifest.xml', 'classes.dex'] + abis.collect { "lib/$it/libgdx.so".toString() }).each { if (!nomes.containsKey(it)) erros << "falta $it" }
+    if (erros) { apk.delete(); throw new GradleException('APK invalido: ' + erros.join('; ')) }
 }
 
 tasks.register('alinharApk', Exec) {
@@ -163,4 +195,5 @@ tasks.register('apk', Exec) {
             '--ks-pass', 'pass:android', '--key-pass', 'pass:android', '--ks-key-alias', 'depuracao',
             '--out', saida.file('apk/Sementerra.apk').get().asFile.absolutePath,
             saida.file('apk/alinhado.apk').get().asFile.absolutePath
+    doLast { conferir(saida.file('apk/Sementerra.apk').get().asFile) }
 }
