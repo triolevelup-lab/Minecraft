@@ -125,6 +125,17 @@ reclamar.
 
 Os sombreadores seguem os limites mínimos do OpenGL ES 2.0.
 
+## Telas e toque
+
+As telas são imediatas: a cada quadro, cada uma chama `u.botao(...)` e recebe a resposta "foi apertado?".
+
+- Todo toque e todo clique passa pela fila `Dedos`, que entrega à tela uma descida ou uma soltura por quadro, na ordem.
+  **Nunca pergunte ao aparelho se o dedo está encostado** (`Gdx.input.isTouched()`): no Android a resposta muda antes de
+  o aviso chegar, e o botão acende sem funcionar. Foi o defeito das versões até a 1.1.1.
+- No toque há folga: encostar até 8 pontos ao lado de um botão vale, escorregar um pouco ao soltar também. Só rolar a
+  lista ou sair bem para fora desiste do clique.
+- O teclado do celular só se recolhe quando o dedo sai, para o botão não fugir de baixo dele.
+
 ## Como acrescentar
 
 **Uma receita**, em `Oficina` ou `Cozinha`. O número depois do nome é a quantidade, e `#` indica um grupo:
@@ -144,7 +155,7 @@ falta.
 
 ## Provas e ferramentas
 
-`gradle :desktop:provas` roda tudo. Cada parte também tem sua tarefa: `provaConteudo`, `provaMundoBase`,
+`gradle :desktop:provas` roda tudo. Cada parte também tem sua tarefa: `provaConteudo`, `provaToque`, `provaMundoBase`,
 `provaMundoRede`, `provaMundoDims`, `provaMundoNoite`, `provaMaquinas…` e `provaParque…`. São partidas de verdade, com servidor e
 jogadores-robôs que usam o mesmo cliente do jogo.
 
@@ -158,6 +169,8 @@ As ferramentas ficam em `desktop/src/test/java/com/triolevelup/sementerra/dev/`:
 | `Filma` | Joga a partir de um roteiro, com toque, teclado e controle, e tira fotos |
 | `Foto`, `Iso`, `Mapa`, `Distancia` | Vistas do mundo, mapas e conferência do horizonte |
 | `Gravador`, `Desfile`, `Turma`, `Par` | Câmera de cinema do `Filma`: grava quadro a quadro, com bichos em fila, amigos e dois aparelhos ao mesmo tempo |
+| `TesteToque` | Milhares de toques de gente contra os botões, com quadros rápidos, lentos e travando |
+| `Dedao` | Dedo de gente nas telas de verdade: toca em cada botão fora do centro, escorregando, e confere se cada toque virou um clique (`Filma … dedao:toques:semente`) |
 | `Bagunca` | Jogador bagunceiro: pega cada item do jogo, usa no chão, no ar e nos bichos, mexe em toda tela que abre e diz qual deles quebrou algo |
 | `Toca`, `Ilha` | Gravam uma música do jogo e montam o trailer, com cortes no compasso e letreiros do próprio jogo |
 | `Bichos`, `Folha`, `Icone` | Folhas de criaturas e texturas, ícone do programa |

@@ -11,33 +11,47 @@ public final class Ui {
     /** Ponteiro em pixels de interface. */
     public float x, y, dx, dy; public boolean desce, solta, segura, desceD, seguraD, desceM; public float roda; public boolean toque; /** Ponteiro movido pelo controle; "rapido" = mover o item de uma vez (Shift); "ajuste" = passo numa barra. */ public boolean controle, rapido; public int ajuste; public float tempo, dt; public double agora;
     public final StringBuilder escrito = new StringBuilder(); public final List<Integer> teclas = new ArrayList<Integer>();
-    private String ativo = "", foco = ""; private boolean consumiu; float inX, inY; private boolean arrastou; private float cx0 = -1e6f, cy0 = -1e6f, cx1 = 1e6f, cy1 = 1e6f; public String dica; public Runnable clique = new Runnable() { @Override public void run() {} };
+    private String ativo = "", foco = ""; private boolean consumiu; float inX, inY; private boolean arrastou, rolouLista; private float puxaX, puxaY, antX, antY; private float cx0 = -1e6f, cy0 = -1e6f, cx1 = 1e6f, cy1 = 1e6f; public String dica; public Runnable clique = new Runnable() { @Override public void run() {} };
     /** Teclado do celular. */
     public interface Teclado { void mostrar(boolean v, String texto); } public Teclado teclado;
 
     public Ui(Pincel p) { this.p = p; }
-    public void comecar() { if (registro != null) registro.clear(); List<float[]> v = antes; antes = novos; novos = v; novos.clear(); v = areasAntes; areasAntes = areas; areas = v; areas.clear(); dentroDe = -1; if (tecladoAberto()) teclar(); consumiu = false; dica = null; if (desce) { inX = x; inY = y; arrastou = false; focoNovo = null; } if (segura && (Math.abs(x - inX) > 5 || Math.abs(y - inY) > 5)) arrastou = true; }
-    public void terminar() { if (tecladoAberto()) tecladoNaTela(); ajuste = 0; if (desce && focoNovo == null && !foco.isEmpty()) foco(""); if (!segura && !desce) ativo = ""; desce = solta = desceD = desceM = false; roda = 0; escrito.setLength(0); teclas.clear(); dx = dy = 0; }
-    private String focoNovo;
+    public void comecar() { if (registro != null) registro.clear(); List<float[]> v = antes; antes = novos; novos = v; novos.clear(); v = areasAntes; areasAntes = areas; areas = v; areas.clear(); dentroDe = -1; if (tecladoAberto()) teclar(); consumiu = false; dica = null; if (desce) { ima(); inX = x; inY = y; arrastou = rolouLista = false; focoNovo = null; } if (segura && (Math.abs(x - inX) > 5 || Math.abs(y - inY) > 5)) arrastou = true; dx = desce ? 0 : x - antX; dy = desce ? 0 : y - antY; antX = x; antY = y; }
+    /** Põe o ponteiro num lugar, já com o puxão do toque atual. */
+    public void aponta(float px, float py) { x = px + puxaX; y = py + puxaY; } void semPuxao() { puxaX = puxaY = 0; }
+    /** Esquece o botão apertado (a tela mudou ou o toque foi cancelado). */
+    public void largar() { ativo = ""; arrastou = rolouLista = false; semPuxao(); }
+    /** Dedo é gordo: tocar ao lado de um botão, até 8 pontos da borda, vale como tocar nele. */
+    private void ima() {
+        if (!toque || controle || alvoEm(x, y) != null) return; float[] m = null; float md = 8.01f; for (float[] q : antes) { float ex = Math.max(0, Math.max(q[0] - x, x - q[0] - q[2])), ey = Math.max(0, Math.max(q[1] - y, y - q[1] - q[3])), d = Mth.sqrt(ex * ex + ey * ey); if (d < md) { md = d; m = q; } }
+        if (m != null) { puxaX = Mth.clamp(x, m[0] + 1, m[0] + m[2] - 1) - x; puxaY = Mth.clamp(y, m[1] + 1, m[1] + m[3] - 1) - y; x += puxaX; y += puxaY; }
+    }
+    public void terminar() { if (tecladoAberto()) tecladoNaTela(); ajuste = 0; if (desce && focoNovo == null && !foco.isEmpty()) { if (toque) semFoco = true; else foco(""); } if (!segura && !desce) { ativo = ""; if (semFoco && focoNovo == null) foco(""); semFoco = false; } desce = solta = desceD = desceM = false; roda = 0; escrito.setLength(0); teclas.clear(); dx = dy = 0; }
+    /** O teclado do celular só se recolhe quando o dedo sai: recolher antes mexe na tela e o botão foge de baixo dele. */
+    private boolean semFoco; private String focoNovo;
     public void foco(String id) { if (!foco.equals(id)) { foco = id; cursor = 999; if (teclado != null) teclado.mostrar(!id.isEmpty(), ""); } focoNovo = id; }
     public String foco() { return foco; } /** Há um campo de texto recebendo letras? */ boolean digitando() { return !foco.isEmpty(); }
     public boolean dentro(float a, float b, float w, float h) { return x >= a && y >= b && x < a + w && y < b + h && x >= cx0 && y >= cy0 && x < cx1 && y < cy1; }
     /** Passando por cima (no toque, só com o dedo na tela). */
     public boolean sobre(float a, float b, float w, float h) { return (!toque || segura || solta) && dentro(a, b, w, h); }
-    /** Apertou e soltou no mesmo lugar, sem arrastar. */
-    public boolean clicou(String id, float a, float b, float w, float h) { if (registro != null) anota("$" + id, a, b, w, h); alvo(a, b, w, h, 0); if (consumiu) return false; if (desce && dentro(a, b, w, h)) { ativo = id; consumiu = true; return false; } if (solta && ativo.equals(id) && dentro(a, b, w, h) && !(arrastou && rolando)) { consumiu = true; ativo = ""; return true; } return false; }
+    /** O dedo escorrega ao soltar: um pouco para fora da borda ainda vale. */
+    private boolean perto(float a, float b, float w, float h) { return x >= a - 9 && y >= b - 9 && x < a + w + 9 && y < b + h + 9; }
+    /** Apertou e soltou no mesmo lugar, sem rolar a lista. */
+    public boolean clicou(String id, float a, float b, float w, float h) { if (registro != null) anota("$" + id, a, b, w, h); alvo(a, b, w, h, 0); if (consumiu) return false; if (desce && dentro(a, b, w, h)) { ativo = id; consumiu = true; return false; } if (solta && ativo.equals(id) && (toque ? perto(a, b, w, h) : dentro(a, b, w, h)) && !(rolouLista && rolando)) { consumiu = true; ativo = ""; cliques++; ultimo = id; return true; } return false; }
+    /** Algum botão já ficou com o toque deste quadro? */
+    boolean consumiu() { return consumiu; }
     public boolean ativo(String id) { return ativo.equals(id) && segura; }
     public boolean tecla(int k) { return teclas.contains(k); }
     boolean rolando;
 
-    /** Para os testes automáticos: onde ficou cada botão do último quadro ({nome, x, y}). */
-    public List<Object[]> registro; private void anota(String t, float a, float b, float w, float h) { if (registro != null) registro.add(new Object[]{t, a + w / 2, b + h / 2}); }
+    /** Para os testes automáticos: onde ficou cada botão do último quadro ({nome, x, y do meio, largura, altura, à vista?}), quantos cliques valeram e qual foi o último. */
+    public List<Object[]> registro; public int cliques; public String ultimo = ""; void anota(String t, float a, float b, float w, float h) { if (registro != null) registro.add(new Object[]{t, a + w / 2, b + h / 2, w, h, a >= cx0 && b >= cy0 && a + w <= cx1 && b + h <= cy1}); }
 
     // ------------------------------------------------------------------ alvos do controle
     private List<float[]> novos = new ArrayList<float[]>(), antes = new ArrayList<float[]>(), areas = new ArrayList<float[]>(), areasAntes = new ArrayList<float[]>(); private int dentroDe = -1;
     /** Marca um lugar clicável: {x, y, largura, altura visíveis, topo, pé, área rolável, tipo (1 = barra)}. */
-    public void alvo(float a, float b, float w, float h, int tipo) { if (!controle) return; float x0 = Math.max(a, cx0), y0 = Math.max(b, cy0), x1 = Math.min(a + w, cx1), y1 = Math.min(b + h, cy1); if (x1 - x0 >= 3 && y1 - y0 >= 3) novos.add(new float[]{x0, y0, x1 - x0, y1 - y0, b, b + h, dentroDe, tipo}); }
-    void semAlvos() { antes.clear(); novos.clear(); areas.clear(); areasAntes.clear(); } boolean temAlvos() { return !antes.isEmpty(); } List<float[]> alvos() { return antes; }
+    public void alvo(float a, float b, float w, float h, int tipo) { if (!controle && !toque) return; float x0 = Math.max(a, cx0), y0 = Math.max(b, cy0), x1 = Math.min(a + w, cx1), y1 = Math.min(b + h, cy1); if (x1 - x0 >= 3 && y1 - y0 >= 3) novos.add(new float[]{x0, y0, x1 - x0, y1 - y0, b, b + h, dentroDe, tipo}); }
+    public void semAlvos() { antes.clear(); novos.clear(); areas.clear(); areasAntes.clear(); } boolean temAlvos() { return !antes.isEmpty(); } List<float[]> alvos() { return antes; }
     float[] alvoEm(float px, float py) { for (int i = antes.size() - 1; i >= 0; i--) { float[] q = antes.get(i); if (px >= q[0] && py >= q[1] && px < q[0] + q[2] && py < q[1] + q[3]) return q; } return null; }
     /** O alvo mais próximo do ponto (até "max" pontos de distância; 0 = só se estiver encostado). */
     float[] alvoPerto(float px, float py, float max) { float[] m = null; float md = max + 7; for (float[] q : antes) { float dx = Math.max(0, Math.max(q[0] - px, px - q[0] - q[2])), dy = Math.max(0, Math.max(q[1] - py, py - q[1] - q[3])), d = Mth.sqrt(dx * dx + dy * dy) + (Math.abs(q[0] + q[2] / 2 - px) + Math.abs(q[1] + q[3] / 2 - py)) * 0.02f; if (d < md) { md = d; m = q; } } return m; }
@@ -99,8 +113,8 @@ public final class Ui {
     public static final class Rolo { public float pos, vel, total; float altura; private boolean meu; public void topo() { pos = vel = 0; } }
     /** Abre uma área rolável; devolve o deslocamento (some ao y do conteúdo). Feche com rolou(). */
     public float rolar(Rolo r, float a, float b, float w, float h, float total) {
-        r.total = total; r.altura = h; float max = Math.max(0, total - h); boolean em = dentro(a, b, w, h); if (em && roda != 0) { r.vel = 0; r.pos += roda * 24; } if (desce && em) { r.meu = true; r.vel = 0; } if (!segura) r.meu = false; if (r.meu && arrastou) { r.pos -= dy; r.vel = r.vel * 0.6f - dy / Math.max(dt, 0.004f) * 0.4f; } else { r.pos += r.vel * dt; r.vel *= Math.max(0, 1 - dt * 5); if (Math.abs(r.vel) < 4) r.vel = 0; } r.pos = Mth.clamp(r.pos, 0, max); rolando = true;
-        if (max > 0) { float bh = Math.max(12, h * h / total), by = b + (h - bh) * r.pos / max; p.ret(a + w - 3, b, 2, h, 0x0E1118, 180); p.ret(a + w - 3, by, 2, bh, 0x8A96B0); } p.recorte(a, b, w, h); cx0 = a; cy0 = b; cx1 = a + w; cy1 = b + h; dentroDe = areas.size(); areas.add(new float[]{a, b, w, h, r.pos, max - r.pos}); return b - Math.round(r.pos * p.E) / p.E;
+        r.total = total; r.altura = h; float max = Math.max(0, total - h); boolean em = dentro(a, b, w, h); if (em && roda != 0) { r.vel = 0; r.pos += roda * 24; } if (desce && em) { r.meu = true; r.vel = 0; } if (!segura) r.meu = false; if (r.meu && arrastou) { if (max > 0 && Math.abs(y - inY) > (toque ? 8 : 5)) rolouLista = true; r.pos -= dy; r.vel = r.vel * 0.6f - dy / Math.max(dt, 0.004f) * 0.4f; } else { r.pos += r.vel * dt; r.vel *= Math.max(0, 1 - dt * 5); if (Math.abs(r.vel) < 4) r.vel = 0; } r.pos = Mth.clamp(r.pos, 0, max); rolando = true;
+        if (max > 0) { anota("%", a, b, w, h); float bh = Math.max(12, h * h / total), by = b + (h - bh) * r.pos / max; p.ret(a + w - 3, b, 2, h, 0x0E1118, 180); p.ret(a + w - 3, by, 2, bh, 0x8A96B0); } p.recorte(a, b, w, h); cx0 = a; cy0 = b; cx1 = a + w; cy1 = b + h; dentroDe = areas.size(); areas.add(new float[]{a, b, w, h, r.pos, max - r.pos}); return b - Math.round(r.pos * p.E) / p.E;
     }
     public void rolou() { p.semRecorte(); dentroDe = -1; cx0 = cy0 = -1e6f; cx1 = cy1 = 1e6f; }
     /** Limpa a marca de "arrastando lista" depois que a tela terminou os cliques dela. */

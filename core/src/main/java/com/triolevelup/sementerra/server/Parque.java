@@ -11,6 +11,7 @@ import com.triolevelup.sementerra.client.Fxs;
 import com.triolevelup.sementerra.entity.Carrinho;
 import com.triolevelup.sementerra.entity.Entity;
 import com.triolevelup.sementerra.entity.ItemEnt;
+import com.triolevelup.sementerra.entity.Living;
 import com.triolevelup.sementerra.entity.Mob;
 import com.triolevelup.sementerra.entity.Player;
 import com.triolevelup.sementerra.entity.Projetil;
@@ -222,7 +223,9 @@ public final class Parque {
             @Override public void set(int x, int y, int z, int id, int meta) { if (w.id(x, y, z) != id || w.meta(x, y, z) != meta) w.por(x, y, z, id, meta, false); }
             @Override public void dados(int x, int y, int z, Data d) { BlockEntity b = w.be(x, y, z); if (b != null) { b.carregar(d); b.sincronizar(); b.marcar(); } }
             @Override public void nascer(String k, double x, double y, double z, Data ex) { for (Entity e : w.naCaixa(x - 14, y - 6, z - 14, x + 14, y + 8, z + 14, null)) if (e instanceof Mob && ((Mob) e).esp.key.equals(k)) return; Species q = Species.achar(k); Data d = ex.put("esp", k).put("x", x).put("y", y).put("z", z); if (q != null && !d.has("vida")) d.put("vida", (float) q.vida).put("vmax", (float) q.vida); Entity e = com.triolevelup.sementerra.entity.Entidades.deDados(d); if (e != null) w.nascer(e); }
-        }; try { Parques.fazer(p, o); } catch (RuntimeException e) { s.erro("refazer o Parque", e); } if (i >= 0 && i < Parques.ALAS) feito &= ~(1 << i); obra++;
+        }; try { Parques.fazer(p, o); } catch (RuntimeException e) { s.erro("refazer o Parque", e); } for (Entity e : w.naCaixa(p.x0 - 1, p.y0 - 1, p.z0 - 1, p.x1 + 2, p.y1 + 2, p.z1 + 2, null)) if (e instanceof Living && e.montaria == null) desemparedar(w, e); if (i >= 0 && i < Parques.ALAS) feito &= ~(1 << i); obra++;
     }
+    /** Quem ficou com uma parede ou um piso no lugar do corpo sobe até o primeiro vão, em vez de sufocar. */
+    private static void desemparedar(WorldS w, Entity e) { double y = e.y; w.assentar(e, 14); if (e.y != y && e instanceof ServerPlayer) ((ServerPlayer) e).irPara(e.x, e.y, e.z); }
     static { if (Montagem.MAX < 260) throw new IllegalStateException("cubo da praça não cabe"); }
 }

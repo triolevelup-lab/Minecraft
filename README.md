@@ -34,12 +34,16 @@ O programa não tem assinatura paga. Se o Windows avisar que não conhece o edit
 **Executar assim mesmo**. Os executáveis não ficam guardados neste repositório; veja como
 [gerar os seus](#gerar-os-executáveis).
 
+### Atualizar
+
+Instale a versão nova por cima da antiga, sem desinstalar: os mundos continuam lá. Desinstalar apaga os mundos do celular.
+
 ### Se o Android recusar o APK
 
 Olhe a mensagem que apareceu:
 
 - **"O app não foi instalado."**, sem explicação: o arquivo é da versão 1.0 ou 1.1. Elas saíram com um defeito de
-  montagem, e o Android 11 ou mais novo recusa. Baixe a 1.1.1, que conserta isso.
+  montagem, e o Android 11 ou mais novo recusa. Baixe a versão mais nova.
 - **Aviso de que o desenvolvedor não é verificado:** o jogo não vem de um desenvolvedor registrado no Google. Esse
   registro passou a ser cobrado no Brasil em 30 de setembro de 2026, começando pelas lojas de aplicativos. Há dois
   caminhos oficiais:
@@ -201,6 +205,7 @@ hélice é avião. Há oito projetos prontos para começar, do kart ao helicópt
 | Câmera | F5 | Botão da câmera | Direcional para cima |
 | Conversar | T | Botão do balão | Select |
 | Pausa | Esc | Botão de pausa | Start |
+| Fechar uma tela | Esc | X vermelho ao lado da janela, ou a seta no alto | B |
 
 As teclas podem ser trocadas em **Opções**. O jogo tem um guia completo em **Como jogar**, na tela inicial e na pausa.
 
@@ -248,7 +253,7 @@ partida com vários jogadores, dimensões, salvamento, cada sistema de máquinas
 
 | Onde | O que foi conferido |
 |---|---|
-| Provas automáticas | 308 verificações, no PC e também dentro do Android 9 |
+| Provas automáticas | 323 verificações, no PC e também dentro do Android 9 |
 | Jogador bagunceiro | Cada um dos 2.480 itens usado no chão, no ar e nos bichos, e a tela de cada bloco clicada ao acaso, com o jogo desenhando |
 | Chefes e monstros | Os 10 chefes, os 45 monstros e 36 chefes de DNA lutando até o fim dos golpes |
 | Mundos antigos | Um mundo salvo na versão 1.0, com máquinas e itens, aberto na 1.1 sem perder nada |

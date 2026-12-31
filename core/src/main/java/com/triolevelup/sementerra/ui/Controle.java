@@ -28,7 +28,7 @@ public final class Controle {
         if (n == null) { Arrays.fill(b, false); Arrays.fill(eixo, 0); if (nome != null) { nome = null; if (usado) { largar(); if (j.jogando() && j.tela() == null) j.pausar(); } } return; }
         if (nome == null) { nome = n; if (j.jogando()) j.hud.aviso("Controle conectado: " + n); }
         b[LT] = eixo[4] > (antes[LT] ? 0.2f : 0.4f); b[RT] = eixo[5] > (antes[RT] ? 0.2f : 0.4f); zona(0); zona(2); boolean m = eixo[0] != 0 || eixo[1] != 0 || eixo[2] != 0 || eixo[3] != 0; for (boolean q : b) m |= q;
-        if (m && !usado) { usado = true; px = -1; System.arraycopy(b, 0, antes, 0, N); j.ui.toque = false; j.ponteiro(false); }
+        if (m && !usado && j.relogio - j.ultDedo > 0.6) { usado = true; px = -1; System.arraycopy(b, 0, antes, 0, N); j.ui.toque = false; j.ponteiro(false); }
     }
     /** Zona morta redonda: tira a folga da alavanca sem perder a precisão perto do centro. */
     private void zona(int i) { float x = eixo[i], y = eixo[i + 1], n = Mth.sqrt(x * x + y * y); if (n < 0.17f) { eixo[i] = eixo[i + 1] = 0; return; } float k = Math.min(1, (n - 0.17f) / 0.78f) / n; eixo[i] = x * k; eixo[i + 1] = y * k; }

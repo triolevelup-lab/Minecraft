@@ -45,7 +45,7 @@ public final class Telas {
     abstract static class Janela extends Tela {
         final String titulo; float x, y, w, h, larg, alt; Janela(String t, float l, float a) { titulo = t; larg = l; alt = a; }
         /** Chance de escolher o tamanho pela tela. */ void medir(Pincel p) {}
-        @Override public final void desenhar(Ui u) { Pincel p = u.p; medir(p); w = Math.min(larg, p.W - 8); h = Math.min(alt, p.H - 8); x = (int) ((p.W - w) / 2); y = (int) ((p.H - h) / 2); p.painel(x, y, w, h); p.ret(x + 3, y + 17, w - 6, 1, 0x3A4458); p.texto(titulo, x + 24, y + 6, 0xFFE68A); if (u.icone("volta", Icones.SETA_E, x + 3, y + 2, 15, "Voltar", false)) { voltar(); return; } corpo(u, x + 6, y + 22, w - 12, h - 28); }
+        @Override public final void desenhar(Ui u) { Pincel p = u.p; medir(p); w = Math.min(larg, p.W - 8); h = Math.min(alt, p.H - 8); x = (int) ((p.W - w) / 2); y = (int) ((p.H - h) / 2); p.painel(x, y, w, h); p.ret(x + 3, y + 17, w - 6, 1, 0x3A4458); p.texto(titulo, x + 24, y + 6, 0xFFE68A); if (u.icone("volta", Icones.SETA_E, x + 3, y + 2, 15, "Voltar", false) || u.toque && u.clicou("titulo", x, y - 4, Math.min(w, 34 + Fonte.larg(titulo)), 21)) { voltar(); return; } corpo(u, x + 6, y + 22, w - 12, h - 28); }
         abstract void corpo(Ui u, float x, float y, float w, float h);
     }
     /** Item como desenho (null = nada). */

@@ -38,7 +38,7 @@ import java.util.ArrayList;
 
 /** O jogo: laço principal, telas, mundo aberto e entrada. */
 public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
-    public static final String VERSAO = "1.1";
+    public static final String VERSAO = "1.1.2";
     public final Plataforma plat; public Opcoes op; public Cena cena; public Pincel p; public Ui ui; public Hud hud; public Toque toque; public Controle controle; public Audio audio; private Abertura abertura;
     /** Mundo aberto neste aparelho (null quando se joga no de outra pessoa). */
     public volatile GameServer srv; public Cliente cli; public boolean vitrine;
@@ -62,12 +62,12 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
 
     // ------------------------------------------------------------------ telas
     public Tela tela() { return telas.isEmpty() ? null : telas.get(telas.size() - 1); }
-    /** O dedo que abriu a tela ainda está encostado: ele não arrasta nem segura nada nela até soltar. */
-    private boolean deFora;
-    public void abrir(Tela t) { t.com(this); telas.add(t); soltarTudo(); deFora = true; t.abriu(); }
+    /** Toques e cliques à espera da tela aberta. O dedo que a abriu não entra: ele não arrasta nem segura nada nela. */
+    private final com.triolevelup.sementerra.ui.Dedos dedos = new com.triolevelup.sementerra.ui.Dedos(); private Tela ultTela;
+    public void abrir(Tela t) { t.com(this); telas.add(t); soltarTudo(); t.abriu(); }
     public void fechar(Tela t) { if (telas.remove(t)) { t.fechou(); ui.foco(""); soltarTudo(); } }
     public void trocar(Tela t) { while (!telas.isEmpty()) { Tela q = telas.remove(telas.size() - 1); q.fechou(); } if (ui != null) ui.foco(""); if (t != null) abrir(t); else soltarTudo(); }
-    private void soltarTudo() { if (cli != null) cli.eu.ct.soltar(); if (toque != null) toque.soltar(); descartaMouse = 2; }
+    private void soltarTudo() { if (cli != null) cli.eu.ct.soltar(); if (toque != null) toque.soltar(); dedos.limpar(); if (ui != null) ui.largar(); descartaMouse = 2; }
     public boolean jogando() { return cli != null && !vitrine && cli.w != null; }
 
     // ------------------------------------------------------------------ mundos
@@ -112,13 +112,12 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
         if (cli != null) { if (!vitrine) controles(); acum += dt; int n = 0; while (acum >= 0.05 && n++ < 8) { acum -= 0.05; passo(); if (cli == null) break; } if (acum > 0.4) acum = 0; } else acum = 0; float alfa = congelado ? alfaParada : (alfaParada = Mth.clamp((float) (acum / 0.05), 0, 1));
         if (cli != null && vitrine) girarFundo(); if (cli != null && cli.w != null && !(t instanceof Telas.Carregando)) { cena.zoomAlvo = !vitrine && t == null && segurando(Opcoes.ZOOM) ? 0.28f : 1; cena.desenhar(cli, alfa, dt, L, A); if (srv != null && !vitrine) audio.ouvir(cli, dt); else audio.ouvir(vitrine ? null : cli, dt); } else { ceuVazio(L, A); if (cli != null && cli.w != null) { cena.preparando(cli, dt); } audio.ouvir(null, dt); }
         if (pedeFoto) { pedeFoto = false; foto(L, A); } aliviar(cli != null && cli.w != null && cena.pendentes() < 12 && (vitrine ? t instanceof Telas.Titulo : t == null));
-        t = tela(); float e = escala(L, A, t); p.tempo = (float) (relogio % 3600); if (!escalaMouse) { ui.x = Gdx.input.getX() * (L / (float) Math.max(1, Gdx.graphics.getWidth())) / e; ui.y = Gdx.input.getY() * (A / (float) Math.max(1, Gdx.graphics.getHeight())) / e; } ui.tempo = p.tempo; ui.dt = dt; ui.agora = relogio; ui.rapido = false; boolean preso = ui.desce || Gdx.input.isButtonPressed(Input.Buttons.LEFT) || ui.toque && Gdx.input.isTouched(); if (!preso) deFora = false; ui.segura = preso && !deFora; ui.seguraD = Gdx.input.isButtonPressed(Input.Buttons.RIGHT); if (controle.usado && t != null) { controle.telas(ui, t, e, L, A, dt); if (tela() != t) { t = tela(); ui.desce = ui.solta = ui.segura = false; e = escala(L, A, t); } } else ui.controle = false; ui.dx = ui.x - ultX; ui.dy = ui.y - ultY; if (ui.desce) ui.dx = ui.dy = 0; ultX = ui.x; ultY = ui.y;
+        t = tela(); float e = escala(L, A, t); p.tempo = (float) (relogio % 3600); if (t != ultTela) { ultTela = t; ui.semAlvos(); } if (t != null) dedos.quadro(ui); boolean fila = ui.toque || dedos.mudou; ui.aponta((fila ? dedos.x : pxy(Gdx.input.getX(), false)) / e, (fila ? dedos.y : pxy(Gdx.input.getY(), true)) / e); ui.tempo = p.tempo; ui.dt = dt; ui.agora = relogio; ui.rapido = false; ui.segura = dedos.aperta; ui.seguraD = Gdx.input.isButtonPressed(Input.Buttons.RIGHT); if (controle.usado && t != null) { controle.telas(ui, t, e, L, A, dt); if (tela() != t) { t = tela(); ui.desce = ui.solta = ui.segura = false; ui.semAlvos(); ultTela = t; e = escala(L, A, t); } } else ui.controle = false;
         p.comecar(L, A, e); boolean mira = t == null; if (jogando() && !(t instanceof Telas.Carregando)) { if (!semTela || t != null) { float eh = escala(L, A, null); if (eh != e) p.escala(eh); hud.desenhar(alfa, mira && !semTela); if (mira && ui.toque) toque.desenhar(p); if (mira && controle.usado && op.dicas) hud.botoes(p); if (eh != e) p.escala(e); } }
-        if (t != null) { ui.comecar(); if (t.escurece() && (jogando() || vitrine) && !(t instanceof Telas.Titulo)) p.grad(0, 0, p.W, p.H, 0x080A10, jogando() ? 120 : 150, 0x080A10, jogando() ? 160 : 190); t.desenhar(ui); if (ui.dica != null) { ArrayList<String> q = new ArrayList<String>(); for (String s : ui.dica.split("\n")) q.add(s); ui.balao(q, ui.x, ui.y); } if (ui.controle) controle.ponteiro(p, ui); ui.terminar(); if (soltaDepois) { soltaDepois = false; ui.solta = true; } } else { ui.desce = ui.solta = ui.desceD = ui.desceM = soltaDepois = false; ui.roda = 0; ui.escrito.setLength(0); ui.teclas.clear(); }
+        if (t != null) { ui.comecar(); if (t.escurece() && (jogando() || vitrine) && !(t instanceof Telas.Titulo)) p.grad(0, 0, p.W, p.H, 0x080A10, jogando() ? 120 : 150, 0x080A10, jogando() ? 160 : 190); t.desenhar(ui); if (ui.dica != null) { ArrayList<String> q = new ArrayList<String>(); for (String s : ui.dica.split("\n")) q.add(s); ui.balao(q, ui.x, ui.y); } if (ui.controle) controle.ponteiro(p, ui); ui.terminar(); } else { ui.desce = ui.solta = ui.desceD = ui.desceM = false; ui.roda = 0; ui.escrito.setLength(0); ui.teclas.clear(); }
         if (srv != null && srv.ultimoErro != null && op.coordenadas) p.texto("§c" + srv.ultimoErro.split("\n")[0], 2, p.H - 10, 0xFF8080); p.fim(); prender();
         if (cli != null && cli.fim != null) { String m = cli.fim; boolean v = vitrine; largar(); if (!v) { trocar(new Telas.Titulo()); fundo(); if (!m.equals("saiu")) abrir(new Telas.Aviso("Você saiu do mundo", m)); } }
     }
-    private float ultX, ultY; private boolean escalaMouse;
     // ------------------------------------------------------------------ imagem leve o bastante para este aparelho
     private float alivioT, alivioEspera = 8; private int alivioN, lentas;
     /** Se a imagem ficar lenta por um bom tempo, baixa um degrau de qualidade e conta o que mudou. Quem mexe nessas opções à mão desliga o ajuste. */
@@ -184,15 +183,16 @@ public class Jogo extends ApplicationAdapter implements Palco, InputProcessor {
     @Override public boolean keyTyped(char c) { if (!pronto || tela() == null) return false; if (abriuAgora > 0 && relogio - abriuAgora < 0.05) return true; if (c == '\b' || c >= 32 && c != 127) { if (!(Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) && !Gdx.input.isKeyPressed(Input.Keys.ALT_RIGHT))) ui.escrito.append(c); } return true; }
     /** Evita que a tecla que abriu a conversa apareça escrita nela. */
     public double abriuAgora;
+    /** Hora do último dedo: logo depois dele, um controle que treme não toma o lugar do toque. */
+    public double ultDedo = -9;
     @Override public boolean touchDown(int x, int y, int q, int b) {
-        if (!pronto) return false; controle.largar(); float X = pxy(x, false), Y = pxy(y, true); if (tela() == null && ui.toque && jogando() && (b == Input.Buttons.LEFT || plat.celular())) { toque.usado = true; toque.desce(q, X / p.E, Y / p.E); return true; } if (tela() == null) { apertou(b == Input.Buttons.LEFT ? -1 : b == Input.Buttons.RIGHT ? -2 : b == Input.Buttons.MIDDLE ? -3 : -b - 1); return true; }
-        if (q > 0) return true; if (b == Input.Buttons.LEFT) { ui.desce = true; deFora = false; ultX = ui.x = X / p.E; ultY = ui.y = Y / p.E; } else if (b == Input.Buttons.RIGHT) ui.desceD = true; else if (b == Input.Buttons.MIDDLE) ui.desceM = true; return true;
+        if (!pronto) return false; controle.largar(); ultDedo = relogio; float X = pxy(x, false), Y = pxy(y, true); if (tela() == null && ui.toque && jogando() && (b == Input.Buttons.LEFT || plat.celular())) { toque.usado = true; toque.desce(q, X / p.E, Y / p.E); return true; } if (tela() == null) { apertou(b == Input.Buttons.LEFT ? -1 : b == Input.Buttons.RIGHT ? -2 : b == Input.Buttons.MIDDLE ? -3 : -b - 1); return true; }
+        if (b == Input.Buttons.LEFT) dedos.desce(q, X, Y, relogio); else if (q > 0) return true; else if (b == Input.Buttons.RIGHT) ui.desceD = true; else if (b == Input.Buttons.MIDDLE) ui.desceM = true; return true;
     }
-    /** Toque tão rápido que apertou e soltou no mesmo quadro (aparelho lento): o soltar espera o quadro seguinte, senão o clique se perde. */
-    private boolean soltaDepois;
-    @Override public boolean touchUp(int x, int y, int q, int b) { if (!pronto) return false; toque.sobe(q, pxy(x, false) / p.E, pxy(y, true) / p.E); if (q == 0 && b == Input.Buttons.LEFT) { if (ui.desce) soltaDepois = true; else ui.solta = true; } return true; }
-    @Override public boolean touchCancelled(int x, int y, int q, int b) { return touchUp(x, y, q, b); }
-    @Override public boolean touchDragged(int x, int y, int q) { if (!pronto) return false; if (tela() == null) toque.move(q, pxy(x, false) / p.E, pxy(y, true) / p.E); return true; }
+    @Override public boolean touchUp(int x, int y, int q, int b) { if (!pronto) return false; float X = pxy(x, false), Y = pxy(y, true); toque.sobe(q, X / p.E, Y / p.E); if (b == Input.Buttons.LEFT) dedos.sobe(q, X, Y); ultDedo = relogio; return true; }
+    /** O aparelho cancela todos os dedos de uma vez, mas só avisa de um. */
+    @Override public boolean touchCancelled(int x, int y, int q, int b) { if (!pronto) return false; toque.soltar(); dedos.desiste(); return true; }
+    @Override public boolean touchDragged(int x, int y, int q) { if (!pronto) return false; float X = pxy(x, false), Y = pxy(y, true); if (tela() == null) toque.move(q, X / p.E, Y / p.E); else dedos.anda(q, X, Y); return true; }
     @Override public boolean mouseMoved(int x, int y) { if (pronto && controle.usado && Math.abs(x - mouseX) + Math.abs(y - mouseY) > 4) controle.largar(); mouseX = x; mouseY = y; return false; } private int mouseX, mouseY;
     @Override public boolean scrolled(float a, float b) { if (!pronto) return false; controle.largar(); if (tela() != null) { ui.roda += b; return true; } if (jogando() && b != 0) cli.eu.trocarMao(cli.eu.mao + (b > 0 ? 1 : -1)); return true; }
 
